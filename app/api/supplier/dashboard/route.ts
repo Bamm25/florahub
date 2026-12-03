@@ -1,11 +1,12 @@
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 const SETTLED_SALE_STATUSES = ["PAID", "SHIPPED", "DELIVERED"] as const;
 
 // Handler HTTP GET untuk mengambil metrik dan statistik dashboard supplier
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses supplier
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
@@ -315,4 +316,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Dashboard" });

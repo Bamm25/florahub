@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import Modal from "@/components/forms/Modal";
 import { formatDate, formatRupiah } from "@/lib/utils/formatters";
@@ -13,6 +14,7 @@ interface HarvestAnnouncement {
   estimatedQuantity: number;
   pricePerUnit: number;
   harvestDate: string;
+  image?: string | null;
   supplier: {
     id: string;
     name: string;
@@ -153,18 +155,31 @@ export default function PreOrderModal({
         )}
 
         <div className="p-4 bg-surface-container-low rounded-xl space-y-3 border border-border/80">
-          <div>
-            <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-              Supplier: {announcement.supplier.name}
-            </p>
-            <p className="text-base font-semibold text-foreground mt-0.5">
-              {announcement.flowerName}
-              {announcement.variety && (
-                <span className="text-sm text-muted-foreground font-normal ml-1">
-                  ({announcement.variety})
-                </span>
-              )}
-            </p>
+          <div className="flex items-center gap-3.5">
+            {announcement.image && (
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-surface">
+                <Image
+                  src={announcement.image}
+                  alt={announcement.flowerName}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
+                Supplier: {announcement.supplier.name}
+              </p>
+              <p className="text-base font-semibold text-foreground mt-0.5">
+                {announcement.flowerName}
+                {announcement.variety && (
+                  <span className="text-sm text-muted-foreground font-normal ml-1">
+                    ({announcement.variety})
+                  </span>
+                )}
+              </p>
+            </div>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-border">
             <div>

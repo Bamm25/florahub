@@ -4,6 +4,7 @@ import { buildPaginationMeta, parsePaginationParams } from "@/lib/config/domain"
 import { NextResponse } from "next/server";
 import { createReviewSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Tipe parameter rute ulasan produk
 type RouteParams = {
@@ -11,7 +12,7 @@ type RouteParams = {
 };
 
 // Handler HTTP GET untuk mengambil daftar ulasan produk beserta agregasi rating
-export async function GET(request: Request, { params }: RouteParams) {
+export const GET = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { id: productId } = await params;
     const { searchParams } = new URL(request.url);
@@ -92,10 +93,10 @@ export async function GET(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Review" });
 
 // Handler HTTP POST untuk menambahkan ulasan baru pada produk
-export async function POST(request: Request, { params }: RouteParams) {
+export const POST = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
     const { id: productId } = await params;
@@ -217,4 +218,4 @@ export async function POST(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Review" });

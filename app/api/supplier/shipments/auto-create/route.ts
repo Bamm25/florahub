@@ -14,9 +14,10 @@ import type { BiteshipOrderRequest } from "@/lib/biteship";
 import type { Address } from "@prisma/client";
 import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk membuat pengiriman otomatis Biteship dan menerbitkan nomor resi resmi
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
     const body = await request.json();
@@ -412,4 +413,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

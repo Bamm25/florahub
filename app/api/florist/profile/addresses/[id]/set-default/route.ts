@@ -2,12 +2,10 @@ import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP PUT untuk menetapkan alamat sebagai alamat penjemputan default florist
-export async function PUT(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const PUT = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -96,4 +94,4 @@ export async function PUT(
       { status: 500 },
     );
   }
-}
+}, { entity: "Address" });

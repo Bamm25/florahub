@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Edit2,
+  ImagePlus,
   Loader2,
   Trash2,
+  X,
 } from "lucide-react";
 import Modal from "@/components/forms/Modal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -21,6 +24,7 @@ import {
   CreateHarvestAnnouncementInput,
   UpdateHarvestAnnouncementInput,
 } from "@/lib/api/supplier";
+import { uploadMediaFile } from "@/lib/api/florist";
 import { fetchPaginatedCollection } from "@/lib/fetchPaginatedCollection";
 import { getHarvestLeftoverTransferEligibility } from "@/lib/supply-chain/harvest-schedule";
 import { formatRupiah, formatDate } from "@/lib/utils/formatters";
@@ -65,6 +69,7 @@ export default function SupplierHarvestAnnouncementsPage() {
   // Modal Tambah Pengumuman Panen
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSubmittingAdd, setIsSubmittingAdd] = useState(false);
+  const [isUploadingAddImage, setIsUploadingAddImage] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [addForm, setAddForm] = useState<CreateHarvestAnnouncementInput>({
     flowerName: "",
@@ -74,12 +79,14 @@ export default function SupplierHarvestAnnouncementsPage() {
     harvestDate: "",
     description: "",
     location: "Kebun Mitra",
+    image: null,
   });
 
   // Modal Edit Pengumuman Panen
   const [editingItem, setEditingItem] =
     useState<HarvestAnnouncementItem | null>(null);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+  const [isUploadingEditImage, setIsUploadingEditImage] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<{
     flowerName: string;
@@ -89,6 +96,7 @@ export default function SupplierHarvestAnnouncementsPage() {
     harvestDate: string;
     location: string;
     description: string;
+    image: string | null;
     isActive: boolean;
   }>({
     flowerName: "",
@@ -98,6 +106,7 @@ export default function SupplierHarvestAnnouncementsPage() {
     harvestDate: "",
     location: "",
     description: "",
+    image: null,
     isActive: true,
   });
 
@@ -270,6 +279,7 @@ export default function SupplierHarvestAnnouncementsPage() {
         harvestDate: new Date(`${addForm.harvestDate}T00:00:00.000Z`).toISOString(),
         description: trimmedDesc || undefined,
         location: addForm.location?.trim() || "Kebun Mitra",
+        image: addForm.image || undefined,
       });
 
       setIsAddModalOpen(false);
@@ -281,6 +291,7 @@ export default function SupplierHarvestAnnouncementsPage() {
         harvestDate: "",
         description: "",
         location: "Kebun Mitra",
+        image: null,
       });
       setActionSuccess(
         `Jadwal panen "${trimmedName}" berhasil dipublikasikan.`,
@@ -296,6 +307,33 @@ export default function SupplierHarvestAnnouncementsPage() {
     }
   };
 
+  // Handler upload gambar pengumuman panen ke R2
+  const handleHarvestImageUpload = async (
+    file: File | undefined,
+    mode: "add" | "edit",
+  ) => {
+    if (!file) return;
+    const setUploading =
+      mode === "add" ? setIsUploadingAddImage : setIsUploadingEditImage;
+    const setErr = mode === "add" ? setAddError : setEditError;
+    try {
+      setErr(null);
+      setUploading(true);
+      const uploaded = await uploadMediaFile(file);
+      if (mode === "add") {
+        setAddForm((prev) => ({ ...prev, image: uploaded.url }));
+      } else {
+        setEditForm((prev) => ({ ...prev, image: uploaded.url }));
+      }
+    } catch (err) {
+      setErr(
+        err instanceof Error ? err.message : "Gagal mengunggah foto panen",
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
   // Buka modal edit jadwal panen
   const handleOpenEdit = (item: HarvestAnnouncementItem) => {
     setEditError(null);
@@ -308,6 +346,7 @@ export default function SupplierHarvestAnnouncementsPage() {
       harvestDate: item.harvestDate.slice(0, 10),
       location: item.location || "",
       description: item.description || "",
+      image: item.image ?? null,
       isActive: item.isActive,
     });
   };
@@ -353,6 +392,7 @@ export default function SupplierHarvestAnnouncementsPage() {
         variety: editForm.variety.trim(),
         estimatedQuantity: Number(editForm.estimatedQuantity),
         location: editForm.location.trim(),
+        image: editForm.image ?? null,
         isActive: editForm.isActive,
       };
       if (trimmedDesc) {
@@ -732,20 +772,33 @@ export default function SupplierHarvestAnnouncementsPage() {
               return (
                 <article
                   key={item.id}
-                  className="m-card flex flex-col justify-between rounded-2xl border border-border bg-surface p-6"
+                  className="m-card flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
+                    <div className="relative h-40 w-full overflow-hidden bg-surface-container-low">
+                      {item.image ? (
+                        <Image
+                          src={item.image}
+                          alt={item.flowerName}
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center font-display text-4xl italic text-primary/40">
+                          {item.flowerName.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="absolute left-3 top-3">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold backdrop-blur-xs ${
                             item.transferredAt
-                              ? "border-success/25 bg-success/10 text-success"
+                              ? "border-success/30 bg-surface/90 text-success"
                               : status === "ACTIVE"
-                                ? "border-primary/20 bg-primary/10 text-primary"
+                                ? "border-primary/25 bg-surface/90 text-primary"
                                 : status === "INACTIVE"
-                                  ? "border-border bg-surface-container text-muted-foreground"
-                                  : "border-warning/25 bg-warning/10 text-warning"
+                                  ? "border-border bg-surface/90 text-muted-foreground"
+                                  : "border-warning/30 bg-surface/90 text-warning"
                           }`}
                         >
                           {item.transferredAt
@@ -756,100 +809,107 @@ export default function SupplierHarvestAnnouncementsPage() {
                                 ? "Nonaktif"
                                 : "Siap Dipesan"}
                         </span>
-                        <h3 className="mt-3 text-base font-bold tracking-normal text-foreground">
-                          {item.flowerName}
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                          Varietas: {item.variety || "Standar"}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(item)}
-                          className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-surface-container hover:text-foreground"
-                          title="Ubah Jadwal Panen"
-                          aria-label={`Ubah jadwal ${item.flowerName}`}
-                        >
-                          <Edit2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingId === item.id || hasPreOrders}
-                          onClick={() =>
-                            setPendingDeleteAnnouncement({
-                              id: item.id,
-                              name: item.flowerName,
-                            })
-                          }
-                          className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
-                          title={
-                            hasPreOrders
-                              ? "Jadwal dengan pre-order tidak dapat dihapus; nonaktifkan melalui Edit."
-                              : "Hapus Pengumuman"
-                          }
-                          aria-label={`Hapus pengumuman ${item.flowerName}`}
-                        >
-                          {deletingId === item.id ? (
-                            <Loader2
-                              className="h-4 w-4 animate-spin"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          )}
-                        </button>
                       </div>
                     </div>
 
-                    {/* Informasi Tanggal & Lokasi */}
-                    <div className="mt-4 space-y-1.5 border-y border-border py-3 text-xs text-muted-foreground">
-                      <div>
-                        Panen:{" "}
-                        <strong className="text-foreground">
-                          <time
-                            dateTime={item.harvestDate}
-                            className="tabular-nums"
+                    <div className="p-6 pb-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 className="text-base font-bold tracking-normal text-foreground">
+                            {item.flowerName}
+                          </h3>
+                          <p className="text-xs text-muted-foreground">
+                            Varietas: {item.variety || "Standar"}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEdit(item)}
+                            className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-surface-container hover:text-foreground"
+                            title="Ubah Jadwal Panen"
+                            aria-label={`Ubah jadwal ${item.flowerName}`}
                           >
-                            {formatDate(item.harvestDate)}
-                          </time>
-                        </strong>
+                            <Edit2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === item.id || hasPreOrders}
+                            onClick={() =>
+                              setPendingDeleteAnnouncement({
+                                id: item.id,
+                                name: item.flowerName,
+                              })
+                            }
+                            className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
+                            title={
+                              hasPreOrders
+                                ? "Jadwal dengan pre-order tidak dapat dihapus; nonaktifkan melalui Edit."
+                                : "Hapus Pengumuman"
+                            }
+                            aria-label={`Hapus pengumuman ${item.flowerName}`}
+                          >
+                            {deletingId === item.id ? (
+                              <Loader2
+                                className="h-4 w-4 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
                       </div>
-                      <div className="text-muted-foreground">
-                        Lokasi: {item.location || "Kebun Utama"}
-                      </div>
-                    </div>
 
-                    {/* Metrik Kuota Panen */}
-                    <div className="mt-4 grid grid-cols-2 gap-2 text-center text-xs">
-                      <div className="rounded-xl bg-surface-container-low p-2.5">
-                        <p className="text-muted-foreground">Estimasi Hasil</p>
-                        <p className="mt-1 font-bold tabular-nums text-foreground">
-                          {item.estimatedQuantity.toLocaleString("id-ID")} tangkai
-                        </p>
+                      {/* Informasi Tanggal & Lokasi */}
+                      <div className="mt-4 space-y-1.5 border-y border-border py-3 text-xs text-muted-foreground">
+                        <div>
+                          Panen:{" "}
+                          <strong className="text-foreground">
+                            <time
+                              dateTime={item.harvestDate}
+                              className="tabular-nums"
+                            >
+                              {formatDate(item.harvestDate)}
+                            </time>
+                          </strong>
+                        </div>
+                        <div className="text-muted-foreground">
+                          Lokasi: {item.location || "Kebun Utama"}
+                        </div>
                       </div>
-                      <div className="rounded-xl bg-surface-container-low p-2.5">
-                        <p className="text-muted-foreground">Dipesan Florist</p>
-                        <p className="mt-1 font-bold tabular-nums text-foreground">
-                          {reserved.toLocaleString("id-ID")} tangkai
-                        </p>
+
+                      {/* Metrik Kuota Panen */}
+                      <div className="mt-4 grid grid-cols-2 gap-2 text-center text-xs">
+                        <div className="rounded-xl bg-surface-container-low p-2.5">
+                          <p className="text-muted-foreground">Estimasi Hasil</p>
+                          <p className="mt-1 font-bold tabular-nums text-foreground">
+                            {item.estimatedQuantity.toLocaleString("id-ID")} tangkai
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-surface-container-low p-2.5">
+                          <p className="text-muted-foreground">Dipesan Florist</p>
+                          <p className="mt-1 font-bold tabular-nums text-foreground">
+                            {reserved.toLocaleString("id-ID")} tangkai
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between px-1 text-xs text-muted-foreground">
-                      <span>
-                        Sisa kuota:{" "}
-                        <strong className="tabular-nums text-foreground">
-                          {remaining.toLocaleString("id-ID")} tangkai
-                        </strong>
-                      </span>
-                      <span className="font-semibold tabular-nums text-foreground">
-                        {formatRupiah(item.pricePerUnit)} / tangkai
-                      </span>
+                      <div className="mt-3 flex items-center justify-between px-1 text-xs text-muted-foreground">
+                        <span>
+                          Sisa kuota:{" "}
+                          <strong className="tabular-nums text-foreground">
+                            {remaining.toLocaleString("id-ID")} tangkai
+                          </strong>
+                        </span>
+                        <span className="font-semibold tabular-nums text-foreground">
+                          {formatRupiah(item.pricePerUnit)} / tangkai
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Aksi Pre-Order & Transfer Sisa Panen */}
-                  <div className="mt-6 space-y-2.5 border-t border-border pt-4">
+                  <div className="mt-6 space-y-2.5 border-t border-border p-6 pt-4">
                     {item.transferredAt ? (
                       <Link
                         href="/supplier/stocks"
@@ -919,7 +979,7 @@ export default function SupplierHarvestAnnouncementsPage() {
             <button
               type="submit"
               form="add-harvest-form"
-              disabled={isSubmittingAdd}
+              disabled={isSubmittingAdd || isUploadingAddImage}
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {isSubmittingAdd && (
@@ -1107,6 +1167,61 @@ export default function SupplierHarvestAnnouncementsPage() {
               className="input-field mt-1.5 w-full"
             />
           </div>
+          <div>
+            <span className="block text-sm font-medium text-foreground">
+              Foto Bunga Panen{" "}
+              <span className="font-normal text-muted-foreground">(opsional)</span>
+            </span>
+            <div className="mt-1.5 flex items-center gap-4">
+              {addForm.image ? (
+                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
+                  <Image
+                    src={addForm.image}
+                    alt="Pratinjau foto jadwal panen"
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setAddForm((prev) => ({ ...prev, image: null }))}
+                    aria-label="Hapus foto jadwal panen"
+                    className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface-dark/80 text-white hover:bg-surface-dark"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
+              <label
+                htmlFor="add-harvest-image-input"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border bg-surface-container-lowest px-4 py-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-surface-container-low"
+              >
+                {isUploadingAddImage ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                    <span>Mengunggah...</span>
+                  </>
+                ) : (
+                  <>
+                    <ImagePlus className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <span>{addForm.image ? "Ganti Foto Panen" : "Upload Foto Panen"}</span>
+                  </>
+                )}
+              </label>
+              <input
+                id="add-harvest-image-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={isUploadingAddImage}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  void handleHarvestImageUpload(f, "add");
+                }}
+                className="sr-only"
+              />
+            </div>
+          </div>
         </form>
       </Modal>
 
@@ -1133,7 +1248,7 @@ export default function SupplierHarvestAnnouncementsPage() {
               <button
                 type="submit"
                 form="edit-harvest-form"
-                disabled={isSubmittingEdit}
+                disabled={isSubmittingEdit || isUploadingEditImage}
                 className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
               >
                 {isSubmittingEdit && (
@@ -1324,6 +1439,61 @@ export default function SupplierHarvestAnnouncementsPage() {
                   }
                   className="input-field mt-1.5 w-full"
                 />
+              </div>
+              <div>
+                <span className="block text-sm font-medium text-foreground">
+                  Foto Bunga Panen{" "}
+                  <span className="font-normal text-muted-foreground">(opsional)</span>
+                </span>
+                <div className="mt-1.5 flex items-center gap-4">
+                  {editForm.image ? (
+                    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
+                      <Image
+                        src={editForm.image}
+                        alt="Pratinjau foto jadwal panen"
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setEditForm((prev) => ({ ...prev, image: null }))}
+                        aria-label="Hapus foto jadwal panen"
+                        className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface-dark/80 text-white hover:bg-surface-dark"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : null}
+                  <label
+                    htmlFor="edit-harvest-image-input"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border bg-surface-container-lowest px-4 py-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-surface-container-low"
+                  >
+                    {isUploadingEditImage ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                        <span>Mengunggah...</span>
+                      </>
+                    ) : (
+                      <>
+                        <ImagePlus className="h-4 w-4 text-primary" aria-hidden="true" />
+                        <span>{editForm.image ? "Ganti Foto Panen" : "Upload Foto Panen"}</span>
+                      </>
+                    )}
+                  </label>
+                  <input
+                    id="edit-harvest-image-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={isUploadingEditImage}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      void handleHarvestImageUpload(f, "edit");
+                    }}
+                    className="sr-only"
+                  />
+                </div>
               </div>
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center gap-2.5">

@@ -2,12 +2,10 @@ import { reportServerError } from "@/lib/server-error-report";
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil detail pesanan florist berdasarkan ID
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export const GET = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -110,4 +108,4 @@ export async function GET(
       { status: 500 }
     );
   }
-}
+}, { entity: "Order" });

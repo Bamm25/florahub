@@ -244,11 +244,26 @@ test("authOptions.jwt dan requireAuth mendukung Bearer JWT RFC 7519 terintegrasi
         encode?: typeof encodeRfc7519Jwt;
         decode?: typeof decodeRfc7519Jwt;
       };
+      callbacks?: {
+        session?: (params: {
+          session: {
+            user?: { name?: string | null; email?: string | null; id?: string; role?: string };
+            expires: string;
+            token?: string;
+          };
+          token: Record<string, unknown>;
+        }) => Promise<{
+          user?: { name?: string | null; email?: string | null; id?: string; role?: string };
+          expires: string;
+          token?: string;
+        }>;
+      };
     };
   }>("lib/auth.ts");
 
   assert.equal(authOptions.jwt?.encode?.name, "encodeRfc7519Jwt");
   assert.equal(authOptions.jwt?.decode?.name, "decodeRfc7519Jwt");
+  assert.equal(typeof authOptions.callbacks?.session, "function");
 
   const { requireAuth } = await compile<{
     requireAuth: (
@@ -280,6 +295,75 @@ test("authOptions.jwt dan requireAuth mendukung Bearer JWT RFC 7519 terintegrasi
     );
     assert.equal(authResult.userId, "cmw7g3y1l000098k37t4j1d37");
     assert.equal(authResult.userRole, "FLORIST");
+
+    // Callback session menyertakan token RFC 7519 bertanda tangan untuk sesi aktif
+    const tokenExp = Math.floor(Date.now() / 1000) + 1800;
+    const authTimeMs = Date.now() - 5000;
+    const activeSession = await authOptions.callbacks!.session!({
+      session: {
+        user: { name: "Toko Bunga Indah", email: "florist@shop.com" },
+        expires: new Date(tokenExp * 1000).toISOString(),
+      },
+      token: {
+        id: "cmw7g3y1l000098k37t4j1d37",
+        sub: "cmw7g3y1l000098k37t4j1d37",
+        name: "Toko Bunga Indah",
+        email: "florist@shop.com",
+        role: "FLORIST",
+        isActive: true,
+        authTime: authTimeMs,
+        exp: tokenExp,
+      },
+    });
+    assert.ok(activeSession.token);
+    assert.equal(activeSession.token.split(".").length, 3);
+    const decodedSessionToken = await decodeRfc7519Jwt({
+      secret: TEST_SECRET,
+      token: activeSession.token,
+    });
+    assert.ok(decodedSessionToken);
+    assert.equal(decodedSessionToken.sub, "cmw7g3y1l000098k37t4j1d37");
+    assert.equal(decodedSessionToken.id, "cmw7g3y1l000098k37t4j1d37");
+    assert.equal(decodedSessionToken.email, "florist@shop.com");
+    assert.equal(decodedSessionToken.role, "FLORIST");
+    assert.equal(decodedSessionToken.authTime, authTimeMs);
+    assert.ok(Number(decodedSessionToken.exp) <= tokenExp + 2);
+
+    const sessionAuthResult = await requireAuth(
+      new Request("http://localhost/api/florist/dashboard", {
+        headers: { Authorization: `Bearer ${activeSession.token}` },
+      }),
+      ["FLORIST"],
+    );
+    assert.equal(sessionAuthResult.userId, "cmw7g3y1l000098k37t4j1d37");
+    assert.equal(sessionAuthResult.userRole, "FLORIST");
+
+    // Sesi nonaktif atau tanpa sub/id tidak boleh mendapat user ataupun token
+    const inactiveSession = await authOptions.callbacks!.session!({
+      session: {
+        user: { name: "Toko Bunga Indah", email: "florist@shop.com" },
+        expires: new Date(tokenExp * 1000).toISOString(),
+        token: "stale.token.value",
+      },
+      token: {
+        id: "cmw7g3y1l000098k37t4j1d37",
+        sub: "cmw7g3y1l000098k37t4j1d37",
+        isActive: false,
+      },
+    });
+    assert.equal(inactiveSession.user, undefined);
+    assert.equal(inactiveSession.token, undefined);
+
+    const missingIdSession = await authOptions.callbacks!.session!({
+      session: {
+        user: { name: "Anon" },
+        expires: new Date(tokenExp * 1000).toISOString(),
+        token: "stale.token.value",
+      },
+      token: { isActive: true },
+    });
+    assert.equal(missingIdSession.user, undefined);
+    assert.equal(missingIdSession.token, undefined);
 
     // Role tidak cocok -> 403
     await assert.rejects(

@@ -4,12 +4,10 @@ import { requireAuth } from "@/lib/middleware/requireAuth";
 import { releaseCouponUsageInTx } from "@/lib/coupons";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST atomik untuk membatalkan pesanan berstatus PENDING dan mengembalikan kuota stok & kupon
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const POST = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
     const { id } = await params;
@@ -122,4 +120,4 @@ export async function POST(
       { status: 500 },
     );
   }
-}
+}, { entity: "Order", skipSuccessAudit: true });

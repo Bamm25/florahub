@@ -4,9 +4,10 @@ import { reportServerError } from "@/lib/server-error-report";
 import { adminUserQuerySchema } from "@/lib/validations/schemas";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mencari dan memfilter pengguna oleh admin
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     await requireAuth(request, ["ADMIN"]);
 
@@ -78,4 +79,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "User" });

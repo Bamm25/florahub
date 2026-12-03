@@ -4,8 +4,9 @@ import { snap } from "@/lib/midtrans";
 import prisma from "@/lib/prisma";
 import { paymentOrder } from "@/lib/supply-chain/midtrans-payments";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export const POST = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { userId } = await requireAuth(request, ["FLORIST"]);
     const { id } = await params;
@@ -33,4 +34,4 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     reportServerError("Midtrans direct stock payment error", error);
     return NextResponse.json({ success: false, message: "Gagal membuat transaksi Midtrans" }, { status: 502 });
   }
-}
+}, { entity: "StockTransaction" });

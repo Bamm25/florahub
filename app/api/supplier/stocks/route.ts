@@ -9,9 +9,10 @@ import { createStockSchema } from "@/lib/validations/schemas";
 import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar stok milik supplier
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses supplier
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
@@ -64,10 +65,10 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Stock" });
 
 // Handler HTTP POST untuk menambahkan stok bunga baru oleh supplier
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses supplier
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
       // Parsing dan validasi request body menggunakan skema Zod
       const body = await request.json();
       const validatedData = createStockSchema.parse(body);
-      const { name, variety, unit, pricePerUnit, quantity } = validatedData;
+      const { name, variety, unit, pricePerUnit, quantity, image } = validatedData;
 
       // Ambil metadata IP address dan user-agent untuk audit log
       const ipAddress =
@@ -93,6 +94,7 @@ export async function POST(request: Request) {
           quantity,
           unit,
           pricePerUnit,
+          image: image?.trim() || null,
         },
       });
 
@@ -145,4 +147,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Stock", skipSuccessAudit: true });

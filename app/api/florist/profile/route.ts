@@ -4,9 +4,10 @@ import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { updateFloristProfileSchema } from "@/lib/validations/schemas";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil data profil toko florist beserta alamat
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses florist atau admin
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -74,10 +75,10 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "FloristProfile" });
 
 // Handler HTTP PUT untuk memperbarui data informasi profil toko florist
-export async function PUT(request: Request) {
+export const PUT = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses florist atau admin
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -149,4 +150,4 @@ export async function PUT(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "FloristProfile" });

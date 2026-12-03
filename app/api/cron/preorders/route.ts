@@ -5,8 +5,9 @@ import {
   remindPreOrderPayments,
 } from "@/lib/supply-chain/expire-preorders";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   const secret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization") || "";
   if (!secret) {
@@ -30,4 +31,4 @@ export async function GET(request: Request) {
     reportServerError("Pre-order cron failed", error);
     return NextResponse.json({ success: false }, { status: 500 });
   }
-}
+}, { entity: "HarvestPreOrder" });

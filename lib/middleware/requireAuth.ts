@@ -9,6 +9,7 @@ import {
 import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import prisma from "../prisma";
+import { annotateAudit } from "./withApiGuard";
 
 // Antarmuka struktur data pengguna dalam sesi atau token Bearer RFC 7519
 interface SessionUser {
@@ -77,12 +78,23 @@ export async function requireAuth(
   }
 
   if (!session || !activeUser) {
-    throw NextResponse.json(
+    throw annotateAudit(
+      NextResponse.json(
+        {
+          success: false,
+          message: "Tidak terautentikasi: Silakan login terlebih dahulu",
+        },
+        { status: 401 },
+      ),
       {
-        success: false,
-        message: "Tidak terautentikasi: Silakan login terlebih dahulu",
+        userId: null,
+        actorRole: "ANONYMOUS",
+        newValue: {
+          reasonCode: "UNAUTHENTICATED",
+          category: "AUTHENTICATION",
+          actorRole: "ANONYMOUS",
+        },
       },
-      { status: 401 },
     );
   }
 
@@ -121,13 +133,24 @@ export async function requireAuth(
 
   // Validasi keaktifan akun pengguna
   if (!dbUser || !dbUser.isActive) {
-    throw NextResponse.json(
+    throw annotateAudit(
+      NextResponse.json(
+        {
+          success: false,
+          message:
+            "Sesi Anda sudah kedaluwarsa atau akun tidak aktif. Silakan login kembali.",
+        },
+        { status: 401 },
+      ),
       {
-        success: false,
-        message:
-          "Sesi Anda sudah kedaluwarsa atau akun tidak aktif. Silakan login kembali.",
+        userId: null,
+        actorRole: "ANONYMOUS",
+        newValue: {
+          reasonCode: "ACCOUNT_INACTIVE_OR_EXPIRED",
+          category: "AUTHENTICATION",
+          actorRole: "ANONYMOUS",
+        },
       },
-      { status: 401 },
     );
   }
 
@@ -135,13 +158,24 @@ export async function requireAuth(
     decodedBearerToken &&
     isTokenIssuedBeforePasswordChange(decodedBearerToken, dbUser.passwordChangedAt)
   ) {
-    throw NextResponse.json(
+    throw annotateAudit(
+      NextResponse.json(
+        {
+          success: false,
+          message:
+            "Sesi Anda sudah kedaluwarsa karena kata sandi telah diubah. Silakan login kembali.",
+        },
+        { status: 401 },
+      ),
       {
-        success: false,
-        message:
-          "Sesi Anda sudah kedaluwarsa karena kata sandi telah diubah. Silakan login kembali.",
+        userId: dbUser.id,
+        actorRole: dbUser.role,
+        newValue: {
+          reasonCode: "TOKEN_REVOKED_PASSWORD_CHANGED",
+          category: "AUTHENTICATION",
+          actorRole: dbUser.role,
+        },
       },
-      { status: 401 },
     );
   }
 
@@ -161,12 +195,24 @@ export async function requireAuth(
   if (allowedRoles && allowedRoles.length > 0) {
     if (!allowedRoles.includes(userRole)) {
       const rolesText = allowedRoles.join(" atau ");
-      throw NextResponse.json(
+      throw annotateAudit(
+        NextResponse.json(
+          {
+            success: false,
+            message: `Forbidden: Endpoint ini khusus untuk ${rolesText.toLowerCase()}`,
+          },
+          { status: 403 },
+        ),
         {
-          success: false,
-          message: `Forbidden: Endpoint ini khusus untuk ${rolesText.toLowerCase()}`,
+          userId,
+          actorRole: userRole,
+          newValue: {
+            reasonCode: "FORBIDDEN_ROLE",
+            category: "AUTHORIZATION",
+            actorRole: userRole,
+            requiredRoles: allowedRoles,
+          },
         },
-        { status: 403 },
       );
     }
   }

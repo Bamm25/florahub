@@ -4,9 +4,10 @@ import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { createPaymentSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk membuat tautan pembayaran Midtrans bagi pesanan
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     // Validasi sesi pengguna dan parse muatan permintaan
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
@@ -184,4 +185,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Payment" });

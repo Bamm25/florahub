@@ -11,13 +11,14 @@ import prisma from "@/lib/prisma";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { reportServerError } from "@/lib/server-error-report";
 import { resetPasswordSchema } from "@/lib/validations/schemas";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 const INVALID_TOKEN_MESSAGE =
   "Tautan pengaturan ulang kata sandi tidak valid atau sudah kedaluwarsa.";
 
 const INVALID_RESET_TOKEN_ERROR = "INVALID_RESET_TOKEN";
 
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     const clientIp = getClientIp(request);
     const limitCheck = checkRateLimit(
@@ -96,9 +97,9 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "User" });
 
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const clientIp = getClientIp(request);
     const limitCheck = checkRateLimit(
@@ -241,4 +242,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "User", skipSuccessAudit: true });

@@ -5,13 +5,14 @@ import { getBiteshipClient } from "@/lib/biteship";
 import { isValidShippingLabelUrl } from "@/lib/config/domain";
 import { renderPrintableShippingLabelHtml } from "@/lib/shipping-label-html";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
 };
 
 // Handler HTTP GET untuk mengambil atau mencetak label pengiriman AWB (Pre-Order & Pembelian Stok B2B)
-export async function GET(request: Request, { params }: RouteParams) {
+export const GET = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId, userRole } = await requireAuth(request, [
       "SUPPLIER",
@@ -228,4 +229,4 @@ export async function GET(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

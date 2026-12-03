@@ -4,9 +4,10 @@ import prisma from "@/lib/prisma";
 import { createRawMaterialSchema } from "@/lib/validations/schemas";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar bahan baku produk mentah florist
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     const { userId } = await requireAuth(request, ["FLORIST"]);
     const { searchParams } = new URL(request.url);
@@ -77,6 +78,7 @@ export async function GET(request: Request) {
         name: inv.stock.name,
         category: inv.stock.variety || "Umum",
         variety: inv.stock.variety,
+        image: inv.stock.image,
         quantity: inv.quantity,
         unit: inv.stock.unit,
         pricePerUnit: inv.stock.pricePerUnit,
@@ -136,10 +138,10 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "FloristInventory" });
 
 // Handler HTTP POST untuk menambahkan bahan baku baru secara mandiri
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses florist atau admin
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -231,4 +233,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "FloristInventory" });

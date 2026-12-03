@@ -8,6 +8,7 @@ import {
   fulfillSaleToInventory,
 } from "@/lib/supply-chain/fulfill-inventory";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
@@ -62,7 +63,7 @@ function formatLocationLabel(
 }
 
 // Handler HTTP GET untuk melacak posisi dan riwayat pengiriman kurir Biteship
-export async function GET(request: Request, { params }: RouteParams) {
+export const GET = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId, userRole } = await requireAuth(request, [
       "SUPPLIER",
@@ -331,4 +332,4 @@ export async function GET(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

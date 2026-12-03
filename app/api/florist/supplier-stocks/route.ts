@@ -4,9 +4,10 @@ import { buildPaginationMeta, parsePaginationParams } from "@/lib/config/domain"
 import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk florist menjelajahi stok bunga langsung milik supplier (transaksi biasa tanpa pre-order)
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     await requireAuth(request, ["FLORIST"]);
 
@@ -72,6 +73,7 @@ export async function GET(request: Request) {
         pricePerUnit: s.pricePerUnit,
         harvestDate: s.harvestDate ? s.harvestDate.toISOString() : null,
         location: s.location || supplierAddr?.city || "Kebun Mitra",
+        image: s.image,
         supplier: {
           id: s.supplier.id,
           name: s.supplier.name,
@@ -99,4 +101,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Stock" });

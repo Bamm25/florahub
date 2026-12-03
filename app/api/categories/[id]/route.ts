@@ -5,12 +5,10 @@ import { reportServerError } from "@/lib/server-error-report";
 import { updateCategorySchema } from "@/lib/validations/schemas";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil detail kategori bunga berdasarkan ID
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const GET = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { id } = await params;
 
@@ -44,13 +42,10 @@ export async function GET(
       { status: 500 },
     );
   }
-}
+}, { entity: "FlowerCategory" });
 
 // Handler HTTP PUT untuk memperbarui atau menonaktifkan kategori bunga oleh admin
-export async function PUT(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const PUT = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { userId } = await requireAuth(request, ["ADMIN"]);
     const { id } = await params;
@@ -174,13 +169,10 @@ export async function PUT(
       { status: 500 },
     );
   }
-}
+}, { entity: "FlowerCategory", skipSuccessAudit: true });
 
 // Handler HTTP DELETE untuk menghapus kategori yang tidak memiliki produk aktif
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const DELETE = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { userId } = await requireAuth(request, ["ADMIN"]);
     const { id } = await params;
@@ -251,4 +243,4 @@ export async function DELETE(
       { status: 500 },
     );
   }
-}
+}, { entity: "FlowerCategory", skipSuccessAudit: true });

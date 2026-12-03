@@ -5,6 +5,7 @@ import { maskEmail, maskPhone } from "@/lib/utils/masking";
 import { adminOrderQuerySchema } from "@/lib/validations/schemas";
 import type { OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Evaluasi konsistensi antara status pesanan, status pembayaran Midtrans, dan resi Biteship
 function evaluateB2CAnomaly(order: {
@@ -53,7 +54,7 @@ function evaluateB2CAnomaly(order: {
 }
 
 // Handler HTTP GET read-only untuk monitoring pesanan B2C lintas role oleh admin
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     await requireAuth(request, ["ADMIN"]);
 
@@ -279,4 +280,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Order" });

@@ -12,6 +12,7 @@ import { updatePreorderSchema } from "@/lib/validations/schemas";
 import { formatRupiah, formatDate } from "@/lib/utils/formatters";
 import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Tipe parameter rute URL
 type RouteParams = {
@@ -19,7 +20,7 @@ type RouteParams = {
 };
 
 // Handler HTTP PATCH untuk memperbarui status pre-order panen oleh supplier
-export async function PATCH(request: Request, { params }: RouteParams) {
+export const PATCH = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId, session } = await requireAuth(request, ["SUPPLIER"]);
     // Ambil parameter ID pre-order dari URL
@@ -300,4 +301,4 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "HarvestPreOrder" });

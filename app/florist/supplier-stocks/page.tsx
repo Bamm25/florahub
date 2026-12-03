@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { Search, Loader2 } from "lucide-react";
 import Modal from "@/components/forms/Modal";
 import DataStateWrapper from "@/components/ui/DataStateWrapper";
@@ -382,19 +383,32 @@ export default function FloristSupplierStocksPage() {
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-bold text-foreground">
-                        {order.stock.name} ·{" "}
-                        <span className="tabular-nums">
-                          {order.quantity} {order.stock.unit || "tangkai"}
-                        </span>
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {order.stock.supplier?.name} ·{" "}
-                        <span className="font-mono">
-                          #{order.id.slice(-8).toUpperCase()}
-                        </span>
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0">
+                      {order.stock.image ? (
+                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
+                          <Image
+                            src={order.stock.image}
+                            alt={order.stock.name}
+                            fill
+                            unoptimized
+                            className="object-cover"
+                          />
+                        </div>
+                      ) : null}
+                      <div className="min-w-0">
+                        <p className="font-bold text-foreground">
+                          {order.stock.name} ·{" "}
+                          <span className="tabular-nums">
+                            {order.quantity} {order.stock.unit || "tangkai"}
+                          </span>
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {order.stock.supplier?.name} ·{" "}
+                          <span className="font-mono">
+                            #{order.id.slice(-8).toUpperCase()}
+                          </span>
+                        </p>
+                      </div>
                     </div>
                     {order.biteshipOrderId ? (
                       <SupplierDeliveryStatus
@@ -549,10 +563,31 @@ export default function FloristSupplierStocksPage() {
               {paginatedStocks.map((stock) => (
                 <article
                   key={stock.id}
-                  className="m-card flex flex-col justify-between space-y-4 rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-foreground/30"
+                  className="m-card group flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-foreground/30"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="relative h-44 w-full overflow-hidden bg-surface-container-low">
+                      {stock.image ? (
+                        <Image
+                          src={stock.image}
+                          alt={stock.name}
+                          fill
+                          unoptimized
+                          className="m-zoom object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center font-display text-4xl italic text-primary/40">
+                          {stock.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="absolute right-3 top-3">
+                        <span className="inline-flex items-center rounded-full border border-primary/20 bg-surface/90 px-2.5 py-0.5 text-[11px] font-bold text-primary backdrop-blur-xs">
+                          Ready Stock
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-5 pb-0">
                       <div>
                         <h3 className="text-base font-bold text-foreground">
                           {stock.name}
@@ -561,46 +596,45 @@ export default function FloristSupplierStocksPage() {
                           Varietas: {stock.variety}
                         </p>
                       </div>
-                      <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
-                        Ready Stock
-                      </span>
-                    </div>
 
-                    <dl className="mt-4 space-y-2 border-t border-border pt-3.5 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <dt className="text-muted-foreground">Kebun Mitra</dt>
-                        <dd className="font-semibold text-foreground">
-                          {stock.supplier.name}
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <dt className="text-muted-foreground">Lokasi</dt>
-                        <dd className="truncate text-right text-foreground">
-                          {stock.location} ({stock.supplier.city})
-                        </dd>
-                      </div>
-                      <div className="flex justify-between pt-1.5">
-                        <dt className="text-muted-foreground">Stok Tersedia</dt>
-                        <dd className="font-bold tabular-nums text-foreground">
-                          {stock.quantity.toLocaleString("id-ID")} {stock.unit}
-                        </dd>
-                      </div>
-                      <div className="flex items-baseline justify-between">
-                        <dt className="text-muted-foreground">Harga Satuan</dt>
-                        <dd className="text-sm font-bold tabular-nums text-foreground">
-                          {formatRupiah(stock.pricePerUnit)} / {stock.unit}
-                        </dd>
-                      </div>
-                    </dl>
+                      <dl className="mt-4 space-y-2 border-t border-border pt-3.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <dt className="text-muted-foreground">Kebun Mitra</dt>
+                          <dd className="font-semibold text-foreground">
+                            {stock.supplier.name}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <dt className="text-muted-foreground">Lokasi</dt>
+                          <dd className="truncate text-right text-foreground">
+                            {stock.location} ({stock.supplier.city})
+                          </dd>
+                        </div>
+                        <div className="flex justify-between pt-1.5">
+                          <dt className="text-muted-foreground">Stok Tersedia</dt>
+                          <dd className="font-bold tabular-nums text-foreground">
+                            {stock.quantity.toLocaleString("id-ID")} {stock.unit}
+                          </dd>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <dt className="text-muted-foreground">Harga Satuan</dt>
+                          <dd className="text-sm font-bold tabular-nums text-foreground">
+                            {formatRupiah(stock.pricePerUnit)} / {stock.unit}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => openBuyModal(stock)}
-                    className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                  >
-                    Beli Pasokan Sekarang
-                  </button>
+                  <div className="p-5 pt-4">
+                    <button
+                      type="button"
+                      onClick={() => openBuyModal(stock)}
+                      className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                    >
+                      Beli Pasokan Sekarang
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>
@@ -651,34 +685,43 @@ export default function FloristSupplierStocksPage() {
               </div>
             )}
 
-            <dl className="space-y-1.5 rounded-xl border border-border bg-surface-container-low p-3.5 text-xs">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Bunga</dt>
-                <dd className="font-semibold text-foreground">
-                  {selectedStock.name}
-                </dd>
+            <div className="space-y-3 rounded-xl border border-border bg-surface-container-low p-3.5 text-xs">
+              <div className="flex items-center gap-3">
+                {selectedStock.image && (
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-surface">
+                    <Image
+                      src={selectedStock.image}
+                      alt={selectedStock.name}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="font-bold text-foreground">{selectedStock.name}</p>
+                  <p className="mt-0.5 text-muted-foreground">
+                    Varietas: {selectedStock.variety} · {selectedStock.supplier.name}
+                  </p>
+                </div>
               </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Supplier</dt>
-                <dd className="text-foreground">
-                  {selectedStock.supplier.name}
-                </dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Harga Satuan</dt>
-                <dd className="font-semibold tabular-nums text-foreground">
-                  {formatRupiah(selectedStock.pricePerUnit)} /{" "}
-                  {selectedStock.unit}
-                </dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">Maksimal Pesan</dt>
-                <dd className="font-bold tabular-nums text-foreground">
-                  {selectedStock.quantity.toLocaleString("id-ID")}{" "}
-                  {selectedStock.unit}
-                </dd>
-              </div>
-            </dl>
+              <dl className="space-y-1.5 border-t border-border pt-2.5">
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Harga Satuan</dt>
+                  <dd className="font-semibold tabular-nums text-foreground">
+                    {formatRupiah(selectedStock.pricePerUnit)} /{" "}
+                    {selectedStock.unit}
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Maksimal Pesan</dt>
+                  <dd className="font-bold tabular-nums text-foreground">
+                    {selectedStock.quantity.toLocaleString("id-ID")}{" "}
+                    {selectedStock.unit}
+                  </dd>
+                </div>
+              </dl>
+            </div>
 
             <div>
               <label

@@ -6,9 +6,10 @@ import type { Prisma, TransactionStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { createPurchaseSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk membuat transaksi pembelian stok dari supplier
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
           select: {
             name: true,
             variety: true,
+            image: true,
             quantity: true,
             supplierId: true,
           },
@@ -134,10 +136,10 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "StockTransaction" });
 
 // Handler HTTP GET untuk mengambil riwayat transaksi pembelian stok florist
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -165,6 +167,7 @@ export async function GET(request: Request) {
               name: true,
               variety: true,
               unit: true,
+              image: true,
               supplier: {
                 select: {
                   id: true,
@@ -208,4 +211,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "StockTransaction" });

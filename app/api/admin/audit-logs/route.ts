@@ -1,5 +1,6 @@
 import { sanitizeAuditPayload } from "@/lib/auditLog";
 import { requireAuth } from "@/lib/middleware/requireAuth";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 import prisma from "@/lib/prisma";
 import { reportServerError } from "@/lib/server-error-report";
 import { maskEmail, maskIpAddress } from "@/lib/utils/masking";
@@ -8,13 +9,14 @@ import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 // Handler HTTP GET read-only untuk mengambil daftar audit log terfilter & tersanitasi oleh admin
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     await requireAuth(request, ["ADMIN"]);
 
     const { searchParams } = new URL(request.url);
     const rawAction = searchParams.get("action")?.trim();
     const rawEntity = searchParams.get("entity")?.trim();
+    const rawEntityId = searchParams.get("entityId")?.trim();
     const rawUserId = searchParams.get("userId")?.trim();
     const rawFrom = searchParams.get("from")?.trim();
     const rawTo = searchParams.get("to")?.trim();
@@ -25,6 +27,7 @@ export async function GET(request: Request) {
       limit: searchParams.get("limit") ?? undefined,
       action: rawAction || undefined,
       entity: rawEntity || undefined,
+      entityId: rawEntityId || undefined,
       userId: rawUserId || undefined,
       from: rawFrom || undefined,
       to: rawTo || undefined,
@@ -38,7 +41,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const { page, limit, action, entity, userId, from, to, search } =
+    const { page, limit, action, entity, entityId, userId, from, to, search } =
       parsed.data;
     const skip = (page - 1) * limit;
 
@@ -46,6 +49,7 @@ export async function GET(request: Request) {
       ...(entity
         ? { entity: { equals: entity, mode: "insensitive" } }
         : {}),
+      ...(entityId ? { entityId } : {}),
       ...(userId ? { userId } : {}),
       ...(from || to
         ? {
@@ -60,6 +64,8 @@ export async function GET(request: Request) {
             OR: [
               { entityId: { contains: search, mode: "insensitive" } },
               { entity: { contains: search, mode: "insensitive" } },
+              { path: { contains: search, mode: "insensitive" } },
+              { actorRole: { contains: search, mode: "insensitive" } },
               { user: { name: { contains: search, mode: "insensitive" } } },
               { user: { email: { contains: search, mode: "insensitive" } } },
             ],
@@ -85,6 +91,12 @@ export async function GET(request: Request) {
           newValue: true,
           ipAddress: true,
           userAgent: true,
+          method: true,
+          path: true,
+          statusCode: true,
+          isSuccess: true,
+          durationMs: true,
+          actorRole: true,
           createdAt: true,
           user: {
             select: {
@@ -117,6 +129,13 @@ export async function GET(request: Request) {
       PAYMENT: 0,
       LOGIN: 0,
       LOGOUT: 0,
+      READ: 0,
+      FAILED_LOGIN: 0,
+      AUTH_FAILURE: 0,
+      RATE_LIMITED: 0,
+      NOT_FOUND: 0,
+      SERVER_ERROR: 0,
+      SECURITY_ALERT: 0,
     };
     for (const row of groupedActions as Array<{
       action: string;
@@ -132,11 +151,17 @@ export async function GET(request: Request) {
       userId: row.userId,
       action: row.action,
       entity: row.entity,
-      entityId: row.entityId,
+      entityId: row.entityId ?? null,
       oldValue: sanitizeAuditPayload(row.oldValue),
       newValue: sanitizeAuditPayload(row.newValue),
       maskedIpAddress: maskIpAddress(row.ipAddress),
       userAgent: row.userAgent,
+      method: row.method ?? null,
+      path: row.path ?? null,
+      statusCode: row.statusCode ?? null,
+      isSuccess: row.isSuccess ?? true,
+      durationMs: row.durationMs ?? null,
+      actorRole: row.actorRole ?? row.user?.role ?? null,
       createdAt: row.createdAt,
       actor: row.user
         ? {
@@ -174,4 +199,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "AuditLog", skipSuccessAudit: true });

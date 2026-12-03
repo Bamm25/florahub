@@ -9,9 +9,10 @@ import {
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar kategori bunga beserta filter dan paginasi
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     const { searchParams } = new URL(request.url);
     const rawIsActive = searchParams.get("isActive")?.trim();
@@ -85,10 +86,10 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "FlowerCategory" });
 
 // Handler HTTP POST untuk membuat kategori bunga baru oleh admin secara atomik
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const { userId } = await requireAuth(request, ["ADMIN"]);
 
@@ -185,4 +186,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "FlowerCategory", skipSuccessAudit: true });

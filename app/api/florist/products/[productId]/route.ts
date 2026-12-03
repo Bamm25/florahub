@@ -1,16 +1,18 @@
 import { reportServerError } from "@/lib/server-error-report";
 import { createAuditLog } from "@/lib/auditLog";
 import { requireAuth } from "@/lib/middleware/requireAuth";
+import { annotateAudit, withApiGuard } from "@/lib/middleware/withApiGuard";
+import { getClientIp } from "@/lib/rate-limit";
 import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 // Handler HTTP GET untuk mengambil detail data produk florist berdasarkan ID
-export async function GET(
+export const GET = withApiGuard(async (
   request: Request,
   { params }: { params: Promise<{ productId: string }> },
-) {
+) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -60,12 +62,23 @@ export async function GET(
 
     // Validasi hak kepemilikan produk oleh florist
     if (product.floristId !== userId) {
-      return NextResponse.json(
+      return annotateAudit(
+        NextResponse.json(
+          {
+            success: false,
+            message: "Forbidden: Anda tidak memiliki akses ke produk ini",
+          },
+          { status: 403 },
+        ),
         {
-          success: false,
-          message: "Forbidden: Anda tidak memiliki akses ke produk ini",
+          userId,
+          actorRole: "FLORIST",
+          newValue: {
+            reasonCode: "FORBIDDEN_RESOURCE_OWNERSHIP",
+            category: "AUTHORIZATION",
+            actorRole: "FLORIST",
+          },
         },
-        { status: 403 },
       );
     }
 
@@ -85,13 +98,14 @@ export async function GET(
       { status: 500 },
     );
   }
-}
+}, { entity: "Product" });
 
 // Handler HTTP PUT untuk memperbarui data produk florist berdasarkan ID
-export async function PUT(
+export const PUT = withApiGuard(async (
   request: Request,
   { params }: { params: Promise<{ productId: string }> },
-) {
+) => {
+  const startedAt = Date.now();
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -113,12 +127,23 @@ export async function PUT(
 
     // Validasi hak kepemilikan produk oleh florist
     if (existingProduct.floristId !== userId) {
-      return NextResponse.json(
+      return annotateAudit(
+        NextResponse.json(
+          {
+            success: false,
+            message: "Forbidden: Anda tidak memiliki izin mengedit produk ini",
+          },
+          { status: 403 },
+        ),
         {
-          success: false,
-          message: "Forbidden: Anda tidak memiliki izin mengedit produk ini",
+          userId,
+          actorRole: "FLORIST",
+          newValue: {
+            reasonCode: "FORBIDDEN_RESOURCE_OWNERSHIP",
+            category: "AUTHORIZATION",
+            actorRole: "FLORIST",
+          },
         },
-        { status: 403 },
       );
     }
 
@@ -360,6 +385,39 @@ export async function PUT(
       },
     });
 
+    await createAuditLog({
+      userId,
+      action: "UPDATE",
+      entity: "Product",
+      entityId: productId,
+      oldValue: {
+        name: existingProduct.name,
+        price: existingProduct.price,
+        stock: existingProduct.stock,
+        categoryId: existingProduct.categoryId,
+        isActive: existingProduct.isActive,
+        isFeatured: existingProduct.isFeatured,
+      },
+      newValue: {
+        name: updatedProduct.name,
+        price: updatedProduct.price,
+        stock: updatedProduct.stock,
+        categoryId: updatedProduct.categoryId,
+        isActive: updatedProduct.isActive,
+        isFeatured: updatedProduct.isFeatured,
+      },
+      ipAddress: getClientIp(request),
+      userAgent: request.headers.get("user-agent") ?? undefined,
+      method: "PUT",
+      path: request.url
+        ? new URL(request.url, "http://localhost").pathname
+        : `/api/florist/products/${productId}`,
+      statusCode: 200,
+      isSuccess: true,
+      durationMs: Date.now() - startedAt,
+      actorRole: "FLORIST",
+    });
+
     safeRevalidatePaths(["/", "/products", "/stores", `/stores/${userId}`]);
 
     // Kembalikan respon sukses pembaruan produk
@@ -379,13 +437,14 @@ export async function PUT(
       { status: 500 },
     );
   }
-}
+}, { entity: "Product", skipSuccessAudit: true });
 
 // Handler HTTP DELETE untuk menghapus produk florist berdasarkan ID
-export async function DELETE(
+export const DELETE = withApiGuard(async (
   request: Request,
   { params }: { params: Promise<{ productId: string }> },
-) {
+) => {
+  const startedAt = Date.now();
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -407,12 +466,23 @@ export async function DELETE(
 
     // Validasi hak kepemilikan produk oleh florist
     if (existingProduct.floristId !== userId) {
-      return NextResponse.json(
+      return annotateAudit(
+        NextResponse.json(
+          {
+            success: false,
+            message: "Forbidden: Anda tidak memiliki izin menghapus produk ini",
+          },
+          { status: 403 },
+        ),
         {
-          success: false,
-          message: "Forbidden: Anda tidak memiliki izin menghapus produk ini",
+          userId,
+          actorRole: "FLORIST",
+          newValue: {
+            reasonCode: "FORBIDDEN_RESOURCE_OWNERSHIP",
+            category: "AUTHORIZATION",
+            actorRole: "FLORIST",
+          },
         },
-        { status: 403 },
       );
     }
 
@@ -431,8 +501,16 @@ export async function DELETE(
         price: existingProduct.price,
         stock: existingProduct.stock,
       },
-      ipAddress: request.headers.get("x-forwarded-for") ?? undefined,
+      ipAddress: getClientIp(request),
       userAgent: request.headers.get("user-agent") ?? undefined,
+      method: "DELETE",
+      path: request.url
+        ? new URL(request.url, "http://localhost").pathname
+        : `/api/florist/products/${productId}`,
+      statusCode: 200,
+      isSuccess: true,
+      durationMs: Date.now() - startedAt,
+      actorRole: "FLORIST",
     });
 
     safeRevalidatePaths(["/", "/products", "/stores", `/stores/${userId}`]);
@@ -454,4 +532,4 @@ export async function DELETE(
       { status: 500 },
     );
   }
-}
+}, { entity: "Product", skipSuccessAudit: true });

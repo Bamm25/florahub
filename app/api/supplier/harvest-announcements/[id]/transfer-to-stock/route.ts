@@ -7,6 +7,7 @@ import { autoExpireOverduePreOrders } from "@/lib/supply-chain/expire-preorders"
 import { transferHarvestToStockSchema } from "@/lib/validations/schemas";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
@@ -22,7 +23,7 @@ const ACTIVE_PREORDER_STATUSES = [
 ] as const;
 
 // Handler HTTP POST untuk memindahkan sisa hasil panen (setelah QC supplier) ke stok biasa
-export async function POST(request: Request, { params }: RouteParams) {
+export const POST = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
     const { id: announcementId } = await params;
@@ -124,6 +125,7 @@ export async function POST(request: Request, { params }: RouteParams) {
                 announcement.location ||
                 existingStock.location ||
                 "Kebun Mitra",
+              image: existingStock.image || announcement.image || null,
               isAvailable: true,
             },
           })
@@ -137,6 +139,7 @@ export async function POST(request: Request, { params }: RouteParams) {
               pricePerUnit: finalPrice,
               harvestDate: announcement.harvestDate,
               location: announcement.location || "Kebun Mitra",
+              image: announcement.image || null,
               isAvailable: true,
             },
           });
@@ -275,4 +278,4 @@ export async function POST(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "HarvestAnnouncement", skipSuccessAudit: true });

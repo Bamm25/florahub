@@ -624,10 +624,29 @@ export default function RawMaterialsPage() {
                       <tr key={material.id} className="hover:bg-surface-container-low/40 transition-colors">
                         {/* Nama & Lokasi */}
                         <td className="px-5 py-4">
-                          <p className="font-semibold text-foreground">{material.name}</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            Lokasi: {material.location}
-                          </p>
+                          <div className="flex items-center gap-3">
+                            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-container-low">
+                              {material.image ? (
+                                <Image
+                                  src={material.image}
+                                  alt={material.name}
+                                  fill
+                                  unoptimized
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center font-display text-xs font-semibold italic text-primary/50">
+                                  {material.name.slice(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-foreground">{material.name}</p>
+                              <p className="mt-0.5 text-xs text-muted-foreground">
+                                Lokasi: {material.location}
+                              </p>
+                            </div>
+                          </div>
                         </td>
 
                         {/* Kategori */}

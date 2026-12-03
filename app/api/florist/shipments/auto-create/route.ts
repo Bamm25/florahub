@@ -6,9 +6,10 @@ import { getFloristPickupAddress } from "@/lib/florist-pickup-address";
 import { getBiteshipClient, mapBiteshipStatus } from "@/lib/biteship";
 import type { BiteshipOrderRequest } from "@/lib/biteship";
 import { NextRequest, NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk membuat pengiriman otomatis Biteship dan menerbitkan nomor resi
-export async function POST(req: NextRequest) {
+export const POST = withApiGuard(async (req: NextRequest) => {
   try {
     const { userId, userRole } = await requireAuth(req, ["FLORIST", "ADMIN"]);
 
@@ -267,4 +268,4 @@ export async function POST(req: NextRequest) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

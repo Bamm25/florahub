@@ -9,6 +9,7 @@ import type {
   TransactionStatus,
 } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Evaluasi anomali pembayaran dan logistik untuk transaksi pembelian stok langsung B2B
 function evaluateDirectAnomaly(tx: {
@@ -88,7 +89,7 @@ function evaluatePreOrderAnomaly(po: {
 }
 
 // Handler HTTP GET read-only untuk memantau pergerakan rantai pasok B2B (Supplier -> Florist) 
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     await requireAuth(request, ["ADMIN"]);
 
@@ -444,4 +445,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "StockTransaction" });

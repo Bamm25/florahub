@@ -328,18 +328,31 @@ export type AdminAuditAction =
   | "DELETE"
   | "LOGIN"
   | "LOGOUT"
-  | "PAYMENT";
+  | "PAYMENT"
+  | "READ"
+  | "FAILED_LOGIN"
+  | "AUTH_FAILURE"
+  | "RATE_LIMITED"
+  | "NOT_FOUND"
+  | "SERVER_ERROR"
+  | "SECURITY_ALERT";
 
 export interface AdminAuditLogItem {
   id: string;
   userId: string | null;
   action: AdminAuditAction;
   entity: string;
-  entityId: string;
+  entityId: string | null;
   oldValue: Record<string, unknown> | null;
   newValue: Record<string, unknown> | null;
   maskedIpAddress: string | null;
   userAgent: string | null;
+  method?: string | null;
+  path?: string | null;
+  statusCode?: number | null;
+  isSuccess?: boolean;
+  durationMs?: number | null;
+  actorRole?: string | null;
   createdAt: string;
   actor: {
     id: string;
@@ -355,12 +368,13 @@ export interface AdminAuditLogsPage {
   pagination: AdminPaginationMeta;
 }
 
-// Mengambil daftar audit log tersanitasi beserta filter aksi, entitas, rentang tanggal, dan pencarian
+// Mengambil daftar audit log tersanitasi beserta filter aksi, entitas, ID entitas, rentang tanggal, dan pencarian
 export async function fetchAdminAuditLogs(
   params: {
     page?: number;
     limit?: number;
     entity?: string;
+    entityId?: string;
     action?: AdminAuditAction;
     userId?: string;
     from?: string;
@@ -373,6 +387,7 @@ export async function fetchAdminAuditLogs(
   query.set("page", String(params.page ?? 1));
   query.set("limit", String(params.limit ?? 20));
   if (params.entity?.trim()) query.set("entity", params.entity.trim());
+  if (params.entityId?.trim()) query.set("entityId", params.entityId.trim());
   if (params.action) query.set("action", params.action);
   if (params.userId?.trim()) query.set("userId", params.userId.trim());
   if (params.from?.trim()) query.set("from", params.from.trim());

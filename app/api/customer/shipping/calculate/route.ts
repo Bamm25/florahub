@@ -5,9 +5,10 @@ import {
   ShippingQuoteError,
 } from "@/lib/shipping-rates";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk menghitung perkiraan tarif pengiriman dari florist ke alamat pelanggan
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
     const body = await request.json();
@@ -70,4 +71,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

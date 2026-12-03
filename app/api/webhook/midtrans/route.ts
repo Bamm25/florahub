@@ -5,9 +5,10 @@ import prisma from "@/lib/prisma";
 import crypto from "crypto";
 import { settlePreorder, settleStock } from "@/lib/supply-chain/midtrans-payments";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST webhook untuk memproses notifikasi pembayaran dari Midtrans
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const body = await request.json();
     const {
@@ -257,4 +258,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Payment", skipSuccessAudit: true });

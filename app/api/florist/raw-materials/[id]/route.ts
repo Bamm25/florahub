@@ -5,12 +5,10 @@ import prisma from "@/lib/prisma";
 import { updateRawMaterialSchema } from "@/lib/validations/schemas";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil detail bahan baku florist berdasarkan ID
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const GET = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { userId } = await requireAuth(request, ["FLORIST"]);
     const { id } = await params;
@@ -56,13 +54,10 @@ export async function GET(
       { status: 500 },
     );
   }
-}
+}, { entity: "FloristInventory" });
 
 // Handler HTTP PUT untuk memperbarui informasi atau menyesuaikan stok bahan baku
-export async function PUT(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const PUT = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -216,13 +211,10 @@ export async function PUT(
       { status: 500 },
     );
   }
-}
+}, { entity: "FloristInventory" });
 
 // Handler HTTP DELETE untuk menghapus bahan baku mandiri florist
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const DELETE = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { userId } = await requireAuth(request, ["FLORIST"]);
     const { id } = await params;
@@ -304,4 +296,4 @@ export async function DELETE(
       { status: 500 },
     );
   }
-}
+}, { entity: "FloristInventory", skipSuccessAudit: true });

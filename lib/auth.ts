@@ -31,11 +31,13 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials, req) {
+        const startedAt = Date.now();
         if (!credentials?.email || !credentials.password) {
           throw new Error("Email dan password harus diisi");
         }
 
         const normalizedEmail = credentials.email.trim().toLowerCase();
+        
         const limitCheck = checkRateLimit(
           `login:${normalizedEmail}`,
           10,
@@ -64,9 +66,16 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Email atau password salah");
         }
 
-        const rawIp =
-          req?.headers?.["x-forwarded-for"] ?? req?.headers?.["x-real-ip"];
-        const rawUa = req?.headers?.["user-agent"];
+        const rawForwarded = req?.headers?.["x-forwarded-for"];
+        const rawRealIp = req?.headers?.["x-real-ip"];
+        const rawIp = Array.isArray(rawForwarded)
+          ? rawForwarded[0]
+          : (rawForwarded ??
+            (Array.isArray(rawRealIp) ? rawRealIp[0] : rawRealIp));
+        const rawUaHeader = req?.headers?.["user-agent"];
+        const rawUa = Array.isArray(rawUaHeader)
+          ? rawUaHeader[0]
+          : rawUaHeader;
         await createAuditLog({
           userId: user.id,
           action: "LOGIN",
@@ -75,6 +84,12 @@ export const authOptions: NextAuthOptions = {
           newValue: { role: user.role, method: "credentials" },
           ipAddress: typeof rawIp === "string" ? rawIp : undefined,
           userAgent: typeof rawUa === "string" ? rawUa : undefined,
+          method: "POST",
+          path: "/api/auth/callback/credentials",
+          statusCode: 200,
+          isSuccess: true,
+          durationMs: Date.now() - startedAt,
+          actorRole: user.role,
         });
 
         return {
@@ -183,6 +198,7 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (token.isActive === false || (!token.id && !token.sub)) {
         session.user = undefined as never;
+        delete session.token;
         return session;
       }
       if (session.user) {
@@ -193,6 +209,19 @@ export const authOptions: NextAuthOptions = {
         if (token.name) {
           session.user.name = token.name as string;
         }
+      }
+      const secret = process.env.NEXTAUTH_SECRET;
+      if (secret) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const remainingMaxAge =
+          typeof token.exp === "number" && Number.isFinite(token.exp)
+            ? Math.max(1, Math.min(DEFAULT_MAX_AGE_SECONDS, token.exp - nowSec))
+            : DEFAULT_MAX_AGE_SECONDS;
+        session.token = await encodeRfc7519Jwt({
+          token,
+          secret,
+          maxAge: remainingMaxAge,
+        });
       }
       return session;
     },

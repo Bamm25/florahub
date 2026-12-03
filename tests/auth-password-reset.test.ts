@@ -18,6 +18,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
 } from "../lib/validations/schemas";
+import { resetRateLimitBuckets } from "../lib/rate-limit";
 
 const req = createRequire(import.meta.url);
 const TEST_SECRET = "test-florahub-password-reset-secret-2026";
@@ -59,8 +60,11 @@ function loadPasswordResetRoutesWithMocks(state: {
 
   const forgotRoutePath = req.resolve("../app/api/auth/forgot-password/route");
   const resetRoutePath = req.resolve("../app/api/auth/reset-password/route");
+  const withApiGuardPath = req.resolve("../lib/middleware/withApiGuard");
   delete req.cache[forgotRoutePath];
   delete req.cache[resetRoutePath];
+  delete req.cache[withApiGuardPath];
+  resetRateLimitBuckets();
 
   let nextTokenSeq = 1;
 
@@ -574,11 +578,14 @@ test("POST /api/auth/reset-password menolak token invalid/kadaluarsa/ADMIN, sert
   const claimedToken = state.tokens.find((t) => t.id === "tok_valid");
   assert.ok(claimedToken?.usedAt instanceof Date);
 
-  assert.equal(state.auditLogs.length, 1);
-  assert.equal(state.auditLogs[0].action, "UPDATE");
-  assert.equal(state.auditLogs[0].entity, "User");
-  assert.equal(state.auditLogs[0].entityId, "u_florist_1");
-  const serializedAudit = JSON.stringify(state.auditLogs[0]);
+  const updateAudit = state.auditLogs.find(
+    (a) =>
+      a.action === "UPDATE" &&
+      a.entity === "User" &&
+      a.entityId === "u_florist_1",
+  );
+  assert.ok(updateAudit);
+  const serializedAudit = JSON.stringify(state.auditLogs);
   assert.equal(serializedAudit.includes("PasswordBaruAman99"), false);
   assert.equal(serializedAudit.includes(validRawToken), false);
 

@@ -13,9 +13,10 @@ import {
 import { isR2Configured, uploadToR2 } from "@/lib/r2";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST terautentikasi untuk mengunggah berkas gambar tervalidasi ke Cloudflare R2
-export async function POST(request: NextRequest) {
+export const POST = withApiGuard(async (request: NextRequest) => {
   try {
     const { userId } = await requireAuth(request, [
       "FLORIST",
@@ -142,4 +143,4 @@ export async function POST(request: NextRequest) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Upload" });

@@ -7,13 +7,14 @@ import { updateCouponSchema } from "@/lib/validations/schemas";
 import type { CouponType } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
 };
 
 // Handler HTTP GET untuk mengambil detail data kupon berdasarkan ID (dengan masking PII)
-export async function GET(request: Request, { params }: RouteParams) {
+export const GET = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     await requireAuth(request, ["ADMIN"]);
     const { id: couponId } = await params;
@@ -99,10 +100,10 @@ export async function GET(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Coupon" });
 
 // Handler HTTP PUT untuk memperbarui kupon secara atomik dengan audit log
-export async function PUT(request: Request, { params }: RouteParams) {
+export const PUT = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId } = await requireAuth(request, ["ADMIN"]);
     const { id: couponId } = await params;
@@ -323,10 +324,10 @@ export async function PUT(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Coupon", skipSuccessAudit: true });
 
 // Handler HTTP DELETE untuk menghapus kupon yang belum pernah dipakai, atau mengarsipkan (nonaktif) bila sudah terpakai
-export async function DELETE(request: Request, { params }: RouteParams) {
+export const DELETE = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId } = await requireAuth(request, ["ADMIN"]);
     const { id: couponId } = await params;
@@ -447,4 +448,4 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Coupon", skipSuccessAudit: true });

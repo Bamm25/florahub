@@ -4,9 +4,10 @@ import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { createAddressSchema } from "@/lib/validations/schemas";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk menambahkan alamat penjemputan baru florist
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -79,4 +80,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Address" });

@@ -7,9 +7,10 @@ import { NextResponse } from "next/server";
 import { createShipmentSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
 import { calculateEstimatedDays } from "@/lib/utils/estimateDelivery";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk membuat pengiriman pesanan secara manual oleh florist
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId: floristId } = await requireAuth(request, ["FLORIST"]);
@@ -207,10 +208,10 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment", skipSuccessAudit: true });
 
 // Handler HTTP GET untuk mengambil daftar pengiriman florist
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId: floristId } = await requireAuth(request, ["FLORIST"]);
@@ -297,4 +298,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

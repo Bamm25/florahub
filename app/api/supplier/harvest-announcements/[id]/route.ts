@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { updateHarvestAnnouncementSchema } from "@/lib/validations/schemas";
 import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Tipe parameter rute URL
 type RouteParams = {
@@ -13,7 +14,7 @@ type RouteParams = {
 };
 
 // Handler HTTP GET terautentikasi untuk detail pengumuman panen dengan scoping pre-order per peran
-export async function GET(request: Request, { params }: RouteParams) {
+export const GET = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId, userRole } = await requireAuth(request, [
       "SUPPLIER",
@@ -117,10 +118,10 @@ export async function GET(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "HarvestAnnouncement" });
 
 // Handler HTTP PUT untuk memperbarui data pengumuman panen
-export async function PUT(request: Request, { params }: RouteParams) {
+export const PUT = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     // Autentikasi dan verifikasi hak akses supplier
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
@@ -375,10 +376,10 @@ export async function PUT(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "HarvestAnnouncement" });
 
 // Handler HTTP DELETE untuk menghapus data pengumuman panen
-export async function DELETE(request: Request, { params }: RouteParams) {
+export const DELETE = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     // Autentikasi dan verifikasi hak akses supplier atau admin
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
@@ -467,4 +468,4 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "HarvestAnnouncement", skipSuccessAudit: true });

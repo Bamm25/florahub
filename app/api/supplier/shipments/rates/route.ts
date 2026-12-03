@@ -10,9 +10,10 @@ import prisma from "@/lib/prisma";
 import { getBiteshipClient } from "@/lib/biteship";
 import type { BiteshipRateItem } from "@/lib/biteship";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk mengecek tarif kurir Biteship dari kebun supplier ke florist
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
     const body = await request.json();
@@ -195,4 +196,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

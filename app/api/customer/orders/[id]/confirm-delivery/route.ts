@@ -3,12 +3,10 @@ import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { reportServerError } from "@/lib/server-error-report";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk konfirmasi penerimaan pesanan oleh pelanggan (SHIPPED -> DELIVERED)
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const POST = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
     const { id } = await params;
@@ -159,4 +157,4 @@ export async function POST(
       { status: 500 },
     );
   }
-}
+}, { entity: "Order", skipSuccessAudit: true });

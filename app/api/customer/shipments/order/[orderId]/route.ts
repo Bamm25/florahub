@@ -4,12 +4,10 @@ import { SHIPMENT_STATUS_RANK } from "@/lib/config/domain";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getBiteshipClient, mapBiteshipStatus } from "@/lib/biteship";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil informasi status pengiriman pesanan berdasarkan ID pesanan
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ orderId: string }> },
-) {
+export const GET = withApiGuard(async (request: Request, { params }: { params: Promise<{ orderId: string }> }) => {
   try {
     // Validasi sesi pengguna dan ambil ID pesanan dari parameter rute
     const { userId } = await requireAuth(request);
@@ -140,4 +138,4 @@ export async function GET(
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

@@ -7,11 +7,9 @@ import {
   settleStock,
 } from "@/lib/supply-chain/midtrans-payments";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const PATCH = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { userId } = await requireAuth(request, ["FLORIST"]);
     const { id } = await params;
@@ -106,4 +104,4 @@ export async function PATCH(
       { status: 502 },
     );
   }
-}
+}, { entity: "StockTransaction", skipSuccessAudit: true });

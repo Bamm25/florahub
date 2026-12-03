@@ -42,6 +42,7 @@ export interface StockItem {
   harvestDate: string;
   expiryDate: string | null;
   location: string | null;
+  image: string | null;
   isAvailable: boolean;
   createdAt: string;
   updatedAt: string;
@@ -53,6 +54,7 @@ export interface CreateStockInput {
   unit: string;
   pricePerUnit: number;
   quantity: number;
+  image?: string | null;
 }
 
 export interface UpdateStockInput {
@@ -61,6 +63,7 @@ export interface UpdateStockInput {
   unit?: string;
   pricePerUnit?: number;
   quantity?: number;
+  image?: string | null;
   isAvailable?: boolean;
 }
 
@@ -142,7 +145,7 @@ export interface CreateHarvestAnnouncementInput {
   harvestDate: string;
   description?: string;
   location?: string;
-  image?: string;
+  image?: string | null;
 }
 
 export interface UpdateHarvestAnnouncementInput {
@@ -153,7 +156,7 @@ export interface UpdateHarvestAnnouncementInput {
   harvestDate?: string;
   description?: string;
   location?: string;
-  image?: string;
+  image?: string | null;
   isActive?: boolean;
 }
 
@@ -179,6 +182,7 @@ export interface StockTransactionItem {
     name: string;
     variety: string | null;
     unit?: string;
+    image?: string | null;
     pricePerUnit: number;
   };
   florist: {
@@ -800,6 +804,7 @@ export interface SupplierMarketplaceStock {
   pricePerUnit: number;
   harvestDate: string | null;
   location: string;
+  image: string | null;
   supplier: {
     id: string;
     name: string;
@@ -818,20 +823,51 @@ export async function getSupplierStocksMarketplace(
   },
   signal?: AbortSignal,
 ): Promise<{ stocks: SupplierMarketplaceStock[]; total: number }> {
-  const query = new URLSearchParams();
-  if (params?.search) query.set("search", params.search);
-  if (params?.variety && params.variety !== "ALL")
-    query.set("variety", params.variety);
-  if (params?.page) query.set("page", params.page.toString());
-  const queryString = query.toString();
-  const url = queryString
-    ? `/api/florist/supplier-stocks?${queryString}`
-    : "/api/florist/supplier-stocks";
-  const result = await fetchJson<{
-    success: boolean;
-    data: { stocks: SupplierMarketplaceStock[]; pagination: { total: number } };
-  }>(url, { method: "GET", cache: "no-store", signal });
-  return { stocks: result.data.stocks, total: result.data.pagination.total };
+  if (params?.page) {
+    const query = new URLSearchParams();
+    if (params?.search) query.set("search", params.search);
+    if (params?.variety && params.variety !== "ALL")
+      query.set("variety", params.variety);
+    query.set("page", params.page.toString());
+    query.set("limit", "50");
+    const url = `/api/florist/supplier-stocks?${query.toString()}`;
+    const result = await fetchJson<{
+      success: boolean;
+      data: { stocks: SupplierMarketplaceStock[]; pagination: { total: number } };
+    }>(url, { method: "GET", cache: "no-store", signal });
+    return { stocks: result.data.stocks, total: result.data.pagination.total };
+  }
+
+  const allStocks: SupplierMarketplaceStock[] = [];
+  let total = 0;
+  for (let page = 1; page <= 20; page++) {
+    const query = new URLSearchParams();
+    if (params?.search) query.set("search", params.search);
+    if (params?.variety && params.variety !== "ALL")
+      query.set("variety", params.variety);
+    query.set("page", page.toString());
+    query.set("limit", "50");
+    const result = await fetchJson<{
+      success: boolean;
+      data: {
+        stocks: SupplierMarketplaceStock[];
+        pagination: { total: number; hasNext?: boolean; totalPages?: number };
+      };
+    }>(`/api/florist/supplier-stocks?${query.toString()}`, {
+      method: "GET",
+      cache: "no-store",
+      signal,
+    });
+    allStocks.push(...result.data.stocks);
+    total = result.data.pagination.total;
+    if (
+      !result.data.pagination.hasNext &&
+      page >= (result.data.pagination.totalPages ?? 1)
+    ) {
+      break;
+    }
+  }
+  return { stocks: allStocks, total };
 }
 
 // Florist membeli stok bunga langsung dari supplier

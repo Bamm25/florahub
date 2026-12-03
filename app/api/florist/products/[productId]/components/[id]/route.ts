@@ -3,12 +3,10 @@ import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { updateProductComponentSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP PUT untuk memperbarui kuantitas komponen bahan baku pada produk
-export async function PUT(
-  request: Request,
-  { params }: { params: Promise<{ productId: string; id: string }> },
-) {
+export const PUT = withApiGuard(async (request: Request, { params }: { params: Promise<{ productId: string; id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist atau admin
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -142,13 +140,10 @@ export async function PUT(
       { status: 500 },
     );
   }
-}
+}, { entity: "ProductComponent" });
 
 // Handler HTTP DELETE untuk menghapus komponen bahan baku dari produk
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ productId: string; id: string }> },
-) {
+export const DELETE = withApiGuard(async (request: Request, { params }: { params: Promise<{ productId: string; id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist atau admin
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -237,4 +232,4 @@ export async function DELETE(
       { status: 500 },
     );
   }
-}
+}, { entity: "ProductComponent" });

@@ -3,6 +3,7 @@ import { buildPaginationMeta, parsePaginationParams } from "@/lib/config/domain"
 import { VALID_STAR_ORDER_STATUSES } from "@/lib/star-products";
 import { NextResponse } from "next/server";
 import type { OrderStatus, Prisma } from "@prisma/client";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 const PRODUCT_CATALOG_INCLUDE = {
   category: {
@@ -33,7 +34,7 @@ const PRODUCT_CATALOG_INCLUDE = {
 } as const;
 
 // Handler HTTP GET untuk mengambil katalog produk pelanggan dengan filter kategori, pencarian, ketersediaan, rating, dan pengurutan
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     const { searchParams } = new URL(request.url);
     const categoryId =
@@ -263,4 +264,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Product" });

@@ -5,9 +5,10 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import { createAddressSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar alamat pelanggan dengan paginasi
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     // Validasi sesi pengguna dan parameter paginasi
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
@@ -53,10 +54,10 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Address" });
 
 // Handler HTTP POST untuk menambahkan alamat baru pelanggan
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     // Validasi sesi pengguna dan muatan permintaan pembuatan alamat
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
@@ -143,4 +144,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Address" });

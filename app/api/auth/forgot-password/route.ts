@@ -12,11 +12,12 @@ import prisma from "@/lib/prisma";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { reportServerError } from "@/lib/server-error-report";
 import { forgotPasswordSchema } from "@/lib/validations/schemas";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 const GENERIC_FORGOT_MESSAGE =
   "Jika email terdaftar pada akun aktif, tautan pengaturan ulang kata sandi telah dikirim. Periksa kotak masuk atau folder spam Anda.";
 
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const clientIp = getClientIp(request);
     const ipLimit = checkRateLimit(
@@ -167,4 +168,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "User" });

@@ -9,6 +9,15 @@ const REQUIRED_HARVEST_FIELDS = [
   "transferredAt",
 ] as const;
 
+const REQUIRED_AUDIT_LOG_FIELDS = [
+  "method",
+  "path",
+  "statusCode",
+  "isSuccess",
+  "durationMs",
+  "actorRole",
+] as const;
+
 const ALLOWED_PAYMENT_FIELDS = new Set<string>([
   "id",
   "orderId",
@@ -25,7 +34,7 @@ const ALLOWED_PAYMENT_FIELDS = new Set<string>([
   "order",
 ]);
 
-type RuntimeModelFields = Array<{ name: string }>;
+type RuntimeModelFields = Array<{ name: string; isRequired?: boolean }>;
 type PrismaClientWithRuntime = PrismaClient & {
   _runtimeDataModel?: {
     models?: {
@@ -39,6 +48,9 @@ type PrismaClientWithRuntime = PrismaClient & {
         fields?: RuntimeModelFields;
       };
       Payment?: {
+        fields?: RuntimeModelFields;
+      };
+      AuditLog?: {
         fields?: RuntimeModelFields;
       };
     };
@@ -82,6 +94,22 @@ function hasLatestRuntimeSchema(client: PrismaClient): boolean {
   const paymentFields = models?.Payment?.fields;
   if (Array.isArray(paymentFields)) {
     if (paymentFields.some((field) => !ALLOWED_PAYMENT_FIELDS.has(field.name))) {
+      return false;
+    }
+  }
+
+  const auditLogFields = models?.AuditLog?.fields;
+  if (Array.isArray(auditLogFields)) {
+    const auditNames = new Set(auditLogFields.map((field) => field.name));
+    if (
+      !REQUIRED_AUDIT_LOG_FIELDS.every((fieldName) => auditNames.has(fieldName))
+    ) {
+      return false;
+    }
+    const entityIdField = auditLogFields.find(
+      (field) => field.name === "entityId",
+    );
+    if (!entityIdField || entityIdField.isRequired !== false) {
       return false;
     }
   }

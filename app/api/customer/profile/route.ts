@@ -4,9 +4,10 @@ import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { updateCustomerProfileSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil profil pelanggan beserta data statistik pesanan
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     // Validasi sesi otentikasi pengguna dan ambil ID pelanggan
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
@@ -92,10 +93,10 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "User" });
 
 // Handler HTTP PATCH untuk memperbarui informasi profil pelanggan
-export async function PATCH(request: Request) {
+export const PATCH = withApiGuard(async (request: Request) => {
   try {
     // Validasi sesi otentikasi pengguna dan ambil ID pelanggan
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
@@ -180,4 +181,4 @@ export async function PATCH(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "User" });

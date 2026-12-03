@@ -54,21 +54,21 @@ model PasswordResetToken {
 }
 
 model Address {
-  id            String   @id @default(cuid()) @db.Char(25)
-  userId        String   @db.Char(25)
-  label         String   @db.VarChar(50)
-  recipientName String   @db.VarChar(200)
-  phone         String   @db.VarChar(20)
+  id            String           @id @default(cuid()) @db.Char(25)
+  userId        String           @db.Char(25)
+  label         String           @db.VarChar(50)
+  recipientName String           @db.VarChar(200)
+  phone         String           @db.VarChar(20)
   fullAddress   String
-  city          String   @db.VarChar(100)
-  province      String   @db.VarChar(100)
-  postalCode    String   @db.VarChar(10)
+  city          String           @db.VarChar(100)
+  province      String           @db.VarChar(100)
+  postalCode    String           @db.VarChar(10)
   latitude      Float?
   longitude     Float?
-  isDefault     Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  user          User     @relation("UserAddresses", fields: [userId], references: [id], onDelete: Cascade)
+  isDefault     Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  user          User             @relation("UserAddresses", fields: [userId], references: [id], onDelete: Cascade)
   orders        Order[]
   pickupFor     FloristProfile[] @relation("FloristPickupAddress")
 
@@ -239,16 +239,17 @@ model Shipment {
 }
 
 model Stock {
-  id                 String             @id @default(cuid()) @db.Char(25)
-  supplierId         String             @db.Char(25)
-  name               String             @db.VarChar(200)
-  variety            String?            @db.VarChar(100)
-  quantity           Int
-  unit               String             @default("tangkai") @db.VarChar(20)
-  pricePerUnit       Int
-  harvestDate        DateTime           @default(now())
-  expiryDate         DateTime?
-  location           String?            @db.VarChar(200)
+  id                      String                @id @default(cuid()) @db.Char(25)
+  supplierId              String                @db.Char(25)
+  name                    String                @db.VarChar(200)
+  variety                 String?               @db.VarChar(100)
+  quantity                Int
+  unit                    String                @default("tangkai") @db.VarChar(20)
+  pricePerUnit            Int
+  harvestDate             DateTime              @default(now())
+  expiryDate              DateTime?
+  location                String?               @db.VarChar(200)
+  image                   String?               @db.VarChar(500)
   isAvailable             Boolean               @default(true)
   createdAt               DateTime              @default(now())
   updatedAt               DateTime              @updatedAt
@@ -322,38 +323,38 @@ model HarvestAnnouncement {
 }
 
 model HarvestPreOrder {
-  id             String                @id @default(cuid()) @db.Char(25)
-  announcementId String                @db.Char(25)
-  floristId      String                @db.Char(25)
-  quantity       Int
-  pricePerUnit   Int
-  totalPrice     Int
-  status         HarvestPreOrderStatus @default(PENDING)
-  notes          String?
-  confirmedAt    DateTime?
-  cancelledAt    DateTime?
+  id               String                @id @default(cuid()) @db.Char(25)
+  announcementId   String                @db.Char(25)
+  floristId        String                @db.Char(25)
+  quantity         Int
+  pricePerUnit     Int
+  totalPrice       Int
+  status           HarvestPreOrderStatus @default(PENDING)
+  notes            String?
+  confirmedAt      DateTime?
+  cancelledAt      DateTime?
   cancelReason     String?
   depositAmount    Int?
   depositDeadline  DateTime?
-  depositProof     String?           @db.VarChar(500)
+  depositProof     String?               @db.VarChar(500)
   depositPaidAt    DateTime?
   remainingAmount  Int?
-  finalProof       String?           @db.VarChar(500)
+  finalProof       String?               @db.VarChar(500)
   finalPaidAt      DateTime?
   finalDeadline    DateTime?
-  courier          String?           @db.VarChar(100)
-  service          String?           @db.VarChar(50)
-  trackingNumber   String?           @db.VarChar(100)
+  courier          String?               @db.VarChar(100)
+  service          String?               @db.VarChar(50)
+  trackingNumber   String?               @db.VarChar(100)
   shippingCost     Int?
   weight           Int?
-  biteshipOrderId  String?           @db.VarChar(100)
-  biteshipLabelUrl String?           @db.VarChar(500)
+  biteshipOrderId  String?               @db.VarChar(100)
+  biteshipLabelUrl String?               @db.VarChar(500)
   shippedAt        DateTime?
   deliveredAt      DateTime?
   createdAt        DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
-  announcement   HarvestAnnouncement   @relation(fields: [announcementId], references: [id], onDelete: Cascade)
-  florist        User                  @relation("FloristPreOrders", fields: [floristId], references: [id], onDelete: Cascade)
+  updatedAt        DateTime              @updatedAt
+  announcement     HarvestAnnouncement   @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  florist          User                  @relation("FloristPreOrders", fields: [floristId], references: [id], onDelete: Cascade)
 
   @@unique([announcementId, floristId])
   @@index([floristId])
@@ -481,22 +482,30 @@ model CouponUsage {
 }
 
 model AuditLog {
-  id        String      @id @default(cuid()) @db.Char(25)
-  userId    String?     @db.Char(25)
-  action    AuditAction
-  entity    String      @db.VarChar(50)
-  entityId  String      @db.Char(25)
-  oldValue  Json?
-  newValue  Json?
-  ipAddress String?     @db.VarChar(45)
-  userAgent String?     @db.VarChar(500)
-  createdAt DateTime    @default(now())
-  user      User?       @relation(fields: [userId], references: [id])
+  id         String      @id @default(cuid()) @db.Char(25)
+  userId     String?     @db.Char(25)
+  action     AuditAction
+  entity     String      @db.VarChar(50)
+  entityId   String?     @db.VarChar(100)
+  oldValue   Json?
+  newValue   Json?
+  ipAddress  String?     @db.VarChar(45)
+  userAgent  String?     @db.VarChar(500)
+  method     String?     @db.VarChar(10)
+  path       String?     @db.VarChar(255)
+  statusCode Int?
+  isSuccess  Boolean     @default(true)
+  durationMs Int?
+  actorRole  String?     @db.VarChar(20)
+  createdAt  DateTime    @default(now())
+  user       User?       @relation(fields: [userId], references: [id])
 
   @@index([entity, entityId])
   @@index([userId])
   @@index([createdAt])
   @@index([action])
+  @@index([statusCode])
+  @@index([isSuccess])
 }
 
 enum Role {
@@ -558,6 +567,7 @@ enum NotificationType {
   PREORDER_CONFIRMED
   REVIEW_REMINDER
   COUPON_AVAILABLE
+  SECURITY_ALERT
 }
 
 enum CouponType {
@@ -573,6 +583,13 @@ enum AuditAction {
   LOGIN
   LOGOUT
   PAYMENT
+  READ
+  FAILED_LOGIN
+  AUTH_FAILURE
+  RATE_LIMITED
+  NOT_FOUND
+  SERVER_ERROR
+  SECURITY_ALERT
 }
 
 model FloristProfile {

@@ -11,9 +11,10 @@ import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar pengumuman panen (wajib terautentikasi B2B/Admin)
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     const { userId, userRole } = await requireAuth(request, [
       "SUPPLIER",
@@ -126,10 +127,10 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "HarvestAnnouncement" });
 
 // Handler HTTP POST untuk membuat pengumuman panen baru oleh supplier
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses supplier
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
@@ -238,4 +239,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "HarvestAnnouncement" });

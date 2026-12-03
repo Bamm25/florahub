@@ -3,13 +3,14 @@ import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { fulfillSaleToInventory } from "@/lib/supply-chain/fulfill-inventory";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
 };
 
 // Handler HTTP PATCH untuk menandai pasokan bunga langsung telah diterima oleh florist
-export async function PATCH(request: Request, { params }: RouteParams) {
+export const PATCH = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId } = await requireAuth(request, ["FLORIST"]);
     const { id: transactionId } = await params;
@@ -126,4 +127,4 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "StockTransaction" });

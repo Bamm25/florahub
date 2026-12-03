@@ -6,12 +6,10 @@ import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil detail stok bunga berdasarkan ID
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const GET = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses supplier
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
@@ -60,13 +58,10 @@ export async function GET(
       { status: 500 },
     );
   }
-}
+}, { entity: "Stock" });
 
 // Handler HTTP PUT untuk memperbarui data stok bunga beserta pencatatan audit log
-export async function PUT(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const PUT = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses supplier
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
@@ -140,7 +135,12 @@ export async function PUT(
       // yang baru saja dibayar florist di webhook Midtrans.
       const stockUpdate = await prisma.stock.updateMany({
         where: { id, supplierId: userId, quantity: existingStock.quantity },
-        data: validatedData,
+        data: {
+          ...validatedData,
+          ...(validatedData.image !== undefined
+            ? { image: validatedData.image?.trim() || null }
+            : {}),
+        },
       });
       if (!stockUpdate.count) {
         return NextResponse.json(
@@ -209,13 +209,10 @@ export async function PUT(
       { status: 500 },
     );
   }
-}
+}, { entity: "Stock", skipSuccessAudit: true });
 
 // Handler HTTP DELETE untuk menghapus data stok bunga jika belum digunakan
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const DELETE = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses supplier
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
@@ -322,4 +319,4 @@ export async function DELETE(
       { status: 500 },
     );
   }
-}
+}, { entity: "Stock", skipSuccessAudit: true });

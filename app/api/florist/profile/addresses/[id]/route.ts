@@ -4,12 +4,10 @@ import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { updateAddressSchema } from "@/lib/validations/schemas";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP PUT untuk memperbarui data alamat florist berdasarkan ID
-export async function PUT(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const PUT = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -81,13 +79,10 @@ export async function PUT(
       { status: 500 },
     );
   }
-}
+}, { entity: "Address" });
 
 // Handler HTTP DELETE untuk menghapus alamat florist berdasarkan ID
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const DELETE = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -188,4 +183,4 @@ export async function DELETE(
       { status: 500 },
     );
   }
-}
+}, { entity: "Address" });

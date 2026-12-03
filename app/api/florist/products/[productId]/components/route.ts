@@ -4,12 +4,10 @@ import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { createProductComponentSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar komponen bahan baku penyusun produk
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ productId: string }> },
-) {
+export const GET = withApiGuard(async (request: Request, { params }: { params: Promise<{ productId: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist atau admin
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -117,13 +115,10 @@ export async function GET(
       { status: 500 },
     );
   }
-}
+}, { entity: "ProductComponent" });
 
 // Handler HTTP POST untuk menambahkan komponen bahan baku baru ke resep produk
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ productId: string }> },
-) {
+export const POST = withApiGuard(async (request: Request, { params }: { params: Promise<{ productId: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist atau admin
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -277,4 +272,4 @@ export async function POST(
       { status: 500 },
     );
   }
-}
+}, { entity: "ProductComponent" });

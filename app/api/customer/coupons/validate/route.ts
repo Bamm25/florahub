@@ -6,9 +6,10 @@ import { reportServerError } from "@/lib/server-error-report";
 import { validateCouponSchema } from "@/lib/validations/schemas";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk memvalidasi kupon diskon dan menghitung potongan harga
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
 
@@ -100,4 +101,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Coupon" });

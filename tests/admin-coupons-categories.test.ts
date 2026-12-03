@@ -60,9 +60,10 @@ interface AuditEntry {
   userId?: string | null;
   action: string;
   entity: string;
-  entityId: string;
+  entityId: string | null;
   oldValue?: unknown;
   newValue?: unknown;
+  isSuccess?: boolean;
 }
 
 const projectRoot = resolve(import.meta.dirname, "..");
@@ -558,7 +559,11 @@ test("Route kupon & mutasi kategori menolak anonim (401) serta non-admin (403) t
     ).status,
     403,
   );
-  assert.equal(auditStore.length, 0);
+  assert.ok(
+    auditStore.every((a) => a.action === "AUTH_FAILURE" && a.isSuccess === false),
+  );
+  assert.equal(couponDeleteCount, 0);
+  assert.equal(categoryDeleteCount, 0);
 });
 
 test("POST /api/admin/coupons memvalidasi batas nilai, konflik kode (409), dan mencatat AuditLog", async () => {
@@ -605,9 +610,15 @@ test("POST /api/admin/coupons memvalidasi batas nilai, konflik kode (409), dan m
     }),
   );
   assert.equal(okRes.status, 201);
-  assert.equal(auditStore.length, 1);
-  assert.equal(auditStore[0].action, "CREATE");
-  assert.equal(auditStore[0].entity, "Coupon");
+  const createdAudit = auditStore.find(
+    (a) => a.action === "CREATE" && a.isSuccess !== false,
+  );
+  assert.ok(createdAudit);
+  assert.equal(createdAudit.entity, "Coupon");
+  assert.equal(
+    auditStore.filter((a) => a.isSuccess === false).length,
+    2,
+  );
 });
 
 test("DELETE /api/admin/coupons/[id] menghapus kupon kosong & mengarsipkan (soft-deactivate) kupon terpakai", async () => {
@@ -639,7 +650,8 @@ test("DELETE /api/admin/coupons/[id] menghapus kupon kosong & mengarsipkan (soft
   assert.equal(archiveBody.data.archived, true);
   assert.equal(couponDeleteCount, 0);
   assert.equal(couponStore.get("cpn_used")?.isActive, false);
-  assert.equal(auditStore[0].action, "UPDATE");
+  const successAuditsAfterArchive = auditStore.filter((a) => a.isSuccess !== false);
+  assert.equal(successAuditsAfterArchive[0].action, "UPDATE");
 
   // Menghapus ulang kupon terpakai yang sudah nonaktif ditolak 409
   const secondArchive = await DELETE(
@@ -665,7 +677,8 @@ test("DELETE /api/admin/coupons/[id] menghapus kupon kosong & mengarsipkan (soft
   assert.equal(hardBody.data.archived, false);
   assert.equal(couponDeleteCount, 1);
   assert.equal(couponStore.has("cpn_unused"), false);
-  assert.equal(auditStore[1].action, "DELETE");
+  const successAuditsAfterDelete = auditStore.filter((a) => a.isSuccess !== false);
+  assert.equal(successAuditsAfterDelete[1].action, "DELETE");
 });
 
 test("Kategori berproduk menolak DELETE (409) namun bisa dinonaktifkan via PUT dengan AuditLog", async () => {
@@ -690,8 +703,9 @@ test("Kategori berproduk menolak DELETE (409) namun bisa dinonaktifkan via PUT d
   );
   assert.equal(deactivateRes.status, 200);
   assert.equal(categoryStore.get("cat_linked")?.isActive, false);
-  assert.equal(auditStore[0].action, "UPDATE");
-  assert.equal(auditStore[0].entity, "FlowerCategory");
+  const catSuccessAfterUpdate = auditStore.filter((a) => a.isSuccess !== false);
+  assert.equal(catSuccessAfterUpdate[0].action, "UPDATE");
+  assert.equal(catSuccessAfterUpdate[0].entity, "FlowerCategory");
 
   const okDelete = await DELETE(
     new Request("http://localhost/api/categories/cat_empty", {
@@ -701,7 +715,8 @@ test("Kategori berproduk menolak DELETE (409) namun bisa dinonaktifkan via PUT d
   );
   assert.equal(okDelete.status, 200);
   assert.equal(categoryDeleteCount, 1);
-  assert.equal(auditStore[1].action, "DELETE");
+  const catSuccessAfterDelete = auditStore.filter((a) => a.isSuccess !== false);
+  assert.equal(catSuccessAfterDelete[1].action, "DELETE");
 });
 
 test("Client API kupon & kategori mengirim parameter yang tepat dan memparsing respons", async () => {

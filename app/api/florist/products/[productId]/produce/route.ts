@@ -5,12 +5,10 @@ import prisma from "@/lib/prisma";
 import { produceProductSchema } from "@/lib/validations/schemas";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk memproduksi stok produk jadi dari bahan baku inventaris
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ productId: string }> },
-) {
+export const POST = withApiGuard(async (request: Request, { params }: { params: Promise<{ productId: string }> }) => {
   try {
     // Ambil parameter ID produk dari URL
     const { productId } = await params;
@@ -215,4 +213,4 @@ export async function POST(
       { status: 500 },
     );
   }
-}
+}, { entity: "Product" });

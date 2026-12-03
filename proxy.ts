@@ -1,11 +1,13 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { decodeRfc7519Jwt } from "@/lib/jwt-rfc7519";
+import { buildCorsHeaders, isOriginAllowed } from "./lib/security/cors";
 
 const SESSION_COOKIE_NAMES = [
   "__Secure-next-auth.session-token",
   "next-auth.session-token",
 ];
 
+// Memetakan prefix rute portal ke peran yang diwajibkan
 function getRoleRequirement(pathname: string): string | null {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return "ADMIN";
@@ -19,9 +21,49 @@ function getRoleRequirement(pathname: string): string | null {
   return null;
 }
 
+// Proxy permintaan untuk kebijakan CORS API serta autentikasi & RBAC halaman portal
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
+  // Penanganan CORS dan preflight OPTIONS untuk seluruh endpoint API
+  if (pathname.startsWith("/api/")) {
+    const origin = request.headers.get("origin");
+    const allowed = isOriginAllowed(origin);
+
+    if (request.method === "OPTIONS") {
+      if (!allowed) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Origin tidak diizinkan oleh kebijakan CORS",
+          },
+          { status: 403, headers: { Vary: "Origin" } },
+        );
+      }
+      return new NextResponse(null, {
+        status: 204,
+        headers: buildCorsHeaders(origin),
+      });
+    }
+
+    if (origin && !allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Origin tidak diizinkan oleh kebijakan CORS",
+        },
+        { status: 403, headers: { Vary: "Origin" } },
+      );
+    }
+
+    const response = NextResponse.next();
+    for (const [key, value] of Object.entries(buildCorsHeaders(origin))) {
+      response.headers.set(key, value);
+    }
+    return response;
+  }
+
+  // Proteksi sesi JWT dan izin peran untuk halaman UI
   const sessionToken = SESSION_COOKIE_NAMES.map(
     (name) => request.cookies.get(name)?.value,
   ).find(Boolean);
@@ -53,8 +95,10 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
+// Pola rute API dan halaman yang melewati proxy
 export const config = {
   matcher: [
+    "/api/:path*",
     "/admin/:path*",
     "/florist/:path*",
     "/supplier/:path*",

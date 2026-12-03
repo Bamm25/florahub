@@ -203,6 +203,7 @@ export const createStockSchema = z.object({
   unit: z.string().min(1, "Unit wajib diisi").max(20),
   pricePerUnit: z.number().int().min(0, "Harga tidak boleh negatif"),
   quantity: z.number().int().min(0, "Quantity tidak boleh negatif"),
+  image: z.url({ protocol: /^https$/ }).max(500).nullable().optional(),
 });
 
 // Skema validasi pembaruan data stok pasokan oleh supplier
@@ -212,6 +213,7 @@ export const updateStockSchema = z.object({
   unit: z.string().min(1).max(20).optional(),
   pricePerUnit: z.number().int().min(0).optional(),
   quantity: z.number().int().min(0).optional(),
+  image: z.url({ protocol: /^https$/ }).max(500).nullable().optional(),
   isAvailable: z.boolean().optional(),
 });
 
@@ -224,7 +226,7 @@ export const createHarvestAnnouncementSchema = z.object({
   harvestDate: z.iso.datetime(),
   description: z.string().min(10, "Deskripsi minimal 10 karakter").optional(),
   location: z.string().max(200).optional(),
-  image: z.url({ protocol: /^https$/ }).optional(),
+  image: z.url({ protocol: /^https$/ }).max(500).nullable().optional(),
 });
 
 // Skema validasi pembaruan data pengumuman panen oleh supplier
@@ -236,7 +238,7 @@ export const updateHarvestAnnouncementSchema = z.object({
   harvestDate: z.iso.datetime().optional(),
   description: z.string().min(10).optional(),
   location: z.string().max(200).optional(),
-  image: z.url({ protocol: /^https$/ }).optional(),
+  image: z.url({ protocol: /^https$/ }).max(500).nullable().optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -496,6 +498,13 @@ export const adminAuditActionEnum = z.enum([
   "LOGIN",
   "LOGOUT",
   "PAYMENT",
+  "READ",
+  "FAILED_LOGIN",
+  "AUTH_FAILURE",
+  "RATE_LIMITED",
+  "NOT_FOUND",
+  "SERVER_ERROR",
+  "SECURITY_ALERT",
 ]);
 
 export const adminAuditLogQuerySchema = z
@@ -504,6 +513,7 @@ export const adminAuditLogQuerySchema = z
     limit: z.coerce.number().int().min(1).max(100).default(20),
     action: adminAuditActionEnum.optional(),
     entity: z.string().trim().min(1).max(50).optional(),
+    entityId: z.string().trim().min(1).max(100).optional(),
     userId: z.string().trim().min(1).max(50).optional(),
     from: z.iso.datetime().optional(),
     to: z.iso.datetime().optional(),

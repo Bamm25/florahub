@@ -3,9 +3,10 @@ import { parsePaginationParams } from "@/lib/config/domain";
 import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar notifikasi pengguna
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi pengguna
     const { userId } = await requireAuth(request);
@@ -73,10 +74,10 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Notification" });
 
 // Handler HTTP PATCH untuk menandai semua notifikasi pengguna sebagai telah dibaca
-export async function PATCH(request: Request) {
+export const PATCH = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi pengguna
     const { userId } = await requireAuth(request);
@@ -112,4 +113,4 @@ export async function PATCH(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Notification" });

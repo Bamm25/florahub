@@ -4,12 +4,13 @@ import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { updateAddressSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Tipe parameter rute dengan ID alamat
 type RouteParms = { params: Promise<{ id: string }> };
 
 // Handler HTTP GET untuk mengambil rincian alamat pelanggan berdasarkan ID
-export async function GET(request: Request, { params }: RouteParms) {
+export const GET = withApiGuard(async (request: Request, { params }: RouteParms) => {
   try {
     // Validasi sesi pengguna dan ambil ID alamat dari parameter
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
@@ -61,10 +62,10 @@ export async function GET(request: Request, { params }: RouteParms) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Address" });
 
 // Handler HTTP PUT untuk memperbarui data alamat pelanggan
-export async function PUT(request: Request, { params }: RouteParms) {
+export const PUT = withApiGuard(async (request: Request, { params }: RouteParms) => {
   try {
     // Validasi sesi pengguna dan ambil ID alamat dari parameter
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
@@ -183,10 +184,10 @@ export async function PUT(request: Request, { params }: RouteParms) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Address" });
 
 // Handler HTTP DELETE untuk menghapus alamat pelanggan berdasarkan ID
-export async function DELETE(request: Request, { params }: RouteParms) {
+export const DELETE = withApiGuard(async (request: Request, { params }: RouteParms) => {
   try {
     // Validasi sesi pengguna dan ambil ID alamat dari parameter
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
@@ -259,4 +260,4 @@ export async function DELETE(request: Request, { params }: RouteParms) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Address" });

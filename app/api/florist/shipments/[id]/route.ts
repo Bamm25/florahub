@@ -5,12 +5,10 @@ import type { OrderStatus, Prisma, ShipmentStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { updateShipmentStatusSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP PUT untuk memperbarui status pengiriman dan nomor resi paket
-export async function PUT(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const PUT = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId: floristId } = await requireAuth(request, ["FLORIST"]);
@@ -282,13 +280,10 @@ export async function PUT(
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment", skipSuccessAudit: true });
 
 // Handler HTTP GET untuk mengambil detail pengiriman berdasarkan ID
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const GET = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId: floristId } = await requireAuth(request, ["FLORIST"]);
@@ -365,4 +360,4 @@ export async function GET(
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

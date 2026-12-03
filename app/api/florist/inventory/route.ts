@@ -3,9 +3,10 @@ import { buildPaginationMeta, parsePaginationParams } from "@/lib/config/domain"
 import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar inventaris bahan baku florist (dipakai oleh BOMModal)
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     const { userId } = await requireAuth(request, ["FLORIST"]);
 
@@ -67,4 +68,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "FloristInventory" });

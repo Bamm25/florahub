@@ -18,13 +18,17 @@ import {
   UpdateStockInput,
   updateSupplierStock,
 } from "@/lib/api/supplier";
+import { uploadMediaFile } from "@/lib/api/florist";
 import { fetchPaginatedCollection } from "@/lib/fetchPaginatedCollection";
 import { formatDate, formatRupiah } from "@/lib/utils/formatters";
 import {
   Edit2,
+  ImagePlus,
   Loader2,
   Trash2,
+  X,
 } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 
 const ITEMS_PER_PAGE = 10;
@@ -43,12 +47,14 @@ export default function SupplierStocksPage() {
   // Modal Tambah Stok State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSubmittingAdd, setIsSubmittingAdd] = useState(false);
+  const [isUploadingAddImage, setIsUploadingAddImage] = useState(false);
   const [addForm, setAddForm] = useState<CreateStockInput>({
     name: "",
     variety: "",
     unit: "tangkai",
     pricePerUnit: 10000,
     quantity: 50,
+    image: null,
   });
   const [addError, setAddError] = useState<string | null>(null);
 
@@ -56,6 +62,7 @@ export default function SupplierStocksPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedStock, setSelectedStock] = useState<StockItem | null>(null);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+  const [isUploadingEditImage, setIsUploadingEditImage] = useState(false);
   const [editForm, setEditForm] = useState<UpdateStockInput>({});
   const [editError, setEditError] = useState<string | null>(null);
 
@@ -184,6 +191,7 @@ export default function SupplierStocksPage() {
         unit: addForm.unit.trim() || "tangkai",
         pricePerUnit: Number(addForm.pricePerUnit),
         quantity: Number(addForm.quantity),
+        image: addForm.image || null,
       });
 
       setIsAddModalOpen(false);
@@ -193,6 +201,7 @@ export default function SupplierStocksPage() {
         unit: "tangkai",
         pricePerUnit: 10000,
         quantity: 50,
+        image: null,
       });
       setActionSuccess(`Stok "${createdName}" berhasil ditambahkan ke katalog.`);
       await fetchStocks(true);
@@ -206,6 +215,33 @@ export default function SupplierStocksPage() {
     }
   };
 
+  // Handler upload gambar stok ke R2
+  const handleStockImageUpload = async (
+    file: File | undefined,
+    mode: "add" | "edit",
+  ) => {
+    if (!file) return;
+    const setUploading =
+      mode === "add" ? setIsUploadingAddImage : setIsUploadingEditImage;
+    const setErr = mode === "add" ? setAddError : setEditError;
+    try {
+      setErr(null);
+      setUploading(true);
+      const uploaded = await uploadMediaFile(file);
+      if (mode === "add") {
+        setAddForm((prev) => ({ ...prev, image: uploaded.url }));
+      } else {
+        setEditForm((prev) => ({ ...prev, image: uploaded.url }));
+      }
+    } catch (err) {
+      setErr(
+        err instanceof Error ? err.message : "Gagal mengunggah foto bunga",
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
   // Handler buka modal edit
   const handleOpenEdit = (stock: StockItem) => {
     setSelectedStock(stock);
@@ -215,6 +251,7 @@ export default function SupplierStocksPage() {
       unit: stock.unit,
       pricePerUnit: stock.pricePerUnit,
       quantity: stock.quantity,
+      image: stock.image ?? null,
       isAvailable: stock.isAvailable,
     });
     setEditError(null);
@@ -245,6 +282,7 @@ export default function SupplierStocksPage() {
         unit: trimmedUnit,
         pricePerUnit: Number(editForm.pricePerUnit ?? 0),
         quantity: Number(editForm.quantity ?? 0),
+        image: editForm.image ?? null,
         isAvailable: editForm.isAvailable,
       });
       setIsEditModalOpen(false);
@@ -492,12 +530,31 @@ export default function SupplierStocksPage() {
                         className="hover:bg-surface-container-lowest/50"
                       >
                         <td className="px-6 py-4">
-                          <p className="font-semibold text-foreground">
-                            {stock.name}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Varietas: {stock.variety || "Standar"}
-                          </p>
+                          <div className="flex items-center gap-3.5">
+                            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
+                              {stock.image ? (
+                                <Image
+                                  src={stock.image}
+                                  alt={stock.name}
+                                  fill
+                                  unoptimized
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center font-display text-xs font-semibold italic text-primary/50">
+                                  {stock.name.slice(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-foreground">
+                                {stock.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Varietas: {stock.variety || "Standar"}
+                              </p>
+                            </div>
+                          </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className="font-bold tabular-nums text-foreground">
@@ -603,7 +660,7 @@ export default function SupplierStocksPage() {
             <button
               type="submit"
               form="add-stock-form"
-              disabled={isSubmittingAdd}
+              disabled={isSubmittingAdd || isUploadingAddImage}
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {isSubmittingAdd && (
@@ -738,6 +795,61 @@ export default function SupplierStocksPage() {
               className="input-field mt-1.5 w-full tabular-nums"
             />
           </div>
+          <div>
+            <span className="block text-sm font-medium text-foreground">
+              Foto Bunga{" "}
+              <span className="font-normal text-muted-foreground">(opsional)</span>
+            </span>
+            <div className="mt-1.5 flex items-center gap-4">
+              {addForm.image ? (
+                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
+                  <Image
+                    src={addForm.image}
+                    alt="Pratinjau foto stok bunga"
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setAddForm((prev) => ({ ...prev, image: null }))}
+                    aria-label="Hapus foto bunga"
+                    className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface-dark/80 text-white hover:bg-surface-dark"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
+              <label
+                htmlFor="add-stock-image-input"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border bg-surface-container-lowest px-4 py-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-surface-container-low"
+              >
+                {isUploadingAddImage ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                    <span>Mengunggah...</span>
+                  </>
+                ) : (
+                  <>
+                    <ImagePlus className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <span>{addForm.image ? "Ganti Foto Bunga" : "Upload Foto Bunga"}</span>
+                  </>
+                )}
+              </label>
+              <input
+                id="add-stock-image-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={isUploadingAddImage}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  void handleStockImageUpload(f, "add");
+                }}
+                className="sr-only"
+              />
+            </div>
+          </div>
         </form>
       </Modal>
 
@@ -763,7 +875,7 @@ export default function SupplierStocksPage() {
               <button
                 type="submit"
                 form="edit-stock-form"
-                disabled={isSubmittingEdit}
+                disabled={isSubmittingEdit || isUploadingEditImage}
                 className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
               >
                 {isSubmittingEdit && (
@@ -897,6 +1009,61 @@ export default function SupplierStocksPage() {
                   }
                   className="input-field mt-1.5 w-full tabular-nums"
                 />
+              </div>
+              <div>
+                <span className="block text-sm font-medium text-foreground">
+                  Foto Bunga{" "}
+                  <span className="font-normal text-muted-foreground">(opsional)</span>
+                </span>
+                <div className="mt-1.5 flex items-center gap-4">
+                  {editForm.image ? (
+                    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
+                      <Image
+                        src={editForm.image}
+                        alt="Pratinjau foto stok bunga"
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setEditForm((prev) => ({ ...prev, image: null }))}
+                        aria-label="Hapus foto bunga"
+                        className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface-dark/80 text-white hover:bg-surface-dark"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : null}
+                  <label
+                    htmlFor="edit-stock-image-input"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border bg-surface-container-lowest px-4 py-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-surface-container-low"
+                  >
+                    {isUploadingEditImage ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                        <span>Mengunggah...</span>
+                      </>
+                    ) : (
+                      <>
+                        <ImagePlus className="h-4 w-4 text-primary" aria-hidden="true" />
+                        <span>{editForm.image ? "Ganti Foto Bunga" : "Upload Foto Bunga"}</span>
+                      </>
+                    )}
+                  </label>
+                  <input
+                    id="edit-stock-image-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={isUploadingEditImage}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      void handleStockImageUpload(f, "edit");
+                    }}
+                    className="sr-only"
+                  />
+                </div>
               </div>
               <div className="flex items-center gap-2.5 pt-2">
                 <input

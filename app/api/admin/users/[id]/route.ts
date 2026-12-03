@@ -4,12 +4,10 @@ import { NextResponse } from "next/server";
 import { updateUserSchema } from "@/lib/validations/schemas";
 import { reportServerError } from "@/lib/server-error-report";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP PATCH untuk mengaktifkan atau menonaktifkan akun non-admin
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const PATCH = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     // Autentikasi dan verifikasi hak akses admin
     const { userId } = await requireAuth(request, ["ADMIN"]);
@@ -81,4 +79,4 @@ export async function PATCH(
       { status: 500 },
     );
   }
-}
+}, { entity: "User", skipSuccessAudit: true });

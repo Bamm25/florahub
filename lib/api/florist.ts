@@ -53,6 +53,7 @@ export interface RawMaterialItem {
   name: string;
   category: string;
   variety: string | null;
+  image?: string | null;
   quantity: number;
   unit: string;
   pricePerUnit: number;

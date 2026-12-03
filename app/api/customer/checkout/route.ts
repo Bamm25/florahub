@@ -14,10 +14,11 @@ import {
 } from "@/lib/shipping-rates";
 import { formatRupiah } from "@/lib/utils/formatters";
 import { checkoutSchema } from "@/lib/validations/schemas";
+import { annotateAudit, withApiGuard } from "@/lib/middleware/withApiGuard";
 import { NextResponse } from "next/server";
 
 // Handler HTTP POST untuk memproses transaksi checkout dan pembuatan pesanan baru
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
     const body = await request.json();
@@ -329,53 +330,56 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json(
-      {
-        success: true,
-        message: appliedCoupon
-          ? `Order berhasil dibuat dengan diskon ${appliedCoupon.code}`
-          : "Order berhasil dibuat",
-        data: {
-          order: {
-            id: order.id,
-            orderNumber: order.orderNumber,
-            totalAmount: order.totalAmount,
-            subtotal: order.subtotal,
-            shippingCost: order.shippingCost,
-            discount: order.discount,
-            status: order.status,
-            notes: order.notes,
-            createdAt: order.createdAt,
-            items: order.items.map((item) => ({
-              id: item.id,
-              quantity: item.quantity,
-              price: item.price,
-              subtotal: item.subtotal,
-              product: {
-                id: item.product.id,
-                name: item.product.name,
-                image: item.product.image,
-              },
-            })),
-            address: order.address,
-            couponApplied: appliedCoupon
-              ? {
-                  code: appliedCoupon.code,
-                  name: appliedCoupon.name,
-                  type: appliedCoupon.type,
-                  discountAmount: discount,
-                }
-              : null,
-          },
-          payment: {
-            id: order.payment!.id,
-            amount: order.payment!.amount,
-            status: order.payment!.status,
-            method: order.payment!.method,
+    return annotateAudit(
+      NextResponse.json(
+        {
+          success: true,
+          message: appliedCoupon
+            ? `Order berhasil dibuat dengan diskon ${appliedCoupon.code}`
+            : "Order berhasil dibuat",
+          data: {
+            order: {
+              id: order.id,
+              orderNumber: order.orderNumber,
+              totalAmount: order.totalAmount,
+              subtotal: order.subtotal,
+              shippingCost: order.shippingCost,
+              discount: order.discount,
+              status: order.status,
+              notes: order.notes,
+              createdAt: order.createdAt,
+              items: order.items.map((item) => ({
+                id: item.id,
+                quantity: item.quantity,
+                price: item.price,
+                subtotal: item.subtotal,
+                product: {
+                  id: item.product.id,
+                  name: item.product.name,
+                  image: item.product.image,
+                },
+              })),
+              address: order.address,
+              couponApplied: appliedCoupon
+                ? {
+                    code: appliedCoupon.code,
+                    name: appliedCoupon.name,
+                    type: appliedCoupon.type,
+                    discountAmount: discount,
+                  }
+                : null,
+            },
+            payment: {
+              id: order.payment!.id,
+              amount: order.payment!.amount,
+              status: order.payment!.status,
+              method: order.payment!.method,
+            },
           },
         },
-      },
-      { status: 201 },
+        { status: 201 },
+      ),
+      { entityId: order.id },
     );
   } catch (error) {
     if (error instanceof NextResponse) {
@@ -438,4 +442,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Order" });

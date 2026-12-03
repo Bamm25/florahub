@@ -1,6 +1,7 @@
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Tipe parameter rute dengan ID produk
 type RouteParams = {
@@ -8,7 +9,7 @@ type RouteParams = {
 };
 
 // Handler HTTP GET untuk memeriksa status kelayakan ulasan produk oleh pelanggan
-export async function GET(request: Request, { params }: RouteParams) {
+export const GET = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
     const { id: productId } = await params;
@@ -89,4 +90,4 @@ export async function GET(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Product" });

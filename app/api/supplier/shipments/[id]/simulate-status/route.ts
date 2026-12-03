@@ -6,13 +6,14 @@ import {
   fulfillSaleToInventory,
 } from "@/lib/supply-chain/fulfill-inventory";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
 };
 
 // Handler HTTP POST untuk simulasi / pembaruan status kurir Biteship (Sandbox / Testing)
-export async function POST(request: Request, { params }: RouteParams) {
+export const POST = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     if (
       process.env.NODE_ENV !== "development" ||
@@ -222,4 +223,4 @@ export async function POST(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

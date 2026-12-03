@@ -5,9 +5,10 @@ import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import prisma from "@/lib/prisma";
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
+import { annotateAudit, withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar katalog produk florist
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -80,10 +81,10 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Product" });
 
 // Handler HTTP POST untuk menambahkan produk baru florist
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     // Autentikasi dan verifikasi hak akses florist
     const { userId } = await requireAuth(request, ["FLORIST"]);
@@ -327,13 +328,16 @@ export async function POST(request: Request) {
     // Kembalikan respon sukses pembuatan produk
     safeRevalidatePaths(["/", "/products", "/stores", `/stores/${userId}`]);
 
-    return NextResponse.json(
-      {
-        success: true,
-        message: "Produk berhasil ditambahkan",
-        data: newProduct,
-      },
-      { status: 201 },
+    return annotateAudit(
+      NextResponse.json(
+        {
+          success: true,
+          message: "Produk berhasil ditambahkan",
+          data: newProduct,
+        },
+        { status: 201 },
+      ),
+      { entityId: newProduct.id },
     );
   } catch (error) {
     // Tangani error otorisasi atau internal server error
@@ -346,4 +350,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Product" });

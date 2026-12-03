@@ -5,12 +5,10 @@ import { isValidShippingLabelUrl } from "@/lib/config/domain";
 import { renderPrintableShippingLabelHtml } from "@/lib/shipping-label-html";
 import { reportServerError } from "@/lib/server-error-report";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil atau membuka file PDF/HTML shipping label pengiriman florist
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const GET = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { userId, userRole } = await requireAuth(request, [
       "FLORIST",
@@ -163,4 +161,4 @@ export async function GET(
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

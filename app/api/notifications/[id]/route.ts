@@ -1,6 +1,7 @@
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Tipe parameter rute URL
 type RouteParams = {
@@ -8,7 +9,7 @@ type RouteParams = {
 };
 
 // Handler HTTP PATCH untuk menandai notifikasi spesifik sebagai telah dibaca
-export async function PATCH(request: Request, { params }: RouteParams) {
+export const PATCH = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     // Autentikasi pengguna
     const { userId } = await requireAuth(request);
@@ -71,10 +72,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Notification" });
 
 // Handler HTTP DELETE untuk menghapus notifikasi spesifik
-export async function DELETE(request: Request, { params }: RouteParams) {
+export const DELETE = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     // Autentikasi pengguna
     const { userId } = await requireAuth(request);
@@ -131,4 +132,4 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Notification" });

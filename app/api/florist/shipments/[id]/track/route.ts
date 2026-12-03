@@ -4,12 +4,10 @@ import prisma from "@/lib/prisma";
 import { getBiteshipClient, mapBiteshipStatus } from "@/lib/biteship";
 import { SHIPMENT_STATUS_RANK } from "@/lib/config/domain";
 import { NextRequest, NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk melacak status pengiriman paket melalui Biteship API
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export const GET = withApiGuard(async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
   try {
     const { userId, userRole } = await requireAuth(req, [
       "FLORIST",
@@ -183,4 +181,4 @@ export async function GET(
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

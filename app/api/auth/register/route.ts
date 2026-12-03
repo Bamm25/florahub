@@ -5,9 +5,10 @@ import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { registerSchema } from "@/lib/validations/schemas";
 import { z } from "zod";
+import { annotateAudit, withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP POST untuk mendaftarkan pengguna baru
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const clientIp = getClientIp(request);
     const limitCheck = checkRateLimit(`register:${clientIp}`, 10, 60_000);
@@ -68,14 +69,21 @@ export async function POST(request: Request) {
     });
 
     // Kirim respons sukses registrasi pengguna
-    return NextResponse.json(
+    return annotateAudit(
+      NextResponse.json(
+        {
+          success: true,
+          data: newUser,
+          message: "Register berhasil",
+        },
+        {
+          status: 201,
+        },
+      ),
       {
-        success: true,
-        data: newUser,
-        message: "Register berhasil",
-      },
-      {
-        status: 201,
+        entityId: newUser.id,
+        userId: newUser.id,
+        actorRole: newUser.role,
       },
     );
   } catch (error) {
@@ -103,4 +111,4 @@ export async function POST(request: Request) {
       },
     );
   }
-}
+}, { entity: "User" });

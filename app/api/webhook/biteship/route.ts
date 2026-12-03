@@ -4,9 +4,10 @@ import { timingSafeEqual } from "node:crypto";
 import prisma from "@/lib/prisma";
 import { getBiteshipClient, mapBiteshipStatus } from "@/lib/biteship";
 import { fulfillPreOrderToInventory, fulfillSaleToInventory } from "@/lib/supply-chain/fulfill-inventory";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Configure these custom headers in the Biteship dashboard and server env.
-export async function POST(req: NextRequest) {
+export const POST = withApiGuard(async (req: NextRequest) => {
   const key = process.env.BITESHIP_WEBHOOK_SIGNATURE_KEY;
   const secret = process.env.BITESHIP_WEBHOOK_SIGNATURE_SECRET;
   if (!key || !secret || !/^[a-z0-9-]+$/i.test(key)) return NextResponse.json({ success: false, message: "Webhook not configured" }, { status: 503 });
@@ -52,4 +53,4 @@ export async function POST(req: NextRequest) {
     reportServerError("[BITESHIP_WEBHOOK_ERROR]", error);
     return NextResponse.json({ success: false, message: "Webhook processing failed" }, { status: 500 });
   }
-}
+}, { entity: "Webhook" });

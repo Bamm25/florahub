@@ -1,6 +1,6 @@
-import { reportServerError } from "./server-error-report";
+import { reportServerError } from "@/lib/server-error-report";
 import { Prisma } from "@prisma/client";
-import prisma from "./prisma";
+import prisma from "@/lib/prisma";
 
 const SENSITIVE_AUDIT_KEYS = new Set([
   "password",
@@ -71,7 +71,61 @@ export function sanitizeAuditPayload(
   return String(value);
 }
 
-// Fungsi untuk mencatat aktivitas log audit pengguna dan entitas ke database tanpa PII/rahasia
+// Daftar aksi audit yang valid sesuai enum AuditAction di Prisma
+export type AuditActionType =
+  | "CREATE"
+  | "UPDATE"
+  | "DELETE"
+  | "LOGIN"
+  | "LOGOUT"
+  | "PAYMENT"
+  | "READ"
+  | "FAILED_LOGIN"
+  | "AUTH_FAILURE"
+  | "RATE_LIMITED"
+  | "NOT_FOUND"
+  | "SERVER_ERROR"
+  | "SECURITY_ALERT";
+
+// Parameter penulisan log audit termasuk metadata HTTP opsional dari middleware
+export interface CreateAuditLogInput {
+  userId?: string | null;
+  action: AuditActionType;
+  entity: string;
+  entityId?: string | null;
+  oldValue?: Prisma.InputJsonValue | null;
+  newValue?: Prisma.InputJsonValue | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  method?: string | null;
+  path?: string | null;
+  statusCode?: number | null;
+  isSuccess?: boolean;
+  durationMs?: number | null;
+  actorRole?: string | null;
+}
+
+// Menormalisasi path request tanpa query string atau fragmen agar aman disimpan di audit log
+export function normalizeAuditPath(rawPath?: string | null): string | null {
+  if (!rawPath) return null;
+  const trimmed = rawPath.trim();
+  if (!trimmed) return null;
+
+  let cleanPath = trimmed;
+  if (/^https?:\/\//i.test(cleanPath)) {
+    try {
+      cleanPath = new URL(cleanPath).pathname;
+    } catch {
+      cleanPath = cleanPath.split(/[?#]/)[0] ?? "";
+    }
+  } else {
+    cleanPath = cleanPath.split(/[?#]/)[0] ?? "";
+  }
+
+  return cleanPath.trim().slice(0, 255) || null;
+}
+
+// Mencatat aktivitas audit ke PostgreSQL dengan sanitasi payload dan normalisasi metadata
 export async function createAuditLog({
   userId,
   action,
@@ -81,23 +135,14 @@ export async function createAuditLog({
   newValue,
   ipAddress,
   userAgent,
-}: {
-  userId?: string;
-  action:
-    | "CREATE"
-    | "UPDATE"
-    | "DELETE"
-    | "LOGIN"
-    | "LOGOUT"
-    | "PAYMENT";
-  entity: string;
-  entityId: string;
-  oldValue?: Prisma.InputJsonValue | null;
-  newValue?: Prisma.InputJsonValue | null;
-  ipAddress?: string;
-  userAgent?: string;
-}): Promise<void> {
-  if (!action || !entity || !entityId) {
+  method,
+  path,
+  statusCode,
+  isSuccess,
+  durationMs,
+  actorRole,
+}: CreateAuditLogInput): Promise<void> {
+  if (!action || !entity || !entity.trim()) {
     reportServerError("createAuditLog: Missing required fields");
     return;
   }
@@ -105,21 +150,56 @@ export async function createAuditLog({
   const safeOldValue = sanitizeAuditPayload(oldValue);
   const safeNewValue = sanitizeAuditPayload(newValue);
 
+  const normalizedEntityId =
+    typeof entityId === "string" && entityId.trim()
+      ? entityId.trim().slice(0, 100)
+      : null;
   const normalizedIp = ipAddress
     ? ipAddress.split(",")[0]?.trim().slice(0, 45) || null
     : null;
+  const normalizedMethod = method
+    ? method.trim().toUpperCase().slice(0, 10) || null
+    : null;
+  const normalizedPath = normalizeAuditPath(path);
+  const normalizedActorRole = actorRole
+    ? actorRole.trim().toUpperCase().slice(0, 20) || null
+    : null;
+  const normalizedStatusCode =
+    typeof statusCode === "number" && Number.isFinite(statusCode)
+      ? Math.trunc(statusCode)
+      : null;
+  const normalizedDurationMs =
+    typeof durationMs === "number" && Number.isFinite(durationMs)
+      ? Math.max(0, Math.round(durationMs))
+      : null;
+  const resolvedSuccess =
+    typeof isSuccess === "boolean"
+      ? isSuccess
+      : normalizedStatusCode !== null
+        ? normalizedStatusCode >= 200 && normalizedStatusCode < 400
+        : true;
+
+  if (typeof prisma?.auditLog?.create !== "function") {
+    return;
+  }
 
   try {
     await prisma.auditLog.create({
       data: {
         userId: userId || null,
         action,
-        entity,
-        entityId,
+        entity: entity.trim().slice(0, 50),
+        entityId: normalizedEntityId,
         oldValue: safeOldValue ?? Prisma.JsonNull,
         newValue: safeNewValue ?? Prisma.JsonNull,
         ipAddress: normalizedIp,
         userAgent: userAgent ? userAgent.slice(0, 500) : null,
+        method: normalizedMethod,
+        path: normalizedPath,
+        statusCode: normalizedStatusCode,
+        isSuccess: resolvedSuccess,
+        durationMs: normalizedDurationMs,
+        actorRole: normalizedActorRole,
       },
     });
   } catch (error) {

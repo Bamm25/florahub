@@ -3,13 +3,14 @@ import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { NextResponse } from "next/server";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
 };
 
 // Handler HTTP POST untuk konfirmasi penyerahan paket B2B oleh supplier ke kurir (PAID -> SHIPPED)
-export async function POST(request: Request, { params }: RouteParams) {
+export const POST = withApiGuard(async (request: Request, { params }: RouteParams) => {
   try {
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
     const { id: shipmentId } = await params;
@@ -158,4 +159,4 @@ export async function POST(request: Request, { params }: RouteParams) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Shipment" });

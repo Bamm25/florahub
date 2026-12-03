@@ -22,8 +22,14 @@ const actionFilters = [
   { id: "CREATE", label: "CREATE" },
   { id: "UPDATE", label: "UPDATE" },
   { id: "DELETE", label: "DELETE" },
+  { id: "READ", label: "READ" },
   { id: "PAYMENT", label: "PAYMENT" },
   { id: "LOGIN", label: "LOGIN" },
+  { id: "AUTH_FAILURE", label: "AUTH_FAILURE" },
+  { id: "NOT_FOUND", label: "NOT_FOUND" },
+  { id: "RATE_LIMITED", label: "RATE_LIMITED" },
+  { id: "SERVER_ERROR", label: "SERVER_ERROR" },
+  { id: "SECURITY_ALERT", label: "SECURITY_ALERT" },
 ];
 
 const entityOptions = [
@@ -39,6 +45,8 @@ const entityOptions = [
   { id: "HarvestAnnouncement", label: "Jadwal Panen" },
   { id: "HarvestPreOrder", label: "Pre-Order Panen" },
   { id: "Shipment", label: "Shipment" },
+  { id: "AuditLog", label: "AuditLog" },
+  { id: "Endpoint", label: "Endpoint" },
 ];
 
 const actionBadgeMap: Record<
@@ -68,6 +76,34 @@ const actionBadgeMap: Record<
   LOGOUT: {
     label: "LOGOUT",
     className: "border-border bg-surface-container text-muted-foreground",
+  },
+  READ: {
+    label: "READ",
+    className: "border-info/25 bg-info/10 text-info",
+  },
+  FAILED_LOGIN: {
+    label: "FAILED_LOGIN",
+    className: "border-error/25 bg-error/10 text-error",
+  },
+  AUTH_FAILURE: {
+    label: "AUTH_FAILURE",
+    className: "border-error/25 bg-error/10 text-error",
+  },
+  RATE_LIMITED: {
+    label: "RATE_LIMITED",
+    className: "border-warning/25 bg-warning/10 text-warning",
+  },
+  NOT_FOUND: {
+    label: "NOT_FOUND",
+    className: "border-border bg-surface-container text-muted-foreground",
+  },
+  SERVER_ERROR: {
+    label: "SERVER_ERROR",
+    className: "border-error/25 bg-error/10 text-error",
+  },
+  SECURITY_ALERT: {
+    label: "SECURITY_ALERT",
+    className: "border-error/25 bg-error/10 text-error",
   },
 };
 
@@ -237,7 +273,7 @@ export default function AdminAuditLogsPage() {
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Cari ID entitas, jenis entitas, nama aktor, atau email..."
+          placeholder="Cari ID entitas, path API, jenis entitas, nama aktor, atau email..."
         />
 
         <div className="space-y-3">
@@ -469,18 +505,27 @@ export default function AdminAuditLogsPage() {
                               {log.actor.name}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {log.actor.role} · {log.actor.maskedEmail}
+                              {log.actorRole || log.actor.role} · {log.actor.maskedEmail}
                             </div>
                           </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">
-                            Sistem / Otomatis
+                            {log.actorRole === "ANONYMOUS"
+                              ? "Anonim"
+                              : log.actorRole || "Sistem / Otomatis"}
                           </span>
                         )}
                       </td>
 
                       <td className="px-4 py-3.5 align-top">
-                        {renderActionBadge(log.action)}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {renderActionBadge(log.action)}
+                          {typeof log.statusCode === "number" && (
+                            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                              {log.statusCode}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-4 py-3.5 align-top">
@@ -488,8 +533,14 @@ export default function AdminAuditLogsPage() {
                           {log.entity}
                         </div>
                         <div className="font-mono text-xs text-muted-foreground">
-                          {log.entityId}
+                          {log.entityId ?? "—"}
                         </div>
+                        {log.path && (
+                          <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                            {log.method ? `${log.method} ` : ""}
+                            {log.path}
+                          </div>
+                        )}
                       </td>
 
                       <td className="max-w-xs px-4 py-3.5 align-top">
@@ -524,15 +575,23 @@ export default function AdminAuditLogsPage() {
                       {log.entity}
                     </p>
                     <p className="font-mono text-xs text-muted-foreground">
-                      {log.entityId}
+                      {log.entityId ?? "—"}
                     </p>
+                    {log.path && (
+                      <p className="font-mono text-[11px] text-muted-foreground">
+                        {log.method ? `${log.method} ` : ""}
+                        {log.path}
+                      </p>
+                    )}
                   </div>
                   {renderActionBadge(log.action)}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {log.actor
-                    ? `${log.actor.name} (${log.actor.role})`
-                    : "Sistem / Otomatis"}{" "}
+                    ? `${log.actor.name} (${log.actorRole || log.actor.role})`
+                    : log.actorRole === "ANONYMOUS"
+                      ? "Anonim"
+                      : log.actorRole || "Sistem / Otomatis"}{" "}
                   ·{" "}
                   <time dateTime={log.createdAt} className="tabular-nums">
                     {formatDateTime(log.createdAt)}
@@ -602,7 +661,7 @@ export default function AdminAuditLogsPage() {
                 {selectedLog.actor ? (
                   <>
                     <dd className="mt-1 font-medium text-foreground">
-                      {selectedLog.actor.name} ({selectedLog.actor.role})
+                      {selectedLog.actor.name} ({selectedLog.actorRole || selectedLog.actor.role})
                     </dd>
                     <dd className="text-xs text-muted-foreground">
                       {selectedLog.actor.maskedEmail}
@@ -610,7 +669,9 @@ export default function AdminAuditLogsPage() {
                   </>
                 ) : (
                   <dd className="mt-1 text-xs text-muted-foreground">
-                    Sistem / Otomatis
+                    {selectedLog.actorRole === "ANONYMOUS"
+                      ? "Anonim"
+                      : selectedLog.actorRole || "Sistem / Otomatis"}
                   </dd>
                 )}
               </div>
@@ -620,8 +681,22 @@ export default function AdminAuditLogsPage() {
                   Metadata Teknis
                 </dt>
                 <dd className="mt-1 font-mono text-xs text-foreground">
-                  ID Entitas: {selectedLog.entityId}
+                  ID Entitas: {selectedLog.entityId ?? "—"}
                 </dd>
+                {selectedLog.path && (
+                  <dd className="font-mono text-xs text-muted-foreground">
+                    Endpoint: {selectedLog.method ? `${selectedLog.method} ` : ""}
+                    {selectedLog.path}
+                    {typeof selectedLog.statusCode === "number"
+                      ? ` (${selectedLog.statusCode})`
+                      : ""}
+                  </dd>
+                )}
+                {typeof selectedLog.durationMs === "number" && (
+                  <dd className="font-mono text-xs tabular-nums text-muted-foreground">
+                    Durasi: {selectedLog.durationMs} ms
+                  </dd>
+                )}
                 <dd className="text-xs text-muted-foreground">
                   Waktu:{" "}
                   <time

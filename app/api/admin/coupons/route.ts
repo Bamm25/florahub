@@ -9,9 +9,10 @@ import {
 import type { CouponType, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar kupon promosi beserta filter dan paginasi
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     await requireAuth(request, ["ADMIN"]);
 
@@ -91,10 +92,10 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Coupon" });
 
 // Handler HTTP POST untuk membuat kupon promosi baru secara atomik dengan audit log
-export async function POST(request: Request) {
+export const POST = withApiGuard(async (request: Request) => {
   try {
     const { userId } = await requireAuth(request, ["ADMIN"]);
 
@@ -253,4 +254,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Coupon", skipSuccessAudit: true });

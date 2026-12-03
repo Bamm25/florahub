@@ -1,11 +1,12 @@
 import prisma from "@/lib/prisma";
 import { buildPaginationMeta, parsePaginationParams } from "@/lib/config/domain";
+import { annotateAudit, withApiGuard } from "@/lib/middleware/withApiGuard";
 import { getStarProducts, VALID_STAR_ORDER_STATUSES } from "@/lib/star-products";
 import type { OrderStatus, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 // Handler HTTP GET publik untuk mengambil daftar produk atau detail produk berdasarkan slug
-export async function GET(request: Request) {
+export const GET = withApiGuard(async (request: Request) => {
   try {
     const { searchParams } = new URL(request.url);
     const slug = searchParams.get("slug");
@@ -36,12 +37,21 @@ export async function GET(request: Request) {
       });
 
       if (!product) {
-        return NextResponse.json(
+        return annotateAudit(
+          NextResponse.json(
+            {
+              success: false,
+              message: "Produk tidak ditemukan",
+            },
+            { status: 404 },
+          ),
           {
-            success: false,
-            message: "Produk tidak ditemukan",
+            entityId: null,
+            newValue: {
+              reasonCode: "RECORD_NOT_FOUND",
+              lookupField: "slug",
+            },
           },
-          { status: 404 },
         );
       }
 
@@ -116,10 +126,13 @@ export async function GET(request: Request) {
         relatedProducts,
       };
 
-      return NextResponse.json({
-        success: true,
-        data: formattedProduct,
-      });
+      return annotateAudit(
+        NextResponse.json({
+          success: true,
+          data: formattedProduct,
+        }),
+        { entityId: product.id },
+      );
     }
 
     if (searchParams.get("featured") === "star") {
@@ -218,4 +231,4 @@ export async function GET(request: Request) {
       { status: 500 },
     );
   }
-}
+}, { entity: "Product" });
