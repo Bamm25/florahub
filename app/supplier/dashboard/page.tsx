@@ -3,6 +3,7 @@ import { getSupplierDashboard } from "@/lib/api/supplier";
 import { formatDate, formatRupiah } from "@/lib/utils/formatters";
 import { LoadingSpinner, ErrorState, StatusBadge } from "@/components/ui";
 import { useDataFetching } from "@/hooks";
+import Image from "next/image";
 import Link from "next/link";
 
 export default function SupplierDashboardPage() {
@@ -235,14 +236,31 @@ export default function SupplierDashboardPage() {
                   key={stock.id}
                   className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0"
                 >
-                  <div className="min-w-0 pr-3">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {stock.name}
-                    </p>
-                    <p className="text-xs tabular-nums text-muted-foreground">
-                      Varietas: {stock.variety || "Standar"} • Sisa stok:{" "}
-                      {stock.quantity.toLocaleString("id-ID")}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3 pr-3">
+                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-container-low">
+                      {stock.image ? (
+                        <Image
+                          src={stock.image}
+                          alt={stock.name}
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center font-display text-xs font-semibold italic text-primary/50">
+                          {stock.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {stock.name}
+                      </p>
+                      <p className="text-xs tabular-nums text-muted-foreground">
+                        Varietas: {stock.variety || "Standar"} • Sisa stok:{" "}
+                        {stock.quantity.toLocaleString("id-ID")}
+                      </p>
+                    </div>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-sm font-bold tabular-nums text-foreground">
@@ -376,14 +394,33 @@ export default function SupplierDashboardPage() {
                       </p>
                     </td>
                     <td className="px-6 py-4">
-                      <p className="font-medium text-foreground">
-                        {sale.stock.name}
-                      </p>
-                      <p className="text-xs tabular-nums text-muted-foreground">
-                        {sale.quantity.toLocaleString("id-ID")}{" "}
-                        {sale.stock.unit || "tangkai"} (
-                        {sale.stock.variety || "Standar"})
-                      </p>
+                      <div className="flex items-center gap-3">
+                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-container-low">
+                          {sale.stock.image ? (
+                            <Image
+                              src={sale.stock.image}
+                              alt={sale.stock.name}
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center font-display text-xs font-semibold italic text-primary/50">
+                              {sale.stock.name.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-medium text-foreground">
+                            {sale.stock.name}
+                          </p>
+                          <p className="text-xs tabular-nums text-muted-foreground">
+                            {sale.quantity.toLocaleString("id-ID")}{" "}
+                            {sale.stock.unit || "tangkai"} (
+                            {sale.stock.variety || "Standar"})
+                          </p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap font-semibold tabular-nums text-foreground">
                       {formatRupiah(sale.totalPrice)}

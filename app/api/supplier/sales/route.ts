@@ -28,6 +28,7 @@ export const GET = withApiGuard(async (request: Request) => {
               name: true,
               variety: true,
               unit: true,
+              image: true,
               pricePerUnit: true,
             },
           },

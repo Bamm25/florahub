@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import Modal from "@/components/forms/Modal";
@@ -329,13 +330,32 @@ export default function SupplierSalesPage() {
                           </p>
                         </td>
                         <td className="px-6 py-4">
-                          <p className="font-medium text-foreground">
-                            {sale.stock.name}
-                          </p>
-                          <p className="text-xs tabular-nums text-muted-foreground">
-                            {sale.quantity.toLocaleString("id-ID")} {unit} (
-                            {formatRupiah(sale.pricePerUnit)} / {unit})
-                          </p>
+                          <div className="flex items-center gap-3">
+                            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-container-low">
+                              {sale.stock.image ? (
+                                <Image
+                                  src={sale.stock.image}
+                                  alt={sale.stock.name}
+                                  fill
+                                  unoptimized
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center font-display text-xs font-semibold italic text-primary/50">
+                                  {sale.stock.name.slice(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-medium text-foreground">
+                                {sale.stock.name}
+                              </p>
+                              <p className="text-xs tabular-nums text-muted-foreground">
+                                {sale.quantity.toLocaleString("id-ID")} {unit} (
+                                {formatRupiah(sale.pricePerUnit)} / {unit})
+                              </p>
+                            </div>
+                          </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap font-bold tabular-nums text-foreground">
                           {formatRupiah(sale.totalPrice)}
@@ -425,6 +445,27 @@ export default function SupplierSalesPage() {
           <div className="space-y-4 text-sm">
             {/* Rincian Pemesan & Bunga */}
             <div className="rounded-xl bg-surface-container-low p-4 space-y-2.5 text-xs">
+              {selectedSale.stock.image && (
+                <div className="flex items-center gap-3 pb-2.5 border-b border-border">
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface">
+                    <Image
+                      src={selectedSale.stock.image}
+                      alt={selectedSale.stock.name}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-foreground">
+                      {selectedSale.stock.name}
+                    </p>
+                    <p className="text-muted-foreground">
+                      Varietas: {selectedSale.stock.variety || "Standar"}
+                    </p>
+                  </div>
+                </div>
+              )}
               <div className="flex justify-between gap-3">
                 <span className="text-muted-foreground">Florist Pemesan:</span>
                 <span className="text-right font-semibold text-foreground">

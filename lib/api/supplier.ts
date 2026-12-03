@@ -23,6 +23,7 @@ export interface SupplierDashboardData {
       id: string;
       name: string;
       variety: string | null;
+      image?: string | null;
       pricePerUnit: number;
       quantity: number;
       totalSold: number;

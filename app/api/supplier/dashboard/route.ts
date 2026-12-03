@@ -190,6 +190,7 @@ export const GET = withApiGuard(async (request: Request) => {
         id: true,
         name: true,
         variety: true,
+        image: true,
         pricePerUnit: true,
         quantity: true,
       },
@@ -246,6 +247,7 @@ export const GET = withApiGuard(async (request: Request) => {
             name: true,
             variety: true,
             unit: true,
+            image: true,
           },
         },
         florist: {
