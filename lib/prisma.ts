@@ -181,6 +181,6 @@ export const SAFE_USER_SELECT = {
   isActive: true,
 } as const;
 
-export { isPrismaUniqueError } from "./prisma-errors";
+export { isPrismaUniqueError } from "@/lib/prisma-errors";
 
 export default prisma;

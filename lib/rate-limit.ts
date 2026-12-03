@@ -25,12 +25,12 @@ const MAX_BUCKET_COUNT = 10_000;
 
 // Mengekstrak alamat IP klien dari header proxy secara aman
 export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
+  const forwarded = request?.headers?.get?.("x-forwarded-for");
   if (forwarded) {
     const first = forwarded.split(",")[0]?.trim();
     if (first) return first.slice(0, 45);
   }
-  const realIp = request.headers.get("x-real-ip")?.trim();
+  const realIp = request?.headers?.get?.("x-real-ip")?.trim();
   if (realIp) return realIp.slice(0, 45);
   return "unknown";
 }

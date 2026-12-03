@@ -1,12 +1,11 @@
 import { requireAuth } from "@/lib/middleware/requireAuth";
-import { createAuditLog } from "@/lib/auditLog";
 import prisma from "@/lib/prisma";
 import { harvestDayEndWib } from "@/lib/supply-chain/midtrans-payments";
 import { NextResponse } from "next/server";
 import { updateHarvestAnnouncementSchema } from "@/lib/validations/schemas";
 import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { z } from "zod";
-import { withApiGuard } from "@/lib/middleware/withApiGuard";
+import { annotateAudit, withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Tipe parameter rute URL
 type RouteParams = {
@@ -432,29 +431,28 @@ export const DELETE = withApiGuard(async (request: Request, { params }: RoutePar
       where: { id: announcementId },
     });
 
-    await createAuditLog({
-      userId,
-      action: "DELETE",
-      entity: "HarvestAnnouncement",
-      entityId: announcementId,
-      oldValue: {
-        flowerName: existingAnnouncement.flowerName,
-        estimatedQuantity: existingAnnouncement.estimatedQuantity,
-      },
-      ipAddress: request.headers.get("x-forwarded-for") ?? undefined,
-      userAgent: request.headers.get("user-agent") ?? undefined,
-    });
-
-    // Kembalikan respon sukses penghapusan pengumuman panen
+    // Kembalikan respon sukses penghapusan pengumuman panen dengan anotasi audit untuk withApiGuard
     safeRevalidatePaths([
       "/supplier/dashboard",
       "/supplier/harvest-announcements",
       "/florist/harvest-plans",
     ]);
-    return NextResponse.json({
-      success: true,
-      message: "Pengumuman panen berhasil dihapus",
-    });
+    return annotateAudit(
+      NextResponse.json({
+        success: true,
+        message: "Pengumuman panen berhasil dihapus",
+      }),
+      {
+        action: "DELETE",
+        entityId: announcementId,
+        userId,
+        actorRole: "SUPPLIER",
+        oldValue: {
+          flowerName: existingAnnouncement.flowerName,
+          estimatedQuantity: existingAnnouncement.estimatedQuantity,
+        },
+      },
+    );
   } catch (error) {
     // Tangani error otorisasi atau internal server error
     if (error instanceof NextResponse) {
@@ -468,4 +466,4 @@ export const DELETE = withApiGuard(async (request: Request, { params }: RoutePar
       { status: 500 },
     );
   }
-}, { entity: "HarvestAnnouncement", skipSuccessAudit: true });
+}, { entity: "HarvestAnnouncement" });

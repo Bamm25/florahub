@@ -439,3 +439,70 @@ test("dead files removed during audit no longer exist and app/layout.tsx uses MI
   assert.equal(layoutSource.includes("Bambang Wijanarko"), false);
   assert.equal(layoutSource.includes("app.sandbox.midtrans.com"), false);
 });
+
+test("proxy.ts enforces same-origin CORS, rejects untrusted origins, and removes root notFound hijack", async () => {
+  assert.equal(
+    existsSync(join(ROOT, "app/[...notFound]/route.ts")),
+    false,
+    "app/[...notFound]/route.ts harus dihapus agar halaman 404 web tidak dibajak",
+  );
+  assert.equal(
+    existsSync(join(ROOT, "app/api/[...notFound]/route.ts")),
+    true,
+    "app/api/[...notFound]/route.ts harus tetap ada untuk API 404",
+  );
+
+  const prevCorsAllowed = process.env.CORS_ALLOWED_ORIGINS;
+  delete process.env.CORS_ALLOWED_ORIGINS;
+
+  try {
+    for (const sameOrigin of [
+      "https://florahub.biz.id",
+      "https://florahub-preview.vercel.app",
+    ]) {
+      const optionsReq = new NextRequest(`${sameOrigin}/api/products`, {
+        method: "OPTIONS",
+        headers: { Origin: sameOrigin },
+      });
+      const optionsRes = await proxy(optionsReq);
+      assert.equal(optionsRes.status, 204);
+      assert.equal(optionsRes.headers.get("access-control-allow-origin"), sameOrigin);
+      assert.equal(optionsRes.headers.get("access-control-allow-credentials"), "true");
+
+      const postReq = new NextRequest(`${sameOrigin}/api/products`, {
+        method: "POST",
+        headers: { Origin: sameOrigin },
+      });
+      const postRes = await proxy(postReq);
+      assert.equal(postRes.headers.get("x-middleware-next"), "1");
+      assert.equal(postRes.headers.get("access-control-allow-origin"), sameOrigin);
+      assert.equal(postRes.headers.get("access-control-allow-credentials"), "true");
+    }
+
+    for (const badOrigin of ["https://evil.com", "null"]) {
+      const badOptionsRes = await proxy(
+        new NextRequest("https://florahub.biz.id/api/products", {
+          method: "OPTIONS",
+          headers: { Origin: badOrigin },
+        }),
+      );
+      assert.equal(badOptionsRes.status, 403);
+      assert.equal(badOptionsRes.headers.get("access-control-allow-origin"), null);
+
+      const badPostRes = await proxy(
+        new NextRequest("https://florahub.biz.id/api/products", {
+          method: "POST",
+          headers: { Origin: badOrigin },
+        }),
+      );
+      assert.equal(badPostRes.status, 403);
+      assert.equal(badPostRes.headers.get("access-control-allow-origin"), null);
+    }
+  } finally {
+    if (prevCorsAllowed === undefined) {
+      delete process.env.CORS_ALLOWED_ORIGINS;
+    } else {
+      process.env.CORS_ALLOWED_ORIGINS = prevCorsAllowed;
+    }
+  }
+});

@@ -53,7 +53,7 @@ interface ResolvedActor {
 
 // Mengekstrak token JWT dari header Authorization Bearer atau cookie sesi NextAuth
 function extractTokenFromRequest(request: Request): string | null {
-  const authHeader = request.headers.get("authorization");
+  const authHeader = request?.headers?.get?.("authorization");
   if (authHeader) {
     const match = authHeader.match(/^Bearer\s+(.+)$/i);
     if (match?.[1]?.trim()) {
@@ -61,7 +61,7 @@ function extractTokenFromRequest(request: Request): string | null {
     }
   }
 
-  const cookieHeader = request.headers.get("cookie");
+  const cookieHeader = request?.headers?.get?.("cookie");
   if (!cookieHeader) {
     return null;
   }
@@ -295,7 +295,7 @@ export function withApiGuard<
     const pathname = resolveRequestPathname(request);
     const method = (request.method || "GET").toUpperCase();
     const ip = getClientIp(request);
-    const userAgent = request.headers.get("user-agent");
+    const userAgent = request?.headers?.get?.("user-agent") ?? null;
     const entity = options.entity ?? inferEntityFromPath(pathname);
     const defaultEntityId = await resolveEntityId(context);
 

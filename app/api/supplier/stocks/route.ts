@@ -1,4 +1,3 @@
-import { createAuditLog } from "@/lib/auditLog";
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import {
   parsePaginationParams,
@@ -9,7 +8,7 @@ import { createStockSchema } from "@/lib/validations/schemas";
 import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { withApiGuard } from "@/lib/middleware/withApiGuard";
+import { annotateAudit, withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil daftar stok milik supplier
 export const GET = withApiGuard(async (request: Request) => {
@@ -79,12 +78,6 @@ export const POST = withApiGuard(async (request: Request) => {
       const validatedData = createStockSchema.parse(body);
       const { name, variety, unit, pricePerUnit, quantity, image } = validatedData;
 
-      // Ambil metadata IP address dan user-agent untuk audit log
-      const ipAddress =
-        request.headers.get("x-forwarded-for") ||
-        request.headers.get("x-real-ip") ||
-        "unknown";
-      const userAgent = request.headers.get("user-agent") || "unknown";
       // Simpan stok bunga baru ke database
       const newStock = await prisma.stock.create({
         data: {
@@ -98,34 +91,32 @@ export const POST = withApiGuard(async (request: Request) => {
         },
       });
 
-      // Catat aktivitas penambahan stok ke audit log
-      await createAuditLog({
-        userId,
-        action: "CREATE",
-        entity: "Stock",
-        entityId: newStock.id,
-        newValue: {
-          name: newStock.name,
-          quantity: newStock.quantity,
-          pricePerUnit: newStock.pricePerUnit,
-        },
-        ipAddress,
-        userAgent,
-      });
-
-      // Kembalikan respon sukses pembuatan stok
+      // Kembalikan respon sukses pembuatan stok dengan anotasi audit untuk withApiGuard
       safeRevalidatePaths([
         "/supplier/dashboard",
         "/supplier/stocks",
         "/florist/supplier-stocks",
       ]);
-      return NextResponse.json(
+      return annotateAudit(
+        NextResponse.json(
+          {
+            success: true,
+            message: "Stok bunga berhasil ditambahkan",
+            data: newStock,
+          },
+          { status: 201 },
+        ),
         {
-          success: true,
-          message: "Stok bunga berhasil ditambahkan",
-          data: newStock,
+          action: "CREATE",
+          entityId: newStock.id,
+          userId,
+          actorRole: "SUPPLIER",
+          newValue: {
+            name: newStock.name,
+            quantity: newStock.quantity,
+            pricePerUnit: newStock.pricePerUnit,
+          },
         },
-        { status: 201 },
       );
     } catch (error) {
       // Tangani error validasi skema Zod
@@ -147,4 +138,4 @@ export const POST = withApiGuard(async (request: Request) => {
       { status: 500 },
     );
   }
-}, { entity: "Stock", skipSuccessAudit: true });
+}, { entity: "Stock" });

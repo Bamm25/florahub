@@ -28,7 +28,8 @@ export async function proxy(request: NextRequest) {
   // Penanganan CORS dan preflight OPTIONS untuk seluruh endpoint API
   if (pathname.startsWith("/api/")) {
     const origin = request.headers.get("origin");
-    const allowed = isOriginAllowed(origin);
+    const requestOrigin = request.nextUrl.origin;
+    const allowed = isOriginAllowed(origin, requestOrigin);
 
     if (request.method === "OPTIONS") {
       if (!allowed) {
@@ -42,7 +43,7 @@ export async function proxy(request: NextRequest) {
       }
       return new NextResponse(null, {
         status: 204,
-        headers: buildCorsHeaders(origin),
+        headers: buildCorsHeaders(origin, requestOrigin),
       });
     }
 
@@ -57,7 +58,9 @@ export async function proxy(request: NextRequest) {
     }
 
     const response = NextResponse.next();
-    for (const [key, value] of Object.entries(buildCorsHeaders(origin))) {
+    for (const [key, value] of Object.entries(
+      buildCorsHeaders(origin, requestOrigin),
+    )) {
       response.headers.set(key, value);
     }
     return response;

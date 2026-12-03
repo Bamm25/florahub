@@ -27,18 +27,33 @@ export function getAllowedOrigins(): Set<string> {
   return allowed;
 }
 
-// Mengecek apakah origin permintaan termasuk dalam whitelist CORS
-export function isOriginAllowed(origin: string | null): boolean {
+// Mengecek apakah origin permintaan termasuk same-origin yang sah atau berada dalam whitelist CORS
+export function isOriginAllowed(
+  origin: string | null,
+  requestOrigin?: string | null,
+): boolean {
   if (!origin) {
     return true;
   }
 
-  return getAllowedOrigins().has(normalizeOrigin(origin));
+  const normalizedOrigin = normalizeOrigin(origin);
+  if (requestOrigin) {
+    const normalizedRequestOrigin = normalizeOrigin(requestOrigin);
+    if (
+      /^https?:\/\//i.test(normalizedRequestOrigin) &&
+      normalizedOrigin === normalizedRequestOrigin
+    ) {
+      return true;
+    }
+  }
+
+  return getAllowedOrigins().has(normalizedOrigin);
 }
 
 // Membentuk header respons CORS untuk origin yang tervalidasi
 export function buildCorsHeaders(
   origin: string | null,
+  requestOrigin?: string | null,
 ): Record<string, string> {
   const headers: Record<string, string> = {
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
@@ -50,7 +65,7 @@ export function buildCorsHeaders(
     Vary: "Origin",
   };
 
-  if (origin && isOriginAllowed(origin)) {
+  if (origin && isOriginAllowed(origin, requestOrigin)) {
     headers["Access-Control-Allow-Origin"] = normalizeOrigin(origin);
     headers["Access-Control-Allow-Credentials"] = "true";
   }

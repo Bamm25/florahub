@@ -1,4 +1,3 @@
-import { createAuditLog } from "@/lib/auditLog";
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { updateStockSchema } from "@/lib/validations/schemas";
@@ -6,7 +5,7 @@ import { safeRevalidatePaths } from "@/lib/revalidate-safe";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { withApiGuard } from "@/lib/middleware/withApiGuard";
+import { annotateAudit, withApiGuard } from "@/lib/middleware/withApiGuard";
 
 // Handler HTTP GET untuk mengambil detail stok bunga berdasarkan ID
 export const GET = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -65,12 +64,6 @@ export const PUT = withApiGuard(async (request: Request, { params }: { params: P
   try {
     // Autentikasi dan verifikasi hak akses supplier
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
-    // Ambil metadata IP address dan user-agent untuk audit log
-    const ipAddress =
-      request.headers.get("x-forwarded-for") ||
-      request.headers.get("x-real-ip") ||
-      "unknown";
-    const userAgent = request.headers.get("user-agent") || "unknown";
     // Ambil parameter ID stok dari URL
     const { id } = await params;
 
@@ -164,31 +157,29 @@ export const PUT = withApiGuard(async (request: Request, { params }: { params: P
         newValues.pricePerUnit = validatedData.pricePerUnit;
       }
 
-      // Catat aktivitas pembaruan stok ke audit log
-      await createAuditLog({
-        userId,
-        action: "UPDATE",
-        entity: "Stock",
-        entityId: updatedStock.id,
-        oldValue: Object.keys(oldValues).length > 0 ? oldValues : null,
-        newValue: Object.keys(newValues).length > 0 ? newValues : null,
-        ipAddress,
-        userAgent,
-      });
-
-      // Kembalikan respon sukses pembaruan stok
+      // Kembalikan respon sukses pembaruan stok dengan anotasi audit untuk withApiGuard
       safeRevalidatePaths([
         "/supplier/dashboard",
         "/supplier/stocks",
         "/florist/supplier-stocks",
       ]);
-      return NextResponse.json({
-        success: true,
-        message: "Stock berhasil diperbarui",
-        data: {
-          stock: updatedStock,
+      return annotateAudit(
+        NextResponse.json({
+          success: true,
+          message: "Stock berhasil diperbarui",
+          data: {
+            stock: updatedStock,
+          },
+        }),
+        {
+          action: "UPDATE",
+          entityId: updatedStock.id,
+          userId,
+          actorRole: "SUPPLIER",
+          oldValue: Object.keys(oldValues).length > 0 ? oldValues : null,
+          newValue: Object.keys(newValues).length > 0 ? newValues : null,
         },
-      });
+      );
     } catch (error) {
       // Tangani error validasi skema Zod
       if (error instanceof z.ZodError) {
@@ -209,7 +200,7 @@ export const PUT = withApiGuard(async (request: Request, { params }: { params: P
       { status: 500 },
     );
   }
-}, { entity: "Stock", skipSuccessAudit: true });
+}, { entity: "Stock" });
 
 // Handler HTTP DELETE untuk menghapus data stok bunga jika belum digunakan
 export const DELETE = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -218,12 +209,6 @@ export const DELETE = withApiGuard(async (request: Request, { params }: { params
     const { userId } = await requireAuth(request, ["SUPPLIER"]);
     // Ambil parameter ID stok dari URL
     const { id } = await params;
-    // Ambil metadata IP address dan user-agent untuk audit log
-    const ipAddress =
-      request.headers.get("x-forwarded-for") ||
-      request.headers.get("x-real-ip") ||
-      "unknown";
-    const userAgent = request.headers.get("user-agent") || "unknown";
 
     // Cari data stok eksisting di database
     const existingStock = await prisma.stock.findUnique({
@@ -279,36 +264,34 @@ export const DELETE = withApiGuard(async (request: Request, { params }: { params
       );
     }
 
-    // Catat aktivitas penghapusan stok ke audit log
-    await createAuditLog({
-      userId,
-      action: "DELETE",
-      entity: "Stock",
-      entityId: existingStock.id,
-      oldValue: {
-        name: existingStock.name,
-        quantity: existingStock.quantity,
-        pricePerUnit: existingStock.pricePerUnit,
-      },
-      ipAddress,
-      userAgent,
-    });
-
-    // Hapus data stok dari database
+    // Hapus data stok dari database sebelum audit dicatat oleh withApiGuard
     await prisma.stock.delete({
       where: { id },
     });
 
-    // Kembalikan respon sukses penghapusan stok
+    // Kembalikan respon sukses penghapusan stok dengan anotasi audit untuk withApiGuard
     safeRevalidatePaths([
       "/supplier/dashboard",
       "/supplier/stocks",
       "/florist/supplier-stocks",
     ]);
-    return NextResponse.json({
-      success: true,
-      message: "Stock berhasil dihapus",
-    });
+    return annotateAudit(
+      NextResponse.json({
+        success: true,
+        message: "Stock berhasil dihapus",
+      }),
+      {
+        action: "DELETE",
+        entityId: existingStock.id,
+        userId,
+        actorRole: "SUPPLIER",
+        oldValue: {
+          name: existingStock.name,
+          quantity: existingStock.quantity,
+          pricePerUnit: existingStock.pricePerUnit,
+        },
+      },
+    );
   } catch (error) {
     // Tangani error otorisasi atau internal server error
     if (error instanceof NextResponse) {
@@ -319,4 +302,4 @@ export const DELETE = withApiGuard(async (request: Request, { params }: { params
       { status: 500 },
     );
   }
-}, { entity: "Stock", skipSuccessAudit: true });
+}, { entity: "Stock" });
