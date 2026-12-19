@@ -52,8 +52,10 @@ graphify-out/
 app/globals.css.backup
 
 # Documentation and reports (local development only)
-/docs/
-docs/
+/docs/*
+!/docs/api/
+!/docs/api/openapi.json
+!/docs/api/openapi.yaml
 *.md
 !README.md
 
@@ -62,8 +64,8 @@ setup-*.ts
 prisma/seed-florist-*.ts
 prisma/SEED-FLORIST-TEST-DATA.txt
 prisma/check-*.ts
-/scripts/
-scripts/
+/scripts/*
+!/scripts/generate-api-docs.mjs
 /tests/*
 !/tests/admin-users-validation.test.ts
 !/tests/admin-users-route.test.ts
@@ -91,9 +93,12 @@ CLAUDE.md
 COMMIT_MESSAGE.txt
 *.sql
 *.mjs
+!/scripts/generate-api-docs.mjs
 *test-coupon*.ts
 debug-*.mjs
+!/scripts/generate-api-docs.mjs
 fix-*.mjs
+!/scripts/generate-api-docs.mjs
 
 # Uploaded files (but keep directory structure)
 public/uploads/**

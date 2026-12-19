@@ -1,29 +1,48 @@
-import { APP_URL, PUBLIC_SITE_URL } from "../config/domain";
-
-// Menormalisasi format origin (hapus spasi dan trailing slash)
+// Menormalisasi format origin (hapus spasi, trailing slash, dan ambil origin valid http/https)
 function normalizeOrigin(raw: string): string {
-  return raw.trim().replace(/\/+$/, "");
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (!trimmed || trimmed === "*") {
+    return "";
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.origin;
+    }
+    return "";
+  } catch {
+    return trimmed;
+  }
 }
 
-// Mengembalikan whitelist origin yang diizinkan mengakses API
+function addNormalizedOrigin(target: Set<string>, raw?: string): void {
+  if (!raw) return;
+  const normalized = normalizeOrigin(raw);
+  if (normalized) {
+    target.add(normalized);
+  }
+}
+
+// Mengembalikan whitelist origin yang diizinkan mengakses API dari environment
 export function getAllowedOrigins(): Set<string> {
   const allowed = new Set<string>();
 
-  if (APP_URL) allowed.add(normalizeOrigin(APP_URL));
-  if (PUBLIC_SITE_URL) allowed.add(normalizeOrigin(PUBLIC_SITE_URL));
+  addNormalizedOrigin(allowed, process.env.NEXT_PUBLIC_APP_URL);
+  addNormalizedOrigin(allowed, process.env.NEXTAUTH_URL);
 
   const envOrigins = process.env.CORS_ALLOWED_ORIGINS;
   if (envOrigins) {
     for (const item of envOrigins.split(",")) {
-      const normalized = normalizeOrigin(item);
-      if (normalized) allowed.add(normalized);
+      addNormalizedOrigin(allowed, item);
     }
   }
 
+  // Origin lokal hanya diizinkan di luar production (tidak di-hardcode untuk production)
   if (process.env.NODE_ENV !== "production") {
     allowed.add("http://localhost:3000");
     allowed.add("http://127.0.0.1:3000");
   }
+
   return allowed;
 }
 

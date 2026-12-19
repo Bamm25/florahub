@@ -1,3 +1,5 @@
+import { appendFile, mkdir } from "node:fs/promises";
+import path from "node:path";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { createAuditLog, type AuditActionType } from "@/lib/auditLog";
@@ -266,6 +268,104 @@ function attachHeaders(
   }
 }
 
+type AccessLogLevel = "INFO" | "WARN" | "ERROR";
+
+interface AccessLogEntry {
+  timestamp: string;
+  level: AccessLogLevel;
+  method: string;
+  path: string;
+  statusCode: number;
+  durationMs: number;
+  error?: string;
+}
+
+function resolveAccessLogLevel(statusCode: number): AccessLogLevel {
+  if (statusCode >= 500) return "ERROR";
+  if (statusCode >= 400) return "WARN";
+  return "INFO";
+}
+
+function sanitizeErrorMessage(raw?: string | null): string | undefined {
+  if (!raw || typeof raw !== "string") return undefined;
+  const cleaned = raw
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [REDACTED]")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return undefined;
+  return cleaned.length > 200 ? `${cleaned.slice(0, 197)}...` : cleaned;
+}
+
+async function extractSafeErrorMessage(
+  response: Response,
+  fallback?: string | null,
+): Promise<string | undefined> {
+  if (response.status < 400) return undefined;
+  const contentType = response.headers.get("content-type") || "";
+  if (contentType.toLowerCase().includes("application/json")) {
+    try {
+      const payload = (await response.clone().json()) as {
+        message?: unknown;
+        error?: unknown;
+      };
+      if (typeof payload?.message === "string") {
+        const msg = sanitizeErrorMessage(payload.message);
+        if (msg) return msg;
+      }
+      if (typeof payload?.error === "string") {
+        const msg = sanitizeErrorMessage(payload.error);
+        if (msg) return msg;
+      }
+    } catch {
+      // Abaikan body non-JSON atau gagal di-clone
+    }
+  }
+  return sanitizeErrorMessage(fallback);
+}
+
+// Menulis satu baris JSON access log ke console (dan file lokal opsional hanya di luar production/serverless)
+function emitAccessLog(params: {
+  method: string;
+  path: string;
+  statusCode: number;
+  durationMs: number;
+  error?: string;
+}): void {
+  const level = resolveAccessLogLevel(params.statusCode);
+  const entry: AccessLogEntry = {
+    timestamp: new Date().toISOString(),
+    level,
+    method: params.method,
+    path: params.path,
+    statusCode: params.statusCode,
+    durationMs: Math.max(0, Math.round(params.durationMs)),
+    ...(params.error ? { error: params.error } : {}),
+  };
+  const line = JSON.stringify(entry);
+
+  if (level === "ERROR") {
+    console.error(line);
+  } else if (level === "WARN") {
+    console.warn(line);
+  } else {
+    console.log(line);
+  }
+
+  if (
+    process.env.NODE_ENV !== "production" &&
+    !process.env.VERCEL &&
+    process.env.API_LOG_TO_FILE === "true"
+  ) {
+    const logDir = path.join(process.cwd(), "logs");
+    const logFile = path.join(logDir, "api-access.log");
+    void mkdir(logDir, { recursive: true })
+      .then(() => appendFile(logFile, `${line}\n`, "utf8"))
+      .catch(() => {
+        // Kegagalan penulisan file log lokal tidak boleh menggagalkan request
+      });
+  }
+}
+
 // Membungkus route handler API dengan rate limit bertingkat, resolusi aktor pasif, dan audit logging terpusat
 export function withApiGuard<TRequest extends Request = Request>(
   handler: (request: TRequest) => Promise<Response> | Response,
@@ -320,6 +420,8 @@ export function withApiGuard<
       rateLimitHeaders = buildRateLimitHeaders(rateResult);
 
       if (!rateResult.allowed) {
+        const rateDurationMs = Date.now() - startedAt;
+        const rateMessage = "Terlalu banyak permintaan. Silakan coba lagi nanti.";
         await createAuditLog({
           userId: actor.userId,
           action: "RATE_LIMITED",
@@ -337,14 +439,22 @@ export function withApiGuard<
           path: pathname,
           statusCode: 429,
           isSuccess: false,
-          durationMs: Date.now() - startedAt,
+          durationMs: rateDurationMs,
           actorRole: actor.actorRole,
+        });
+
+        emitAccessLog({
+          method,
+          path: pathname,
+          statusCode: 429,
+          durationMs: rateDurationMs,
+          error: rateMessage,
         });
 
         return NextResponse.json(
           {
             success: false,
-            message: "Terlalu banyak permintaan. Silakan coba lagi nanti.",
+            message: rateMessage,
           },
           { status: 429, headers: rateLimitHeaders },
         );
@@ -415,6 +525,25 @@ export function withApiGuard<
         actorRole: finalActorRole,
       });
     }
+
+    const fallbackErrorReason =
+      finalNewValue &&
+      typeof finalNewValue === "object" &&
+      !Array.isArray(finalNewValue) &&
+      typeof (finalNewValue as { reasonCode?: unknown }).reasonCode === "string"
+        ? (finalNewValue as { reasonCode: string }).reasonCode
+        : undefined;
+    const errorMessage = await extractSafeErrorMessage(
+      response,
+      fallbackErrorReason,
+    );
+    emitAccessLog({
+      method,
+      path: pathname,
+      statusCode,
+      durationMs,
+      error: errorMessage,
+    });
 
     return attachHeaders(response, rateLimitHeaders);
   };
