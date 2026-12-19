@@ -377,6 +377,97 @@ function stripJsonSchemaMeta(schema) {
   return out;
 }
 
+// Rantai ID demo nyata yang saling terhubung: Supplier (supplier@shop.com) -> Florist (florist@shop.com) -> Customer (dewi@test.com)
+const DEMO_CHAIN = {
+  supplierId: "cmx7lebzc0004tkk3r5v4poge",
+  floristId: "cmx7lebwu0001tkk375210814",
+  customerId: "cmx7lec110006tkk3uz3dszex",
+  stockId: "cmx7ledfj001dtkk3vpj1pjcw",
+  announcementId: "cmx7lefpe002rtkk3vmonndag",
+  inventoryId: "cmx7lem65007atkk3c2gxzsrq",
+  productId: "cmx7lei210058tkk37bcw27qp",
+  categoryId: "cmx7led4f0011tkk30g26xa6r",
+  componentId: "cmx7lek1w006ltkk39eoqqt9v",
+  addressId: "cmx7leckb000ltkk3p8coiwns",
+  pendingOrderId: "cmx7leox6009gtkk3ka3zynsl",
+  orderItemProductId: "cmx7lei6x005dtkk3uchjg90g",
+  deliveredOrderId: "cmx7lep9b009otkk3amg2zqqb",
+  shipmentId: "cmx7lepbj009stkk36k3t7gwv",
+  couponId: "cmx7ledbz001atkk3pyaofm0i",
+  couponCode: "MEKAR10",
+  paidSaleId: "cmx7ler6400aotkk3u0w3w260",
+  pendingPurchaseId: "cmx7lerd400astkk3a7tgp74z",
+  preorderId: "cmx7leryh00b0tkk3pge4j2j3",
+};
+
+const POSTMAN_VAR_MAP = {
+  supplier_id: DEMO_CHAIN.supplierId,
+  florist_id: DEMO_CHAIN.floristId,
+  customer_id: DEMO_CHAIN.customerId,
+  user_id: DEMO_CHAIN.customerId,
+  stock_id: DEMO_CHAIN.stockId,
+  announcement_id: DEMO_CHAIN.announcementId,
+  inventory_id: DEMO_CHAIN.inventoryId,
+  product_id: DEMO_CHAIN.productId,
+  category_id: DEMO_CHAIN.categoryId,
+  component_id: DEMO_CHAIN.componentId,
+  address_id: DEMO_CHAIN.addressId,
+  order_id: DEMO_CHAIN.pendingOrderId,
+  shipment_id: DEMO_CHAIN.shipmentId,
+  coupon_id: DEMO_CHAIN.couponId,
+  coupon_code: DEMO_CHAIN.couponCode,
+  purchase_id: DEMO_CHAIN.pendingPurchaseId,
+  preorder_id: DEMO_CHAIN.preorderId,
+  transaction_id: DEMO_CHAIN.paidSaleId,
+  login_email: "dewi@test.com",
+  harvest_id: DEMO_CHAIN.announcementId,
+  raw_material_id: DEMO_CHAIN.inventoryId,
+  uploaded_image_url:
+    "https://pub-cad9cf27a16343a082a40d457060315a.r2.dev/products/catalog-v3/buket-mawar-merah-premium.jpg",
+};
+
+function resolvePostmanVars(val) {
+  if (val === null || val === undefined) return val;
+  if (Array.isArray(val)) return val.map(resolvePostmanVars);
+  if (typeof val === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      out[k] = resolvePostmanVars(v);
+    }
+    return out;
+  }
+  if (typeof val === "string") {
+    return val.replace(/\{\{([^}]+)\}\}/g, (match, name) => {
+      const key = name.trim();
+      return POSTMAN_VAR_MAP[key] || match;
+    });
+  }
+  return val;
+}
+
+const EXPLICIT_BODY_EXAMPLES = {
+  "POST /api/customer/payment": {
+    orderId: DEMO_CHAIN.pendingOrderId,
+  },
+  "POST /api/customer/shipping/calculate": {
+    addressId: DEMO_CHAIN.addressId,
+    items: [{ productId: DEMO_CHAIN.orderItemProductId, quantity: 1 }],
+  },
+  "POST /api/florist/shipments/rates": {
+    orderId: DEMO_CHAIN.pendingOrderId,
+  },
+  "POST /api/supplier/shipments/rates": {
+    orderType: "DIRECT_SALE",
+    orderId: DEMO_CHAIN.paidSaleId,
+  },
+  "POST /api/customer/coupons/validate": {
+    code: DEMO_CHAIN.couponCode,
+    subtotal: 395000,
+    shippingCost: 15000,
+    productIds: [DEMO_CHAIN.orderItemProductId],
+  },
+};
+
 function synthesizeExampleFromJsonSchema(schema, depth = 0) {
   if (!schema || typeof schema !== "object" || depth > 4) return {};
   if (schema.example !== undefined) return schema.example;
@@ -399,7 +490,19 @@ function synthesizeExampleFromJsonSchema(schema, depth = 0) {
       else if (/image|logo|banner|url/i.test(k)) obj[k] = "https://pub-cad9cf27a16343a082a40d457060315a.r2.dev/uploads/bunga.jpg";
       else if (/date|from|until/i.test(k)) obj[k] = "2026-12-25T00:00:00.000Z";
       else if (/token/i.test(k)) obj[k] = "a".repeat(64);
-      else if (/Id$/.test(k) || k === "id") obj[k] = "cm0example000000000000001";
+      else if (k === "stockId") obj[k] = DEMO_CHAIN.stockId;
+      else if (k === "announcementId") obj[k] = DEMO_CHAIN.announcementId;
+      else if (k === "inventoryId") obj[k] = DEMO_CHAIN.inventoryId;
+      else if (k === "productId") obj[k] = DEMO_CHAIN.productId;
+      else if (k === "categoryId") obj[k] = DEMO_CHAIN.categoryId;
+      else if (k === "addressId") obj[k] = DEMO_CHAIN.addressId;
+      else if (k === "orderId") obj[k] = DEMO_CHAIN.pendingOrderId;
+      else if (k === "couponId") obj[k] = DEMO_CHAIN.couponId;
+      else if (k === "supplierId") obj[k] = DEMO_CHAIN.supplierId;
+      else if (k === "floristId") obj[k] = DEMO_CHAIN.floristId;
+      else if (k === "userId") obj[k] = DEMO_CHAIN.customerId;
+      else if (k === "code") obj[k] = DEMO_CHAIN.couponCode;
+      else if (/Id$/.test(k) || k === "id") obj[k] = DEMO_CHAIN.pendingOrderId;
       else obj[k] = synthesizeExampleFromJsonSchema(prop, depth + 1);
     }
     return obj;
@@ -1226,9 +1329,12 @@ function main() {
           ep.zodSchemaName && ep.zodSchema
             ? { $ref: `#/components/schemas/${ep.zodSchemaName}` }
             : { type: "object" };
-        const bodyExample =
+        const epKey = `${ep.method} ${ep.openApiPath}`;
+        const rawExample =
+          EXPLICIT_BODY_EXAMPLES[epKey] ||
           ep.pm?.bodyExample ||
           (ep.zodSchema ? synthesizeExampleFromJsonSchema(ep.zodSchema) : undefined);
+        const bodyExample = rawExample ? resolvePostmanVars(rawExample) : undefined;
         op.requestBody = {
           required: true,
           content: {

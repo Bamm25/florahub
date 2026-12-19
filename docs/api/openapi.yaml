@@ -1321,7 +1321,7 @@ paths:
             schema:
               $ref: '#/components/schemas/forgotPasswordSchema'
             example:
-              email: '{{login_email}}'
+              email: dewi@test.com
   /api/auth/register:
     post:
       tags:
@@ -2730,13 +2730,13 @@ paths:
             schema:
               $ref: '#/components/schemas/checkoutSchema'
             example:
-              addressId: '{{address_id}}'
+              addressId: cmx7leckb000ltkk3p8coiwns
               shippingCost: 20000
               courier: jne
               service: reg
               notes: Tolong bungkus rapi dengan pita merah
               items:
-                - productId: '{{product_id}}'
+                - productId: cmx7lei210058tkk37bcw27qp
                   quantity: 1
                   price: 350000
   /api/customer/coupons/validate:
@@ -2831,11 +2831,11 @@ paths:
             schema:
               $ref: '#/components/schemas/validateCouponSchema'
             example:
-              code: '{{coupon_code}}'
-              subtotal: 350000
-              shippingCost: 20000
+              code: MEKAR10
+              subtotal: 395000
+              shippingCost: 15000
               productIds:
-                - '{{product_id}}'
+                - cmx7lei6x005dtkk3uchjg90g
   /api/customer/orders:
     get:
       tags:
@@ -3305,7 +3305,7 @@ paths:
             schema:
               $ref: '#/components/schemas/createPaymentSchema'
             example:
-              orderId: '{{order_id}}'
+              orderId: cmx7leox6009gtkk3ka3zynsl
   /api/customer/products:
     get:
       tags:
@@ -3708,9 +3708,9 @@ paths:
             schema:
               type: object
             example:
-              addressId: '{{address_id}}'
+              addressId: cmx7leckb000ltkk3p8coiwns
               items:
-                - productId: '{{product_id}}'
+                - productId: cmx7lei6x005dtkk3uchjg90g
                   quantity: 1
   /api/florist/dashboard:
     get:
@@ -4185,7 +4185,7 @@ paths:
             schema:
               $ref: '#/components/schemas/createPreorderSchema'
             example:
-              harvestAnnouncementId: '{{harvest_id}}'
+              harvestAnnouncementId: cmx7lefpe002rtkk3vmonndag
               quantity: 50
               notes: Pre-order bunga segar grade A
   /api/florist/preorders/{id}/confirm-deposit-midtrans:
@@ -4755,8 +4755,8 @@ paths:
               description: Rangkaian 12 tangkai mawar putih segar pilihan dengan wrapping premium.
               price: 325000
               stock: 10
-              categoryId: '{{category_id}}'
-              image: '{{uploaded_image_url}}'
+              categoryId: cmx7led4f0011tkk30g26xa6r
+              image: https://pub-cad9cf27a16343a082a40d457060315a.r2.dev/products/catalog-v3/buket-mawar-merah-premium.jpg
               weight: 500
               tags:
                 - mawar
@@ -5192,7 +5192,7 @@ paths:
             schema:
               $ref: '#/components/schemas/createProductComponentSchema'
             example:
-              inventoryId: '{{raw_material_id}}'
+              inventoryId: cmx7lem65007atkk3c2gxzsrq
               quantity: 5
   /api/florist/products/{productId}/components/{id}:
     put:
@@ -6117,7 +6117,7 @@ paths:
             schema:
               $ref: '#/components/schemas/createPurchaseSchema'
             example:
-              stockId: '{{stock_id}}'
+              stockId: cmx7ledfj001dtkk3vpj1pjcw
               quantity: 20
               notes: Kirim pagi dalam kondisi segar
   /api/florist/purchase/{id}/confirm-midtrans:
@@ -6982,7 +6982,7 @@ paths:
             schema:
               $ref: '#/components/schemas/createShipmentSchema'
             example:
-              orderId: '{{order_id}}'
+              orderId: cmx7leox6009gtkk3ka3zynsl
               courier: JNE
               service: REG
               trackingNumber: JNE1234567890
@@ -7406,7 +7406,7 @@ paths:
             schema:
               type: object
             example:
-              orderId: '{{order_id}}'
+              orderId: cmx7leox6009gtkk3ka3zynsl
               courierCompany: jne
               courierType: reg
               deliveryType: now
@@ -7493,8 +7493,7 @@ paths:
             schema:
               type: object
             example:
-              orderId: '{{order_id}}'
-              couriers: jne,sicepat,gojek,grab
+              orderId: cmx7leox6009gtkk3ka3zynsl
   /api/florist/supplier-stocks:
     get:
       tags:
@@ -8875,7 +8874,7 @@ paths:
               type: object
             example:
               orderType: PREORDER
-              orderId: '{{preorder_id}}'
+              orderId: cmx7leryh00b0tkk3pge4j2j3
               courierCompany: jne
               courierType: reg
   /api/supplier/shipments/rates:
@@ -8970,8 +8969,8 @@ paths:
             schema:
               type: object
             example:
-              orderType: PREORDER
-              orderId: '{{preorder_id}}'
+              orderType: DIRECT_SALE
+              orderId: cmx7ler6400aotkk3u0w3w260
   /api/supplier/shipments/ready-to-ship:
     get:
       tags:
