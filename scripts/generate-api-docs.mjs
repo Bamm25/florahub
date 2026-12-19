@@ -1186,6 +1186,178 @@ function main() {
     openApi.paths[ep.openApiPath][ep.method.toLowerCase()] = op;
   }
 
+  // Explicit NextAuth sub-routes so API clients (Scalar / Swagger) don't URL-encode "/" in {nextauth}
+  delete openApi.paths["/api/auth/{nextauth}"];
+  openApi.paths["/api/auth/csrf"] = {
+    get: {
+      tags: ["Authentication"],
+      summary: "Get CSRF Token",
+      description: "Mengambil token CSRF NextAuth.js yang wajib disertakan pada request login (`POST /api/auth/callback/credentials`) dan logout (`POST /api/auth/signout`).\n\n**Autentikasi:** Publik · **Rate Limit:** READ (120 req/menit)",
+      security: [],
+      parameters: [],
+      responses: {
+        "200": {
+          description: "Token CSRF berhasil diambil",
+          content: {
+            "application/json": {
+              schema: { type: "object", properties: { csrfToken: { type: "string" } } },
+              example: { csrfToken: "<CSRF_TOKEN>" },
+            },
+          },
+        },
+        "500": {
+          description: "Kesalahan internal server",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" }, example: { success: false, message: "Terjadi kesalahan internal server" } } },
+        },
+      },
+    },
+  };
+  openApi.paths["/api/auth/session"] = {
+    get: {
+      tags: ["Authentication"],
+      summary: "Get Active Session",
+      description: "Mengambil informasi sesi pengguna yang sedang login beserta token JWT aktif.\n\n**Autentikasi:** Cookie Session / Bearer JWT · **Rate Limit:** READ (120 req/menit)",
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+      parameters: [],
+      responses: {
+        "200": {
+          description: "Data sesi aktif (kosong jika belum login)",
+          content: {
+            "application/json": {
+              schema: { type: "object" },
+              example: {
+                user: { id: "cm0user000000000000000001", name: "Siti Rahmawati", email: "siti.rahmawati@florahub.biz.id", role: "CUSTOMER" },
+                expires: "2027-01-18T06:42:42.767Z",
+                token: "<JWT_TOKEN>",
+              },
+            },
+          },
+        },
+        "500": {
+          description: "Kesalahan internal server",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" }, example: { success: false, message: "Terjadi kesalahan internal server" } } },
+        },
+      },
+    },
+  };
+  openApi.paths["/api/auth/providers"] = {
+    get: {
+      tags: ["Authentication"],
+      summary: "List Auth Providers",
+      description: "Menampilkan daftar provider autentikasi NextAuth.js yang aktif.\n\n**Autentikasi:** Publik · **Rate Limit:** READ (120 req/menit)",
+      security: [],
+      parameters: [],
+      responses: {
+        "200": {
+          description: "Daftar provider berhasil diambil",
+          content: {
+            "application/json": {
+              schema: { type: "object" },
+              example: {
+                credentials: {
+                  id: "credentials",
+                  name: "Credentials",
+                  type: "credentials",
+                  signinUrl: "http://localhost:3000/api/auth/signin/credentials",
+                  callbackUrl: "http://localhost:3000/api/auth/callback/credentials",
+                },
+              },
+            },
+          },
+        },
+        "500": {
+          description: "Kesalahan internal server",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" }, example: { success: false, message: "Terjadi kesalahan internal server" } } },
+        },
+      },
+    },
+  };
+  openApi.paths["/api/auth/callback/credentials"] = {
+    post: {
+      tags: ["Authentication"],
+      summary: "Sign In (Credentials)",
+      description: "Login menggunakan email dan password. Wajib menyertakan `csrfToken` dari `GET /api/auth/csrf` dalam format `application/x-www-form-urlencoded`.\n\n**Autentikasi:** Publik (CSRF Protected) · **Rate Limit:** AUTH (10 req/menit)",
+      security: [],
+      parameters: [],
+      requestBody: {
+        required: true,
+        content: {
+          "application/x-www-form-urlencoded": {
+            schema: {
+              type: "object",
+              required: ["csrfToken", "email", "password"],
+              properties: {
+                csrfToken: { type: "string", description: "Nilai csrfToken dari GET /api/auth/csrf" },
+                email: { type: "string", format: "email", example: "pelanggan@florahub.biz.id" },
+                password: { type: "string", format: "password", example: "password123" },
+                json: { type: "string", default: "true", example: "true" },
+              },
+            },
+            example: {
+              csrfToken: "<CSRF_TOKEN>",
+              email: "pelanggan@florahub.biz.id",
+              password: "password123",
+              json: "true",
+            },
+          },
+        },
+      },
+      responses: {
+        "200": {
+          description: "Login berhasil dan cookie sesi JWT diterbitkan",
+          content: { "application/json": { schema: { type: "object" }, example: { url: "http://localhost:3000/" } } },
+        },
+        "401": {
+          description: "Kredensial tidak valid atau akun tidak aktif",
+          content: { "application/json": { schema: { type: "object" }, example: { url: "http://localhost:3000/api/auth/error?error=Email%20atau%20password%20salah%20atau%20akun%20tidak%20aktif" } } },
+        },
+        "429": {
+          description: "Melebihi batas percobaan login",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" }, example: { success: false, message: "Terlalu banyak permintaan. Silakan coba lagi nanti." } } },
+        },
+        "500": {
+          description: "Kesalahan internal server",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" }, example: { success: false, message: "Terjadi kesalahan internal server" } } },
+        },
+      },
+    },
+  };
+  openApi.paths["/api/auth/signout"] = {
+    post: {
+      tags: ["Authentication"],
+      summary: "Sign Out",
+      description: "Menghapus cookie sesi pengguna aktif. Wajib menyertakan `csrfToken` dari `GET /api/auth/csrf`.\n\n**Autentikasi:** Cookie Session (CSRF Protected) · **Rate Limit:** AUTH (10 req/menit)",
+      security: [{ cookieAuth: [] }],
+      parameters: [],
+      requestBody: {
+        required: true,
+        content: {
+          "application/x-www-form-urlencoded": {
+            schema: {
+              type: "object",
+              required: ["csrfToken"],
+              properties: {
+                csrfToken: { type: "string", description: "Nilai csrfToken dari GET /api/auth/csrf" },
+                json: { type: "string", default: "true", example: "true" },
+              },
+            },
+            example: { csrfToken: "<CSRF_TOKEN>", json: "true" },
+          },
+        },
+      },
+      responses: {
+        "200": {
+          description: "Logout berhasil",
+          content: { "application/json": { schema: { type: "object" }, example: { url: "http://localhost:3000/" } } },
+        },
+        "500": {
+          description: "Kesalahan internal server",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorResponse" }, example: { success: false, message: "Terjadi kesalahan internal server" } } },
+        },
+      },
+    },
+  };
+
   const openApiJsonPath = path.join(OUT_DIR, "openapi.json");
   const openApiYamlPath = path.join(OUT_DIR, "openapi.yaml");
   const jsonStr = JSON.stringify(openApi, null, 2);
@@ -1254,7 +1426,7 @@ function main() {
   console.log(`MISSING_RESPONSES=${missingResp}`);
   console.log(`SECRET_LEAK json=${leakJson} yaml=${leakYaml} md=${leakMd}`);
 
-  if (oaHandlerCount !== endpoints.length || missingResp > 0 || leakJson || leakYaml || leakMd) {
+  if (oaHandlerCount !== endpoints.length + 3 || missingResp > 0 || leakJson || leakYaml || leakMd) {
     process.exit(1);
   }
 }
