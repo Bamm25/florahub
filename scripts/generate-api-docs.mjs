@@ -1137,17 +1137,75 @@ function main() {
       };
     }
 
+    const baseSummary = ep.pm?.name || `${ep.method} ${ep.openApiPath}`;
+    let summary = baseSummary;
+    let integrationNote = "";
+
+    const isMidtransConfirm = /confirm-(deposit-|final-)?midtrans/.test(ep.openApiPath);
+    if (isMidtransConfirm) {
+      summary = `[Callback] ${baseSummary}`;
+      integrationNote =
+        "> **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`). Memerlukan `transactionId` (UUID asli dari Midtrans).\n\n";
+    } else if (ep.kind === "WEBHOOK") {
+      summary = `[Webhook] ${baseSummary}`;
+      integrationNote =
+        "> **Catatan Integrasi:** Endpoint server-to-server yang dipanggil oleh layanan eksternal dengan verifikasi signature kriptografi.\n\n";
+    } else if (ep.kind === "CRON") {
+      summary = `[Cron] ${baseSummary}`;
+      integrationNote =
+        "> **Catatan Integrasi:** Endpoint terjadwal (Vercel Cron) yang dilindungi oleh header `Authorization: Bearer <CRON_SECRET>`.\n\n";
+    } else if (ep.kind === "CATCH_ALL_NOT_FOUND") {
+      summary = `[System] ${baseSummary}`;
+      integrationNote =
+        "> **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).\n\n";
+    } else if (ep.openApiPath === "/api/auth/reset-password") {
+      summary = `[Email Link] ${baseSummary}`;
+      integrationNote =
+        "> **Catatan Integrasi:** Memerlukan token 64-karakter hex dari tautan email reset kata sandi.\n\n";
+    } else if (ep.openApiPath === "/api/upload") {
+      summary = `[Multipart] ${baseSummary}`;
+      integrationNote =
+        "> **Catatan Integrasi:** Memerlukan file gambar biner (`JPG`/`PNG`/`WebP`/`GIF`, maks 5MB) dengan validasi magic bytes.\n\n";
+    } else if (
+      ep.openApiPath.endsWith("/shipments/auto-create") ||
+      ep.openApiPath.endsWith("/handover")
+    ) {
+      summary = `[External] ${baseSummary}`;
+      integrationNote =
+        "> **Catatan Integrasi:** Memanggil API eksternal Biteship secara langsung dan memperbarui status pengiriman di database.\n\n";
+    }
+
     const op = {
       tags: [ep.tag],
-      summary: ep.pm?.name || `${ep.method} ${ep.openApiPath}`,
-      description: `${ep.description}\n\n**Autentikasi:** ${ep.auth.label} · **Rate Limit:** ${ep.rateLimit}`,
+      summary,
+      description: `${integrationNote}${ep.description}\n\n**Autentikasi:** ${ep.auth.label} · **Rate Limit:** ${ep.rateLimit}`,
       security,
       parameters,
       responses,
     };
 
     if (["POST", "PUT", "PATCH"].includes(ep.method) && ep.kind !== "CATCH_ALL_NOT_FOUND") {
-      if (ep.openApiPath === "/api/upload") {
+      if (isMidtransConfirm) {
+        op.requestBody = {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["transactionId"],
+                properties: {
+                  transactionId: {
+                    type: "string",
+                    description: "UUID transaction_id asli dari Midtrans setelah pembayaran Snap berhasil.",
+                    example: "00000000-0000-0000-0000-000000000000",
+                  },
+                },
+              },
+              example: { transactionId: "00000000-0000-0000-0000-000000000000" },
+            },
+          },
+        };
+      } else if (ep.openApiPath === "/api/upload") {
         op.requestBody = {
           required: true,
           content: {
@@ -1275,7 +1333,7 @@ function main() {
   openApi.paths["/api/auth/callback/credentials"] = {
     post: {
       tags: ["Authentication"],
-      summary: "Sign In (Credentials)",
+      summary: "[CSRF Form] Sign In (Credentials)",
       description: "Login menggunakan email dan password. Wajib menyertakan `csrfToken` dari `GET /api/auth/csrf` dalam format `application/x-www-form-urlencoded`.\n\n**Autentikasi:** Publik (CSRF Protected) · **Rate Limit:** AUTH (10 req/menit)",
       security: [],
       parameters: [],
@@ -1325,7 +1383,7 @@ function main() {
   openApi.paths["/api/auth/signout"] = {
     post: {
       tags: ["Authentication"],
-      summary: "Sign Out",
+      summary: "[CSRF Form] Sign Out",
       description: "Menghapus cookie sesi pengguna aktif. Wajib menyertakan `csrfToken` dari `GET /api/auth/csrf`.\n\n**Autentikasi:** Cookie Session (CSRF Protected) · **Rate Limit:** AUTH (10 req/menit)",
       security: [{ cookieAuth: [] }],
       parameters: [],

@@ -1986,8 +1986,8 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "06 Verify Reset Token",
-        "description": "06 Verify Reset Token (Auth)\n\n**Autentikasi:** Publik · **Rate Limit:** READ (120 req/menit)",
+        "summary": "[Email Link] 06 Verify Reset Token",
+        "description": "> **Catatan Integrasi:** Memerlukan token 64-karakter hex dari tautan email reset kata sandi.\n\n06 Verify Reset Token (Auth)\n\n**Autentikasi:** Publik · **Rate Limit:** READ (120 req/menit)",
         "security": [],
         "parameters": [
           {
@@ -2055,8 +2055,8 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "07 Reset Password",
-        "description": "07 Reset Password (Auth)\n\n**Autentikasi:** Publik · **Rate Limit:** AUTH (10 req/menit)",
+        "summary": "[Email Link] 07 Reset Password",
+        "description": "> **Catatan Integrasi:** Memerlukan token 64-karakter hex dari tautan email reset kata sandi.\n\n07 Reset Password (Auth)\n\n**Autentikasi:** Publik · **Rate Limit:** AUTH (10 req/menit)",
         "security": [],
         "parameters": [],
         "responses": {
@@ -6080,8 +6080,8 @@
         "tags": [
           "Florist"
         ],
-        "summary": "Confirm Deposit Midtrans",
-        "description": "Confirm Deposit Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)",
+        "summary": "[Callback] Confirm Deposit Midtrans",
+        "description": "> **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`). Memerlukan `transactionId` (UUID asli dari Midtrans).\n\nConfirm Deposit Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [],
         "parameters": [
           {
@@ -6155,10 +6155,20 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "required": [
+                  "transactionId"
+                ],
+                "properties": {
+                  "transactionId": {
+                    "type": "string",
+                    "description": "UUID transaction_id asli dari Midtrans setelah pembayaran Snap berhasil.",
+                    "example": "00000000-0000-0000-0000-000000000000"
+                  }
+                }
               },
               "example": {
-                "transactionId": "{{midtrans_transaction_id}}"
+                "transactionId": "00000000-0000-0000-0000-000000000000"
               }
             }
           }
@@ -6170,8 +6180,8 @@
         "tags": [
           "Florist"
         ],
-        "summary": "Confirm Final Midtrans",
-        "description": "Confirm Final Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)",
+        "summary": "[Callback] Confirm Final Midtrans",
+        "description": "> **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`). Memerlukan `transactionId` (UUID asli dari Midtrans).\n\nConfirm Final Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [],
         "parameters": [
           {
@@ -6245,10 +6255,20 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "required": [
+                  "transactionId"
+                ],
+                "properties": {
+                  "transactionId": {
+                    "type": "string",
+                    "description": "UUID transaction_id asli dari Midtrans setelah pembayaran Snap berhasil.",
+                    "example": "00000000-0000-0000-0000-000000000000"
+                  }
+                }
               },
               "example": {
-                "transactionId": "{{midtrans_transaction_id}}"
+                "transactionId": "00000000-0000-0000-0000-000000000000"
               }
             }
           }
@@ -8901,8 +8921,8 @@
         "tags": [
           "Florist"
         ],
-        "summary": "Confirm Purchase Midtrans",
-        "description": "Confirm Purchase Midtrans (Florist / Purchase)\n\n**Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
+        "summary": "[Callback] Confirm Purchase Midtrans",
+        "description": "> **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`). Memerlukan `transactionId` (UUID asli dari Midtrans).\n\nConfirm Purchase Midtrans (Florist / Purchase)\n\n**Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
             "bearerAuth": []
@@ -9032,10 +9052,20 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "required": [
+                  "transactionId"
+                ],
+                "properties": {
+                  "transactionId": {
+                    "type": "string",
+                    "description": "UUID transaction_id asli dari Midtrans setelah pembayaran Snap berhasil.",
+                    "example": "00000000-0000-0000-0000-000000000000"
+                  }
+                }
               },
               "example": {
-                "transactionId": "{{midtrans_transaction_id}}"
+                "transactionId": "00000000-0000-0000-0000-000000000000"
               }
             }
           }
@@ -10662,8 +10692,8 @@
         "tags": [
           "Florist"
         ],
-        "summary": "Auto-Create Biteship Shipment",
-        "description": "Handler HTTP POST untuk membuat pengiriman otomatis Biteship dan menerbitkan nomor resi\n\n**Autentikasi:** Bearer JWT / Session (ADMIN, FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
+        "summary": "[External] Auto-Create Biteship Shipment",
+        "description": "> **Catatan Integrasi:** Memanggil API eksternal Biteship secara langsung dan memperbarui status pengiriman di database.\n\nHandler HTTP POST untuk membuat pengiriman otomatis Biteship dan menerbitkan nomor resi\n\n**Autentikasi:** Bearer JWT / Session (ADMIN, FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
             "bearerAuth": []
@@ -12298,8 +12328,8 @@
         "tags": [
           "Supplier"
         ],
-        "summary": "Handover to Courier",
-        "description": "Handler HTTP POST untuk konfirmasi penyerahan paket B2B oleh supplier ke kurir (PAID -> SHIPPED)\n\n**Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)",
+        "summary": "[External] Handover to Courier",
+        "description": "> **Catatan Integrasi:** Memanggil API eksternal Biteship secara langsung dan memperbarui status pengiriman di database.\n\nHandler HTTP POST untuk konfirmasi penyerahan paket B2B oleh supplier ke kurir (PAID -> SHIPPED)\n\n**Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
             "bearerAuth": []
@@ -12834,8 +12864,8 @@
         "tags": [
           "Supplier"
         ],
-        "summary": "Auto-Create B2B Shipment",
-        "description": "Handler HTTP POST untuk membuat pengiriman otomatis Biteship dan menerbitkan nomor resi resmi\n\n**Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)",
+        "summary": "[External] Auto-Create B2B Shipment",
+        "description": "> **Catatan Integrasi:** Memanggil API eksternal Biteship secara langsung dan memperbarui status pengiriman di database.\n\nHandler HTTP POST untuk membuat pengiriman otomatis Biteship dan menerbitkan nomor resi resmi\n\n**Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
             "bearerAuth": []
@@ -15910,8 +15940,8 @@
         "tags": [
           "Media Upload"
         ],
-        "summary": "Upload Image",
-        "description": "Handler HTTP POST terautentikasi untuk mengunggah berkas gambar tervalidasi ke Cloudflare R2\n\n**Autentikasi:** Bearer JWT / Session (ADMIN, CUSTOMER, FLORIST, SUPPLIER) · **Rate Limit:** UPLOAD (30 req/menit)",
+        "summary": "[Multipart] Upload Image",
+        "description": "> **Catatan Integrasi:** Memerlukan file gambar biner (`JPG`/`PNG`/`WebP`/`GIF`, maks 5MB) dengan validasi magic bytes.\n\nHandler HTTP POST terautentikasi untuk mengunggah berkas gambar tervalidasi ke Cloudflare R2\n\n**Autentikasi:** Bearer JWT / Session (ADMIN, CUSTOMER, FLORIST, SUPPLIER) · **Rate Limit:** UPLOAD (30 req/menit)",
         "security": [
           {
             "bearerAuth": []
@@ -16017,8 +16047,8 @@
         "tags": [
           "Webhooks & System"
         ],
-        "summary": "GET /api/{notFound}",
-        "description": "Handler fallback untuk request GET ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON terstruktur.\n\n**Autentikasi:** Publik (404 fallback) · **Rate Limit:** READ (120 req/menit)",
+        "summary": "[System] GET /api/{notFound}",
+        "description": "> **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).\n\nHandler fallback untuk request GET ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON terstruktur.\n\n**Autentikasi:** Publik (404 fallback) · **Rate Limit:** READ (120 req/menit)",
         "security": [],
         "parameters": [
           {
@@ -16066,8 +16096,8 @@
         "tags": [
           "Webhooks & System"
         ],
-        "summary": "POST /api/{notFound}",
-        "description": "Handler fallback untuk request POST ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON terstruktur.\n\n**Autentikasi:** Publik (404 fallback) · **Rate Limit:** MUTATION (60 req/menit)",
+        "summary": "[System] POST /api/{notFound}",
+        "description": "> **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).\n\nHandler fallback untuk request POST ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON terstruktur.\n\n**Autentikasi:** Publik (404 fallback) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [],
         "parameters": [
           {
@@ -16115,8 +16145,8 @@
         "tags": [
           "Webhooks & System"
         ],
-        "summary": "PUT /api/{notFound}",
-        "description": "Handler fallback untuk request PUT ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON terstruktur.\n\n**Autentikasi:** Publik (404 fallback) · **Rate Limit:** MUTATION (60 req/menit)",
+        "summary": "[System] PUT /api/{notFound}",
+        "description": "> **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).\n\nHandler fallback untuk request PUT ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON terstruktur.\n\n**Autentikasi:** Publik (404 fallback) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [],
         "parameters": [
           {
@@ -16164,8 +16194,8 @@
         "tags": [
           "Webhooks & System"
         ],
-        "summary": "PATCH /api/{notFound}",
-        "description": "Handler fallback untuk request PATCH ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON terstruktur.\n\n**Autentikasi:** Publik (404 fallback) · **Rate Limit:** MUTATION (60 req/menit)",
+        "summary": "[System] PATCH /api/{notFound}",
+        "description": "> **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).\n\nHandler fallback untuk request PATCH ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON terstruktur.\n\n**Autentikasi:** Publik (404 fallback) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [],
         "parameters": [
           {
@@ -16213,8 +16243,8 @@
         "tags": [
           "Webhooks & System"
         ],
-        "summary": "DELETE /api/{notFound}",
-        "description": "Handler fallback untuk request DELETE ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON terstruktur.\n\n**Autentikasi:** Publik (404 fallback) · **Rate Limit:** MUTATION (60 req/menit)",
+        "summary": "[System] DELETE /api/{notFound}",
+        "description": "> **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).\n\nHandler fallback untuk request DELETE ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON terstruktur.\n\n**Autentikasi:** Publik (404 fallback) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [],
         "parameters": [
           {
@@ -16264,8 +16294,8 @@
         "tags": [
           "Webhooks & System"
         ],
-        "summary": "Expire and Remind PreOrders",
-        "description": "Expire and Remind PreOrders (Cron)\n\n**Autentikasi:** Cron Secret (Bearer CRON_SECRET) · **Rate Limit:** EXEMPT (tidak dibatasi)",
+        "summary": "[Cron] Expire and Remind PreOrders",
+        "description": "> **Catatan Integrasi:** Endpoint terjadwal (Vercel Cron) yang dilindungi oleh header `Authorization: Bearer <CRON_SECRET>`.\n\nExpire and Remind PreOrders (Cron)\n\n**Autentikasi:** Cron Secret (Bearer CRON_SECRET) · **Rate Limit:** EXEMPT (tidak dibatasi)",
         "security": [
           {
             "cronSecret": []
@@ -16323,8 +16353,8 @@
         "tags": [
           "Webhooks & System"
         ],
-        "summary": "Biteship Shipment Webhook",
-        "description": "Configure these custom headers in the Biteship dashboard and server env.\n\n**Autentikasi:** Biteship Webhook Signature Header · **Rate Limit:** EXEMPT (tidak dibatasi)",
+        "summary": "[Webhook] Biteship Shipment Webhook",
+        "description": "> **Catatan Integrasi:** Endpoint server-to-server yang dipanggil oleh layanan eksternal dengan verifikasi signature kriptografi.\n\nConfigure these custom headers in the Biteship dashboard and server env.\n\n**Autentikasi:** Biteship Webhook Signature Header · **Rate Limit:** EXEMPT (tidak dibatasi)",
         "security": [],
         "parameters": [],
         "responses": {
@@ -16420,8 +16450,8 @@
         "tags": [
           "Webhooks & System"
         ],
-        "summary": "Midtrans Payment Webhook",
-        "description": "Handler HTTP POST webhook untuk memproses notifikasi pembayaran dari Midtrans\n\n**Autentikasi:** Midtrans SHA-512 Signature (body.signature_key) · **Rate Limit:** EXEMPT (tidak dibatasi)",
+        "summary": "[Webhook] Midtrans Payment Webhook",
+        "description": "> **Catatan Integrasi:** Endpoint server-to-server yang dipanggil oleh layanan eksternal dengan verifikasi signature kriptografi.\n\nHandler HTTP POST webhook untuk memproses notifikasi pembayaran dari Midtrans\n\n**Autentikasi:** Midtrans SHA-512 Signature (body.signature_key) · **Rate Limit:** EXEMPT (tidak dibatasi)",
         "security": [],
         "parameters": [],
         "responses": {
@@ -16682,7 +16712,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Sign In (Credentials)",
+        "summary": "[CSRF Form] Sign In (Credentials)",
         "description": "Login menggunakan email dan password. Wajib menyertakan `csrfToken` dari `GET /api/auth/csrf` dalam format `application/x-www-form-urlencoded`.\n\n**Autentikasi:** Publik (CSRF Protected) · **Rate Limit:** AUTH (10 req/menit)",
         "security": [],
         "parameters": [],
@@ -16791,7 +16821,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Sign Out",
+        "summary": "[CSRF Form] Sign Out",
         "description": "Menghapus cookie sesi pengguna aktif. Wajib menyertakan `csrfToken` dari `GET /api/auth/csrf`.\n\n**Autentikasi:** Cookie Session (CSRF Protected) · **Rate Limit:** AUTH (10 req/menit)",
         "security": [
           {

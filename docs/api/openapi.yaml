@@ -1407,8 +1407,10 @@ paths:
     get:
       tags:
         - Authentication
-      summary: 06 Verify Reset Token
+      summary: '[Email Link] 06 Verify Reset Token'
       description: |-
+        > **Catatan Integrasi:** Memerlukan token 64-karakter hex dari tautan email reset kata sandi.
+
         06 Verify Reset Token (Auth)
 
         **Autentikasi:** Publik · **Rate Limit:** READ (120 req/menit)
@@ -1453,8 +1455,10 @@ paths:
     post:
       tags:
         - Authentication
-      summary: 07 Reset Password
+      summary: '[Email Link] 07 Reset Password'
       description: |-
+        > **Catatan Integrasi:** Memerlukan token 64-karakter hex dari tautan email reset kata sandi.
+
         07 Reset Password (Auth)
 
         **Autentikasi:** Publik · **Rate Limit:** AUTH (10 req/menit)
@@ -4188,9 +4192,14 @@ paths:
     patch:
       tags:
         - Florist
-      summary: Confirm Deposit Midtrans
-      description: |-
+      summary: '[Callback] Confirm Deposit Midtrans'
+      description: >-
+        > **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`).
+        Memerlukan `transactionId` (UUID asli dari Midtrans).
+
+
         Confirm Deposit Midtrans (Florist / PreOrders)
+
 
         **Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)
       security: []
@@ -4245,15 +4254,27 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+                - transactionId
+              properties:
+                transactionId:
+                  type: string
+                  description: UUID transaction_id asli dari Midtrans setelah pembayaran Snap berhasil.
+                  example: 00000000-0000-0000-0000-000000000000
             example:
-              transactionId: '{{midtrans_transaction_id}}'
+              transactionId: 00000000-0000-0000-0000-000000000000
   /api/florist/preorders/{id}/confirm-final-midtrans:
     patch:
       tags:
         - Florist
-      summary: Confirm Final Midtrans
-      description: |-
+      summary: '[Callback] Confirm Final Midtrans'
+      description: >-
+        > **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`).
+        Memerlukan `transactionId` (UUID asli dari Midtrans).
+
+
         Confirm Final Midtrans (Florist / PreOrders)
+
 
         **Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)
       security: []
@@ -4308,8 +4329,15 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+                - transactionId
+              properties:
+                transactionId:
+                  type: string
+                  description: UUID transaction_id asli dari Midtrans setelah pembayaran Snap berhasil.
+                  example: 00000000-0000-0000-0000-000000000000
             example:
-              transactionId: '{{midtrans_transaction_id}}'
+              transactionId: 00000000-0000-0000-0000-000000000000
   /api/florist/preorders/{id}/pay-deposit:
     post:
       tags:
@@ -6096,9 +6124,14 @@ paths:
     patch:
       tags:
         - Florist
-      summary: Confirm Purchase Midtrans
-      description: |-
+      summary: '[Callback] Confirm Purchase Midtrans'
+      description: >-
+        > **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`).
+        Memerlukan `transactionId` (UUID asli dari Midtrans).
+
+
         Confirm Purchase Midtrans (Florist / Purchase)
+
 
         **Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)
       security:
@@ -6184,8 +6217,15 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+                - transactionId
+              properties:
+                transactionId:
+                  type: string
+                  description: UUID transaction_id asli dari Midtrans setelah pembayaran Snap berhasil.
+                  example: 00000000-0000-0000-0000-000000000000
             example:
-              transactionId: '{{midtrans_transaction_id}}'
+              transactionId: 00000000-0000-0000-0000-000000000000
   /api/florist/purchase/{id}/pay-midtrans:
     post:
       tags:
@@ -7270,9 +7310,14 @@ paths:
     post:
       tags:
         - Florist
-      summary: Auto-Create Biteship Shipment
-      description: |-
+      summary: '[External] Auto-Create Biteship Shipment'
+      description: >-
+        > **Catatan Integrasi:** Memanggil API eksternal Biteship secara langsung dan memperbarui status pengiriman di
+        database.
+
+
         Handler HTTP POST untuk membuat pengiriman otomatis Biteship dan menerbitkan nomor resi
+
 
         **Autentikasi:** Bearer JWT / Session (ADMIN, FLORIST) · **Rate Limit:** MUTATION (60 req/menit)
       security:
@@ -8363,9 +8408,14 @@ paths:
     post:
       tags:
         - Supplier
-      summary: Handover to Courier
-      description: |-
+      summary: '[External] Handover to Courier'
+      description: >-
+        > **Catatan Integrasi:** Memanggil API eksternal Biteship secara langsung dan memperbarui status pengiriman di
+        database.
+
+
         Handler HTTP POST untuk konfirmasi penyerahan paket B2B oleh supplier ke kurir (PAID -> SHIPPED)
+
 
         **Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)
       security:
@@ -8719,9 +8769,14 @@ paths:
     post:
       tags:
         - Supplier
-      summary: Auto-Create B2B Shipment
-      description: |-
+      summary: '[External] Auto-Create B2B Shipment'
+      description: >-
+        > **Catatan Integrasi:** Memanggil API eksternal Biteship secara langsung dan memperbarui status pengiriman di
+        database.
+
+
         Handler HTTP POST untuk membuat pengiriman otomatis Biteship dan menerbitkan nomor resi resmi
+
 
         **Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)
       security:
@@ -10816,8 +10871,12 @@ paths:
     post:
       tags:
         - Media Upload
-      summary: Upload Image
+      summary: '[Multipart] Upload Image'
       description: >-
+        > **Catatan Integrasi:** Memerlukan file gambar biner (`JPG`/`PNG`/`WebP`/`GIF`, maks 5MB) dengan validasi magic
+        bytes.
+
+
         Handler HTTP POST terautentikasi untuk mengunggah berkas gambar tervalidasi ke Cloudflare R2
 
 
@@ -10890,8 +10949,11 @@ paths:
     get:
       tags:
         - Webhooks & System
-      summary: GET /api/{notFound}
+      summary: '[System] GET /api/{notFound}'
       description: >-
+        > **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).
+
+
         Handler fallback untuk request GET ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON
         terstruktur.
 
@@ -10927,8 +10989,11 @@ paths:
     post:
       tags:
         - Webhooks & System
-      summary: POST /api/{notFound}
+      summary: '[System] POST /api/{notFound}'
       description: >-
+        > **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).
+
+
         Handler fallback untuk request POST ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON
         terstruktur.
 
@@ -10964,8 +11029,11 @@ paths:
     put:
       tags:
         - Webhooks & System
-      summary: PUT /api/{notFound}
+      summary: '[System] PUT /api/{notFound}'
       description: >-
+        > **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).
+
+
         Handler fallback untuk request PUT ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON
         terstruktur.
 
@@ -11001,8 +11069,11 @@ paths:
     patch:
       tags:
         - Webhooks & System
-      summary: PATCH /api/{notFound}
+      summary: '[System] PATCH /api/{notFound}'
       description: >-
+        > **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).
+
+
         Handler fallback untuk request PATCH ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON
         terstruktur.
 
@@ -11038,8 +11109,11 @@ paths:
     delete:
       tags:
         - Webhooks & System
-      summary: DELETE /api/{notFound}
+      summary: '[System] DELETE /api/{notFound}'
       description: >-
+        > **Catatan Sistem:** Fallback global untuk path `/api/*` yang tidak terdaftar (selalu mengembalikan `404`).
+
+
         Handler fallback untuk request DELETE ke path /api/* yang tidak terdaftar. Selalu mengembalikan respons 404 JSON
         terstruktur.
 
@@ -11076,9 +11150,14 @@ paths:
     get:
       tags:
         - Webhooks & System
-      summary: Expire and Remind PreOrders
-      description: |-
+      summary: '[Cron] Expire and Remind PreOrders'
+      description: >-
+        > **Catatan Integrasi:** Endpoint terjadwal (Vercel Cron) yang dilindungi oleh header `Authorization: Bearer
+        <CRON_SECRET>`.
+
+
         Expire and Remind PreOrders (Cron)
+
 
         **Autentikasi:** Cron Secret (Bearer CRON_SECRET) · **Rate Limit:** EXEMPT (tidak dibatasi)
       security:
@@ -11116,9 +11195,14 @@ paths:
     post:
       tags:
         - Webhooks & System
-      summary: Biteship Shipment Webhook
-      description: |-
+      summary: '[Webhook] Biteship Shipment Webhook'
+      description: >-
+        > **Catatan Integrasi:** Endpoint server-to-server yang dipanggil oleh layanan eksternal dengan verifikasi
+        signature kriptografi.
+
+
         Configure these custom headers in the Biteship dashboard and server env.
+
 
         **Autentikasi:** Biteship Webhook Signature Header · **Rate Limit:** EXEMPT (tidak dibatasi)
       security: []
@@ -11182,9 +11266,14 @@ paths:
     post:
       tags:
         - Webhooks & System
-      summary: Midtrans Payment Webhook
-      description: |-
+      summary: '[Webhook] Midtrans Payment Webhook'
+      description: >-
+        > **Catatan Integrasi:** Endpoint server-to-server yang dipanggil oleh layanan eksternal dengan verifikasi
+        signature kriptografi.
+
+
         Handler HTTP POST webhook untuk memproses notifikasi pembayaran dari Midtrans
+
 
         **Autentikasi:** Midtrans SHA-512 Signature (body.signature_key) · **Rate Limit:** EXEMPT (tidak dibatasi)
       security: []
@@ -11368,7 +11457,7 @@ paths:
     post:
       tags:
         - Authentication
-      summary: Sign In (Credentials)
+      summary: '[CSRF Form] Sign In (Credentials)'
       description: >-
         Login menggunakan email dan password. Wajib menyertakan `csrfToken` dari `GET /api/auth/csrf` dalam format
         `application/x-www-form-urlencoded`.
@@ -11448,7 +11537,7 @@ paths:
     post:
       tags:
         - Authentication
-      summary: Sign Out
+      summary: '[CSRF Form] Sign Out'
       description: |-
         Menghapus cookie sesi pengguna aktif. Wajib menyertakan `csrfToken` dari `GET /api/auth/csrf`.
 
