@@ -364,6 +364,8 @@ export const POST = withApiGuard(async (request: Request) => {
               totalAmount: order.totalAmount,
               subtotal: order.subtotal,
               shippingCost: order.shippingCost,
+              shippingCourier: order.shippingCourier,
+              shippingService: order.shippingService,
               discount: order.discount,
               status: order.status,
               notes: order.notes,

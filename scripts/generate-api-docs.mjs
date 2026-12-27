@@ -181,6 +181,8 @@ const DOMAIN_EXAMPLES = {
     userId: "cm0user000000000000000001",
     subtotal: 395000,
     shippingCost: 15000,
+    shippingCourier: "jne",
+    shippingService: "reg",
     discount: 0,
     totalAmount: 410000,
     status: "PENDING",
@@ -227,9 +229,13 @@ const DOMAIN_EXAMPLES = {
     quantity: 50,
     pricePerUnit: 6500,
     totalPrice: 325000,
+    selectedCourier: "sicepat",
+    selectedService: "reg",
+    quotedShippingCost: 30000,
     status: "PAID",
-    courier: "jne",
-    shippingCost: 20000,
+    courier: "SICEPAT",
+    service: "reg",
+    shippingCost: 30000,
   },
   harvestAnnouncement: {
     id: "cm0harv000000000000000001",
@@ -250,6 +256,10 @@ const DOMAIN_EXAMPLES = {
     pricePerUnit: 12000,
     totalPrice: 480000,
     depositAmount: 240000,
+    remainingAmount: 240000,
+    selectedCourier: "jne",
+    selectedService: "jtr",
+    quotedShippingCost: 50000,
     status: "CONFIRMED",
   },
   inventory: {
@@ -452,6 +462,22 @@ const EXPLICIT_BODY_EXAMPLES = {
   "POST /api/customer/shipping/calculate": {
     addressId: DEMO_CHAIN.addressId,
     items: [{ productId: DEMO_CHAIN.orderItemProductId, quantity: 1 }],
+  },
+  "POST /api/florist/purchase/rates": {
+    stockId: DEMO_CHAIN.stockId,
+    quantity: 20,
+  },
+  "POST /api/florist/purchase": {
+    stockId: DEMO_CHAIN.stockId,
+    quantity: 20,
+    courier: "sicepat",
+    service: "reg",
+    notes: "Kirim pagi dalam kondisi segar",
+  },
+  "POST /api/florist/preorders/{id}/rates": {},
+  "POST /api/florist/preorders/{id}/pay-final": {
+    courier: "jne",
+    service: "jtr",
   },
   "POST /api/florist/shipments/rates": {
     orderId: DEMO_CHAIN.pendingOrderId,
@@ -736,8 +762,42 @@ function buildRealisticSuccessExample(ep, sliceInfo) {
   if (ep.openApiPath === "/api/customer/checkout") {
     return { success: true, message: "Checkout berhasil", data: { order: DOMAIN_EXAMPLES.order, payment: DOMAIN_EXAMPLES.payment } };
   }
+  if (ep.openApiPath === "/api/florist/purchase/rates" || ep.openApiPath === "/api/florist/preorders/{id}/rates") {
+    return {
+      success: true,
+      message: sliceInfo?.message || "Tarif pengiriman B2B berhasil diambil",
+      data: {
+        origin: { city: "Batu", postalCode: "65317" },
+        destination: { city: "Surabaya", postalCode: "60271" },
+        weightInGrams: 2000,
+        rates: [
+          {
+            rate_id: "sicepat-reg",
+            rate_name: "SiCepat Reguler (1 - 2 days) - Rp 30.000",
+            courier: { code: "sicepat", name: "SiCepat", service_name: "Reguler", service_code: "reg" },
+            price: 30000,
+            estimated_days: "1 - 2 days",
+          },
+        ],
+        cheapest: {
+          rate_id: "sicepat-reg",
+          rate_name: "SiCepat Reguler (1 - 2 days) - Rp 30.000",
+          courier: { code: "sicepat", name: "SiCepat", service_name: "Reguler", service_code: "reg" },
+          price: 30000,
+          estimated_days: "1 - 2 days",
+        },
+      },
+    };
+  }
   if (ep.openApiPath.includes("shipping-rates") || ep.openApiPath.endsWith("/rates")) {
-    return { success: true, message: "Tarif pengiriman berhasil diambil", data: { rates: [DOMAIN_EXAMPLES.shippingRate] } };
+    return {
+      success: true,
+      message: "Tarif pengiriman berhasil diambil",
+      data: {
+        rates: [DOMAIN_EXAMPLES.shippingRate],
+        lockedCourier: { courier: "jne", service: "reg", shippingCost: 15000 },
+      },
+    };
   }
   if (ep.openApiPath.endsWith("/track")) {
     return { success: true, message: "Status pelacakan berhasil diambil", data: { shipment: DOMAIN_EXAMPLES.shipment, history: [{ status: "picked", note: "Paket telah dijemput kurir", updatedAt: "2026-12-18T06:30:00.000Z" }] } };
@@ -1530,10 +1590,12 @@ function main() {
   fs.writeFileSync(openApiYamlPath, yamlStr, "utf8");
 
   // Build Markdown documentation
+  const businessCount = endpoints.filter((e) => e.kind === "BUSINESS").length;
+  const systemCount = endpoints.length - businessCount;
   const md = [];
   md.push("# Dokumentasi Semua Endpoint API — FloraHub");
   md.push("");
-  md.push(`- **Total file route**: \`${routeFiles.length}\` | **Total handler HTTP**: \`${endpoints.length}\` (114 bisnis + 10 sistem/khusus)`);
+  md.push(`- **Total file route**: \`${routeFiles.length}\` | **Total handler HTTP**: \`${endpoints.length}\` (${businessCount} bisnis + ${systemCount} sistem/khusus)`);
   md.push(`- **Spesifikasi OpenAPI 3.0.3**: \`docs/api/openapi.json\` & \`docs/api/openapi.yaml\` (terhubung ke ${Object.keys(zodJsonSchemas).length} skema Zod aktual proyek)`);
   md.push(`- **Portal API Docs Interaktif**: \`/api-docs\` (Scalar API Reference memuat \`/api-docs/openapi.json\`)`);
   md.push("");

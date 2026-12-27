@@ -686,7 +686,7 @@ export default function OrderDetailPage({
             )}
 
             {/* Info Pengiriman */}
-            {activeShipment && (
+            {activeShipment ? (
               <section
                 aria-labelledby="shipment-heading"
                 className="rounded-2xl border border-border bg-card p-6"
@@ -770,7 +770,41 @@ export default function OrderDetailPage({
                   )}
                 </dl>
               </section>
-            )}
+            ) : order.shippingCourier &&
+              order.shippingCourier.toLowerCase() !== "default" ? (
+              <section
+                aria-labelledby="shipment-heading"
+                className="rounded-2xl border border-border bg-card p-6"
+              >
+                <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
+                  <h2
+                    id="shipment-heading"
+                    className="text-base font-semibold text-foreground"
+                  >
+                    Pengiriman
+                  </h2>
+                </div>
+                <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      Kurir Pilihan
+                    </dt>
+                    <dd className="mt-0.5 font-medium uppercase text-foreground">
+                      {order.shippingCourier}
+                      {order.shippingService
+                        ? ` (${order.shippingService})`
+                        : ""}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Status</dt>
+                    <dd className="mt-0.5 font-medium text-muted-foreground">
+                      Menunggu resi dari florist
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+            ) : null}
           </div>
 
           {/* Kolom Kanan: Ringkasan Pembayaran Gelap Sticky */}
@@ -799,6 +833,18 @@ export default function OrderDetailPage({
                     {formatRupiah(order.shippingCost)}
                   </dd>
                 </div>
+                {order.shippingCourier &&
+                  order.shippingCourier.toLowerCase() !== "default" && (
+                    <div className="flex justify-between text-white/75">
+                      <dt>Kurir pilihan</dt>
+                      <dd className="font-semibold uppercase text-white">
+                        {order.shippingCourier}
+                        {order.shippingService
+                          ? ` · ${order.shippingService}`
+                          : ""}
+                      </dd>
+                    </div>
+                  )}
                 {order.discount > 0 && (
                   <div className="flex justify-between text-success">
                     <dt>Diskon</dt>

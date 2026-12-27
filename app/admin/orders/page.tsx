@@ -1263,6 +1263,28 @@ export default function AdminOrdersMonitoringPage() {
                   {formatRupiah(selectedSupply.totalPrice)}
                 </dd>
               </div>
+              {selectedSupply.quotedShippingCost != null && (
+                <div className="flex justify-between gap-3 text-muted-foreground">
+                  <dt>
+                    Ongkir Dibayar Florist
+                    {selectedSupply.selectedCourier &&
+                    selectedSupply.selectedService
+                      ? ` (${selectedSupply.selectedCourier.toUpperCase()} · ${selectedSupply.selectedService.toUpperCase()})`
+                      : ""}
+                  </dt>
+                  <dd className="font-medium tabular-nums text-foreground">
+                    {formatRupiah(selectedSupply.quotedShippingCost)}
+                  </dd>
+                </div>
+              )}
+              {selectedSupply.shippingCost != null && (
+                <div className="flex justify-between gap-3 text-muted-foreground">
+                  <dt>Ongkir Aktual Kurir</dt>
+                  <dd className="font-medium tabular-nums text-foreground">
+                    {formatRupiah(selectedSupply.shippingCost)}
+                  </dd>
+                </div>
+              )}
             </dl>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -1299,6 +1321,14 @@ export default function AdminOrdersMonitoringPage() {
                 <p className="font-semibold uppercase text-muted-foreground">
                   Logistik Pengiriman B2B
                 </p>
+                {selectedSupply.selectedCourier && (
+                  <p className="uppercase text-muted-foreground">
+                    Pilihan Florist: {selectedSupply.selectedCourier}
+                    {selectedSupply.selectedService
+                      ? ` (${selectedSupply.selectedService})`
+                      : ""}
+                  </p>
+                )}
                 <p className="uppercase text-foreground">
                   Kurir: {selectedSupply.shipment.courier || "-"}{" "}
                   {selectedSupply.shipment.service

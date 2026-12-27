@@ -213,6 +213,9 @@ export interface AdminSupplyItem {
   quantity: number;
   pricePerUnit: number;
   totalPrice: number;
+  selectedCourier?: string | null;
+  selectedService?: string | null;
+  quotedShippingCost?: number | null;
   shippingCost: number | null;
   harvestDate: string | null;
   createdAt: string;

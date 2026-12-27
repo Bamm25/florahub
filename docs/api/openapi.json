@@ -840,6 +840,16 @@
             "minimum": 0,
             "maximum": 9007199254740991
           },
+          "courier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "service": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
           "notes": {
             "type": "string",
             "maxLength": 500
@@ -3790,6 +3800,8 @@
                       "userId": "cm0user000000000000000001",
                       "subtotal": 395000,
                       "shippingCost": 15000,
+                      "shippingCourier": "jne",
+                      "shippingService": "reg",
                       "discount": 0,
                       "totalAmount": 410000,
                       "status": "PENDING",
@@ -4126,6 +4138,8 @@
                         "userId": "cm0user000000000000000001",
                         "subtotal": 395000,
                         "shippingCost": 15000,
+                        "shippingCourier": "jne",
+                        "shippingService": "reg",
                         "discount": 0,
                         "totalAmount": 410000,
                         "status": "PENDING",
@@ -4249,6 +4263,8 @@
                       "userId": "cm0user000000000000000001",
                       "subtotal": 395000,
                       "shippingCost": 15000,
+                      "shippingCourier": "jne",
+                      "shippingService": "reg",
                       "discount": 0,
                       "totalAmount": 410000,
                       "status": "PENDING",
@@ -4377,6 +4393,8 @@
                       "userId": "cm0user000000000000000001",
                       "subtotal": 395000,
                       "shippingCost": 15000,
+                      "shippingCourier": "jne",
+                      "shippingService": "reg",
                       "discount": 0,
                       "totalAmount": 410000,
                       "status": "PENDING",
@@ -4529,6 +4547,8 @@
                       "userId": "cm0user000000000000000001",
                       "subtotal": 395000,
                       "shippingCost": 15000,
+                      "shippingCourier": "jne",
+                      "shippingService": "reg",
                       "discount": 0,
                       "totalAmount": 410000,
                       "status": "PENDING",
@@ -5627,6 +5647,8 @@
                         "userId": "cm0user000000000000000001",
                         "subtotal": 395000,
                         "shippingCost": 15000,
+                        "shippingCourier": "jne",
+                        "shippingService": "reg",
                         "discount": 0,
                         "totalAmount": 410000,
                         "status": "PENDING",
@@ -5736,6 +5758,8 @@
                       "userId": "cm0user000000000000000001",
                       "subtotal": 395000,
                       "shippingCost": 15000,
+                      "shippingCourier": "jne",
+                      "shippingService": "reg",
                       "discount": 0,
                       "totalAmount": 410000,
                       "status": "PENDING",
@@ -5871,6 +5895,10 @@
                         "pricePerUnit": 12000,
                         "totalPrice": 480000,
                         "depositAmount": 240000,
+                        "remainingAmount": 240000,
+                        "selectedCourier": "jne",
+                        "selectedService": "jtr",
+                        "quotedShippingCost": 50000,
                         "status": "CONFIRMED"
                       }
                     ],
@@ -5966,6 +5994,10 @@
                       "pricePerUnit": 12000,
                       "totalPrice": 480000,
                       "depositAmount": 240000,
+                      "remainingAmount": 240000,
+                      "selectedCourier": "jne",
+                      "selectedService": "jtr",
+                      "quotedShippingCost": 50000,
                       "status": "CONFIRMED"
                     }
                   }
@@ -6114,6 +6146,10 @@
                       "pricePerUnit": 12000,
                       "totalPrice": 480000,
                       "depositAmount": 240000,
+                      "remainingAmount": 240000,
+                      "selectedCourier": "jne",
+                      "selectedService": "jtr",
+                      "quotedShippingCost": 50000,
                       "status": "CONFIRMED"
                     }
                   }
@@ -6214,6 +6250,10 @@
                       "pricePerUnit": 12000,
                       "totalPrice": 480000,
                       "depositAmount": 240000,
+                      "remainingAmount": 240000,
+                      "selectedCourier": "jne",
+                      "selectedService": "jtr",
+                      "quotedShippingCost": 50000,
                       "status": "CONFIRMED"
                     }
                   }
@@ -6314,6 +6354,10 @@
                       "pricePerUnit": 12000,
                       "totalPrice": 480000,
                       "depositAmount": 240000,
+                      "remainingAmount": 240000,
+                      "selectedCourier": "jne",
+                      "selectedService": "jtr",
+                      "quotedShippingCost": 50000,
                       "status": "CONFIRMED"
                     }
                   }
@@ -6401,6 +6445,10 @@
                       "pricePerUnit": 12000,
                       "totalPrice": 480000,
                       "depositAmount": 240000,
+                      "remainingAmount": 240000,
+                      "selectedCourier": "jne",
+                      "selectedService": "jtr",
+                      "quotedShippingCost": 50000,
                       "status": "CONFIRMED"
                     }
                   }
@@ -6443,7 +6491,173 @@
             "application/json": {
               "schema": {
                 "type": "object"
+              },
+              "example": {
+                "courier": "jne",
+                "service": "jtr"
               }
+            }
+          }
+        }
+      }
+    },
+    "/api/florist/preorders/{id}/rates": {
+      "post": {
+        "tags": [
+          "Florist"
+        ],
+        "summary": "POST /api/florist/preorders/{id}/rates",
+        "description": "Handler HTTP POST untuk menghitung tarif kurir B2B saat florist hendak melunasi pre-order\n\n**Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Identifier id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Permintaan berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "success": true,
+                  "message": "Tarif pengiriman pelunasan berhasil diambil",
+                  "data": {
+                    "origin": {
+                      "city": "Batu",
+                      "postalCode": "65317"
+                    },
+                    "destination": {
+                      "city": "Surabaya",
+                      "postalCode": "60271"
+                    },
+                    "weightInGrams": 2000,
+                    "rates": [
+                      {
+                        "rate_id": "sicepat-reg",
+                        "rate_name": "SiCepat Reguler (1 - 2 days) - Rp 30.000",
+                        "courier": {
+                          "code": "sicepat",
+                          "name": "SiCepat",
+                          "service_name": "Reguler",
+                          "service_code": "reg"
+                        },
+                        "price": 30000,
+                        "estimated_days": "1 - 2 days"
+                      }
+                    ],
+                    "cheapest": {
+                      "rate_id": "sicepat-reg",
+                      "rate_name": "SiCepat Reguler (1 - 2 days) - Rp 30.000",
+                      "courier": {
+                        "code": "sicepat",
+                        "name": "SiCepat",
+                        "service_name": "Reguler",
+                        "service_code": "reg"
+                      },
+                      "price": 30000,
+                      "estimated_days": "1 - 2 days"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Tarif ongkir pelunasan hanya dapat dihitung saat status DEPOSIT_PAID. Status saat ini: ${preOrder.status}"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Tidak terautentikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Tidak terautentikasi: Silakan login terlebih dahulu"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Forbidden: Pre-order ini bukan milik Anda"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Pre-order tidak ditemukan"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Gagal mengambil tarif pengiriman pelunasan"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {}
             }
           }
         }
@@ -6495,6 +6709,10 @@
                       "pricePerUnit": 12000,
                       "totalPrice": 480000,
                       "depositAmount": 240000,
+                      "remainingAmount": 240000,
+                      "selectedCourier": "jne",
+                      "selectedService": "jtr",
+                      "quotedShippingCost": 50000,
                       "status": "CONFIRMED"
                     }
                   }
@@ -8909,6 +9127,8 @@
               "example": {
                 "stockId": "cmx7ledfj001dtkk3vpj1pjcw",
                 "quantity": 20,
+                "courier": "sicepat",
+                "service": "reg",
                 "notes": "Kirim pagi dalam kondisi segar"
               }
             }
@@ -9373,6 +9593,161 @@
             "application/json": {
               "schema": {
                 "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/florist/purchase/rates": {
+      "post": {
+        "tags": [
+          "Florist"
+        ],
+        "summary": "POST /api/florist/purchase/rates",
+        "description": "Handler HTTP POST untuk menghitung tarif kurir B2B dari kebun supplier ke toko florist\n\n**Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Permintaan berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "success": true,
+                  "message": "Tarif pengiriman B2B berhasil diambil",
+                  "data": {
+                    "origin": {
+                      "city": "Batu",
+                      "postalCode": "65317"
+                    },
+                    "destination": {
+                      "city": "Surabaya",
+                      "postalCode": "60271"
+                    },
+                    "weightInGrams": 2000,
+                    "rates": [
+                      {
+                        "rate_id": "sicepat-reg",
+                        "rate_name": "SiCepat Reguler (1 - 2 days) - Rp 30.000",
+                        "courier": {
+                          "code": "sicepat",
+                          "name": "SiCepat",
+                          "service_name": "Reguler",
+                          "service_code": "reg"
+                        },
+                        "price": 30000,
+                        "estimated_days": "1 - 2 days"
+                      }
+                    ],
+                    "cheapest": {
+                      "rate_id": "sicepat-reg",
+                      "rate_name": "SiCepat Reguler (1 - 2 days) - Rp 30.000",
+                      "courier": {
+                        "code": "sicepat",
+                        "name": "SiCepat",
+                        "service_name": "Reguler",
+                        "service_code": "reg"
+                      },
+                      "price": 30000,
+                      "estimated_days": "1 - 2 days"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Pasokan supplier tidak tersedia untuk pembelian langsung."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Tidak terautentikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Tidak terautentikasi: Silakan login terlebih dahulu"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki wewenang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Forbidden: Endpoint ini khusus untuk florist"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Data tidak ditemukan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Stok tidak ditemukan"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Gagal mengambil tarif pengiriman B2B"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "stockId": "cmx7ledfj001dtkk3vpj1pjcw",
+                "quantity": 20
               }
             }
           }
@@ -10871,7 +11246,12 @@
                         "price": 15000,
                         "estimatedDays": "2-3 hari"
                       }
-                    ]
+                    ],
+                    "lockedCourier": {
+                      "courier": "jne",
+                      "service": "reg",
+                      "shippingCost": 15000
+                    }
                   }
                 }
               }
@@ -11996,6 +12376,10 @@
                       "pricePerUnit": 12000,
                       "totalPrice": 480000,
                       "depositAmount": 240000,
+                      "remainingAmount": 240000,
+                      "selectedCourier": "jne",
+                      "selectedService": "jtr",
+                      "quotedShippingCost": 50000,
                       "status": "CONFIRMED"
                     }
                   }
@@ -12158,9 +12542,13 @@
                         "quantity": 50,
                         "pricePerUnit": 6500,
                         "totalPrice": 325000,
+                        "selectedCourier": "sicepat",
+                        "selectedService": "reg",
+                        "quotedShippingCost": 30000,
                         "status": "PAID",
-                        "courier": "jne",
-                        "shippingCost": 20000
+                        "courier": "SICEPAT",
+                        "service": "reg",
+                        "shippingCost": 30000
                       }
                     ],
                     "pagination": {
@@ -13056,7 +13444,12 @@
                         "price": 15000,
                         "estimatedDays": "2-3 hari"
                       }
-                    ]
+                    ],
+                    "lockedCourier": {
+                      "courier": "jne",
+                      "service": "reg",
+                      "shippingCost": 15000
+                    }
                   }
                 }
               }
@@ -14856,6 +15249,8 @@
                         "userId": "cm0user000000000000000001",
                         "subtotal": 395000,
                         "shippingCost": 15000,
+                        "shippingCourier": "jne",
+                        "shippingService": "reg",
                         "discount": 0,
                         "totalAmount": 410000,
                         "status": "PENDING",
@@ -14963,11 +15358,11 @@
                   "success": true,
                   "data": {
                     "users": {
-                      "total": 20,
-                      "active": 20,
+                      "total": 18,
+                      "active": 18,
                       "admins": 2,
-                      "suppliers": 6,
-                      "florists": 6,
+                      "suppliers": 5,
+                      "florists": 5,
                       "customers": 6
                     },
                     "catalog": {
@@ -14978,22 +15373,7 @@
                     "b2cOrders": {
                       "total": 10,
                       "settledRevenue": 4573000,
-                      "pendingCount": 2,
-                      "deliveredCount": 5,
-                      "cancelledCount": 0
-                    },
-                    "b2bSupply": {
-                      "directSales": {
-                        "total": 10,
-                        "settledRevenue": 9130000,
-                        "pendingCount": 1
-                      },
-                      "preOrders": {
-                        "total": 10,
-                        "committedValue": 1600000,
-                        "pendingApprovalCount": 4,
-                        "waitingDepositCount": 0
-                      }
+                      "pendingCount": 2
                     }
                   }
                 }
