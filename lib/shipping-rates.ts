@@ -16,7 +16,9 @@ export interface ShippingQuoteItemInput {
 
 export interface ShippingRateQuote {
   courier: string;
+  courierCode?: string;
   service: string;
+  serviceCode?: string;
   price: number;
   estimatedDays: string;
 }
@@ -43,7 +45,9 @@ function buildFallbackQuote(
 ): ShippingQuotesResult {
   const fallbackRate: ShippingRateQuote = {
     courier: "default",
+    courierCode: "default",
     service: "Regular",
+    serviceCode: "regular",
     price: FALLBACK_SHIPPING_COST,
     estimatedDays: "2-3 hari",
   };
@@ -208,7 +212,9 @@ export async function calculateB2CShippingQuotes(params: {
       pricing?: Array<{
         available_for_cash_on_delivery: boolean;
         available_for_instant_waybill_id: boolean;
+        courier_code?: string;
         courier_name: string;
+        courier_service_code?: string;
         courier_service_name: string;
         price: number;
         duration: string;
@@ -223,7 +229,9 @@ export async function calculateB2CShippingQuotes(params: {
       )
       .map((rate) => ({
         courier: rate.courier_name.toUpperCase(),
+        courierCode: rate.courier_code?.trim().toLowerCase() || undefined,
         service: rate.courier_service_name,
+        serviceCode: rate.courier_service_code?.trim().toLowerCase() || undefined,
         price: Math.round(rate.price),
         estimatedDays: rate.duration,
       }))

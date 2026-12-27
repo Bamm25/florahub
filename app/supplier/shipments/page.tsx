@@ -13,11 +13,12 @@ import { formatRupiah } from "@/lib/utils/formatters";
 import {
   getSupplierShipments,
   getSupplierReadyToShipOrders,
-  getSupplierBiteshipRates,
+  getSupplierBiteshipRateQuote,
   autoCreateSupplierShipment,
   SupplierUnifiedShipment,
   SupplierReadyToShipOrder,
   SupplierBiteshipRate,
+  SupplierLockedCourier,
 } from "@/lib/api/supplier";
 
 const SHIPMENTS_PER_PAGE = 10;
@@ -40,6 +41,7 @@ export default function SupplierShipmentsPage() {
   const [selectedOrder, setSelectedOrder] =
     useState<SupplierReadyToShipOrder | null>(null);
   const [availableRates, setAvailableRates] = useState<SupplierBiteshipRate[]>([]);
+  const [lockedCourier, setLockedCourier] = useState<SupplierLockedCourier | null>(null);
   const [selectedRate, setSelectedRate] = useState<string>("");
   const [isFetchingRates, setIsFetchingRates] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -83,16 +85,23 @@ export default function SupplierShipmentsPage() {
   const openCreateModal = async (order: SupplierReadyToShipOrder) => {
     setSelectedOrder(order);
     setAvailableRates([]);
+    setLockedCourier(null);
     setSelectedRate("");
     setModalError(null);
     setIsModalOpen(true);
 
     setIsFetchingRates(true);
     try {
-      const rates = await getSupplierBiteshipRates(order.orderType, order.id);
-      setAvailableRates(rates);
-      if (rates.length > 0) {
-        setSelectedRate(rates[0].rate_id);
+      const quote = await getSupplierBiteshipRateQuote(
+        order.orderType,
+        order.id,
+      );
+      setAvailableRates(quote.rates);
+      setLockedCourier(quote.lockedCourier);
+      if (quote.rates.length > 0) {
+        setSelectedRate(quote.rates[0].rate_id);
+      } else if (quote.lockedCourier && quote.message) {
+        setModalError(quote.message);
       }
     } catch (err) {
       setModalError(
@@ -548,6 +557,27 @@ export default function SupplierShipmentsPage() {
                           {formatRupiah(order.totalAmount)}
                         </span>
                       </div>
+                      {order.selectedCourier && order.selectedService && (
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">
+                            Kurir Pilihan:
+                          </span>
+                          <span className="font-semibold uppercase text-foreground">
+                            {order.selectedCourier} · {order.selectedService}
+                          </span>
+                        </div>
+                      )}
+                      {order.quotedShippingCost != null &&
+                        order.quotedShippingCost > 0 && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">
+                              Ongkir Dibayar Florist:
+                            </span>
+                            <span className="font-semibold tabular-nums text-foreground">
+                              {formatRupiah(order.quotedShippingCost)}
+                            </span>
+                          </div>
+                        )}
                     </div>
                   </div>
 
@@ -620,10 +650,30 @@ export default function SupplierShipmentsPage() {
                 </div>
               </div>
 
+              {lockedCourier && (
+                <div className="rounded-xl border border-primary/25 bg-primary/5 p-3.5 text-xs">
+                  <p className="font-semibold text-foreground">
+                    Kurir Pilihan Florist (Terkunci)
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    <span className="font-semibold uppercase text-foreground">
+                      {lockedCourier.courier} · {lockedCourier.service}
+                    </span>{" "}
+                    — ongkir{" "}
+                    <span className="font-semibold tabular-nums text-foreground">
+                      {formatRupiah(lockedCourier.shippingCost)}
+                    </span>{" "}
+                    sudah dibayar florist saat checkout.
+                  </p>
+                </div>
+              )}
+
               {/* Pilih Layanan Kurir */}
               <div className="space-y-3">
                 <p className="block text-xs font-semibold text-foreground">
-                  Pilih Layanan Kurir
+                  {lockedCourier
+                    ? "Konfirmasi Layanan Kurir"
+                    : "Pilih Layanan Kurir"}
                 </p>
 
                 {isFetchingRates ? (
@@ -643,38 +693,56 @@ export default function SupplierShipmentsPage() {
                   </div>
                 ) : (
                   <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
-                    {availableRates.map((r) => (
-                      <label
-                        key={r.rate_id}
-                        className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 transition-colors ${
-                          selectedRate === r.rate_id
-                            ? "border-primary bg-primary/5"
-                            : "border-border hover:bg-surface-container-low"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <input
-                            type="radio"
-                            name="courier_rate"
-                            value={r.rate_id}
-                            checked={selectedRate === r.rate_id}
-                            onChange={() => setSelectedRate(r.rate_id)}
-                            className="text-primary focus:ring-primary"
-                          />
-                          <div>
-                            <p className="text-xs font-bold text-foreground">
-                              {r.courier.name} ({r.courier.service_name})
-                            </p>
-                            <p className="text-[11px] text-muted-foreground">
-                              Estimasi tiba: {r.estimated_days}
-                            </p>
+                    {availableRates.map((r) => {
+                      const priceDiff = lockedCourier
+                        ? Math.round(r.price) - lockedCourier.shippingCost
+                        : 0;
+                      return (
+                        <label
+                          key={r.rate_id}
+                          className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 transition-colors ${
+                            selectedRate === r.rate_id
+                              ? "border-primary bg-primary/5"
+                              : "border-border hover:bg-surface-container-low"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <input
+                              type="radio"
+                              name="courier_rate"
+                              value={r.rate_id}
+                              checked={selectedRate === r.rate_id}
+                              onChange={() => setSelectedRate(r.rate_id)}
+                              className="text-primary focus:ring-primary"
+                            />
+                            <div>
+                              <p className="text-xs font-bold text-foreground">
+                                {r.courier.name} ({r.courier.service_name})
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                Estimasi tiba: {r.estimated_days}
+                              </p>
+                              {lockedCourier && priceDiff !== 0 && (
+                                <p className="mt-0.5 text-[11px] font-medium text-warning">
+                                  Tarif live berbeda {priceDiff > 0 ? "+" : ""}
+                                  {formatRupiah(priceDiff)} dari ongkir checkout
+                                </p>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                        <span className="text-xs font-bold tabular-nums text-primary">
-                          {formatRupiah(r.price)}
-                        </span>
-                      </label>
-                    ))}
+                          <div className="text-right">
+                            <span className="text-xs font-bold tabular-nums text-primary">
+                              {formatRupiah(r.price)}
+                            </span>
+                            {lockedCourier && (
+                              <p className="text-[11px] text-muted-foreground">
+                                Tarif live kurir
+                              </p>
+                            )}
+                          </div>
+                        </label>
+                      );
+                    })}
                   </div>
                 )}
               </div>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
+import Modal from "@/components/forms/Modal";
 import SearchInput from "@/components/ui/SearchInput";
 import DataStateWrapper from "@/components/ui/DataStateWrapper";
 import Pagination from "@/components/ui/Pagination";
@@ -9,12 +11,15 @@ import AnnouncementCard from "@/components/florist/AnnouncementCard";
 import PreOrderTable, { PreOrder } from "@/components/florist/PreOrderTable";
 import PreOrderModal from "@/components/florist/PreOrderModal";
 import { fetchPaginatedCollection } from "@/lib/fetchPaginatedCollection";
+import { formatRupiah } from "@/lib/utils/formatters";
 import {
   getPreOrderDepositSnapToken,
   getPreOrderFinalSnapToken,
+  getPreOrderShippingRates,
   confirmPreOrderDepositMidtrans,
   confirmPreOrderFinalMidtrans,
   receivePreOrder,
+  type SupplierBiteshipRate,
 } from "@/lib/api/supplier";
 
 interface HarvestAnnouncement {
@@ -64,6 +69,14 @@ export default function FloristHarvestPlansPage() {
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "status" | "error"; message: string } | null>(null);
   const [pendingReceiveOrder, setPendingReceiveOrder] = useState<PreOrder | null>(null);
+
+  // Modal pelunasan pre-order + pilih kurir pengiriman
+  const [finalPayOrder, setFinalPayOrder] = useState<PreOrder | null>(null);
+  const [finalRates, setFinalRates] = useState<SupplierBiteshipRate[]>([]);
+  const [selectedFinalRateId, setSelectedFinalRateId] = useState<string>("");
+  const [finalWeightGrams, setFinalWeightGrams] = useState<number | null>(null);
+  const [isLoadingFinalRates, setIsLoadingFinalRates] = useState(false);
+  const [finalRatesError, setFinalRatesError] = useState<string | null>(null);
 
   const handlePayDepositMidtrans = async (order: PreOrder) => {
     setFeedback(null);
@@ -133,11 +146,59 @@ export default function FloristHarvestPlansPage() {
     }
   };
 
-  const handlePayFinalMidtrans = async (order: PreOrder) => {
+  const openFinalPaymentModal = async (order: PreOrder) => {
+    setFeedback(null);
+    setFinalPayOrder(order);
+    setFinalRates([]);
+    setSelectedFinalRateId("");
+    setFinalWeightGrams(null);
+    setFinalRatesError(null);
+    setIsLoadingFinalRates(true);
+    try {
+      const quote = await getPreOrderShippingRates(order.id);
+      setFinalRates(quote.rates);
+      setFinalWeightGrams(quote.weightInGrams);
+      const preferred =
+        order.selectedCourier && order.selectedService
+          ? quote.rates.find(
+              (r) =>
+                r.courier.code.toLowerCase() ===
+                  order.selectedCourier!.toLowerCase() &&
+                r.courier.service_code.toLowerCase() ===
+                  order.selectedService!.toLowerCase(),
+            )
+          : undefined;
+      setSelectedFinalRateId(
+        preferred?.rate_id ||
+          quote.cheapest?.rate_id ||
+          quote.rates[0]?.rate_id ||
+          "",
+      );
+    } catch (err) {
+      setFinalRatesError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menghitung tarif kurir pengiriman",
+      );
+    } finally {
+      setIsLoadingFinalRates(false);
+    }
+  };
+
+  const selectedFinalRate =
+    finalRates.find((r) => r.rate_id === selectedFinalRateId) ?? null;
+
+  const handlePayFinalMidtrans = async () => {
+    if (!finalPayOrder || !selectedFinalRate) return;
+    const order = finalPayOrder;
     setFeedback(null);
     try {
       setPayingOrderId(order.id);
-      const res = await getPreOrderFinalSnapToken(order.id);
+      const res = await getPreOrderFinalSnapToken(order.id, {
+        courier: selectedFinalRate.courier.code,
+        service: selectedFinalRate.courier.service_code,
+      });
+      setFinalPayOrder(null);
 
       if (typeof window !== "undefined" && window.snap) {
         window.snap.pay(res.snapToken, {
@@ -516,7 +577,7 @@ export default function FloristHarvestPlansPage() {
             <PreOrderTable
               preOrders={paginatedPreOrders}
               onPayDeposit={handlePayDepositMidtrans}
-              onPayFinal={handlePayFinalMidtrans}
+              onPayFinal={openFinalPaymentModal}
               payingOrderId={payingOrderId}
               onReceiveOrder={(order) => setPendingReceiveOrder(order)}
               isReceivingId={isReceivingId}
@@ -555,6 +616,148 @@ export default function FloristHarvestPlansPage() {
           onSuccess={handlePreOrderSuccess}
         />
       )}
+
+      <Modal
+        isOpen={Boolean(finalPayOrder)}
+        onClose={() => {
+          if (!payingOrderId) setFinalPayOrder(null);
+        }}
+        headerVariant="dark"
+        kicker="Pelunasan Pre-Order"
+        title="Pilih Kurir & Lunasi"
+        subtitle={
+          finalPayOrder
+            ? `${finalPayOrder.announcement.flowerName} · ${finalPayOrder.quantity} tangkai`
+            : undefined
+        }
+        size="sm"
+      >
+        {finalPayOrder && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-foreground">
+                  Pilih Kurir Pengiriman <span className="text-error">*</span>
+                </p>
+                {finalWeightGrams != null && (
+                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                    Berat {(finalWeightGrams / 1000).toFixed(1)} kg
+                  </span>
+                )}
+              </div>
+
+              {isLoadingFinalRates ? (
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-container-low py-6 text-xs text-muted-foreground">
+                  <Loader2
+                    className="h-4 w-4 animate-spin text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>Menghitung tarif kurir dari kebun...</span>
+                </div>
+              ) : finalRatesError ? (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-error/30 bg-error/5 p-3 text-xs text-error"
+                >
+                  {finalRatesError}
+                </div>
+              ) : (
+                <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
+                  {finalRates.map((rate) => {
+                    const isSelected = selectedFinalRateId === rate.rate_id;
+                    return (
+                      <label
+                        key={rate.rate_id}
+                        className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 transition-colors ${
+                          isSelected
+                            ? "border-primary bg-primary/5"
+                            : "border-border bg-card hover:bg-surface-container-low"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            type="radio"
+                            name="preorder_courier_rate"
+                            value={rate.rate_id}
+                            checked={isSelected}
+                            onChange={() =>
+                              setSelectedFinalRateId(rate.rate_id)
+                            }
+                            className="text-primary focus:ring-primary"
+                          />
+                          <div>
+                            <p className="text-xs font-bold text-foreground">
+                              {rate.courier.name} · {rate.courier.service_name}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Estimasi {rate.estimated_days}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-xs font-bold tabular-nums text-primary">
+                          {formatRupiah(rate.price)}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <dl className="space-y-1.5 rounded-xl border border-border bg-surface p-3 text-xs">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Pelunasan Bunga (50%)</dt>
+                <dd className="font-semibold tabular-nums text-foreground">
+                  {formatRupiah(finalPayOrder.remainingAmount || 0)}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Ongkos Kirim</dt>
+                <dd className="font-semibold tabular-nums text-foreground">
+                  {selectedFinalRate
+                    ? formatRupiah(selectedFinalRate.price)
+                    : "-"}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between border-t border-border pt-2">
+                <dt className="font-semibold text-foreground">Total Bayar</dt>
+                <dd className="text-base font-bold tabular-nums text-foreground">
+                  {formatRupiah(
+                    (finalPayOrder.remainingAmount || 0) +
+                      (selectedFinalRate?.price ?? 0),
+                  )}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="flex justify-end gap-3 border-t border-border pt-3">
+              <button
+                type="button"
+                disabled={payingOrderId === finalPayOrder.id}
+                onClick={() => setFinalPayOrder(null)}
+                className="rounded-sm border border-border px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={
+                  isLoadingFinalRates ||
+                  !selectedFinalRate ||
+                  payingOrderId === finalPayOrder.id
+                }
+                onClick={() => void handlePayFinalMidtrans()}
+                className="inline-flex items-center gap-2 rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              >
+                {payingOrderId === finalPayOrder.id && (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                )}
+                <span>Lanjut Bayar Pelunasan</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <ConfirmDialog
         isOpen={Boolean(pendingReceiveOrder)}

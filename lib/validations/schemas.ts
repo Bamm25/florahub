@@ -282,6 +282,8 @@ export const updatePreorderSchema = z.object({
 export const createPurchaseSchema = z.object({
   stockId: z.string().min(1, "Stock ID tidak valid"),
   quantity: z.number().int().positive("Quantity minimal 1"),
+  courier: z.string().trim().min(1).max(50).optional(),
+  service: z.string().trim().min(1).max(50).optional(),
   notes: z.string().max(500).optional(),
 });
 

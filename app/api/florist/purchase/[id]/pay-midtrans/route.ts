@@ -18,9 +18,26 @@ export const POST = withApiGuard(async (request: Request, { params }: { params: 
     if (!process.env.MIDTRANS_SERVER_KEY) return NextResponse.json({ success: false, message: "Midtrans belum dikonfigurasi" }, { status: 503 });
     const orderId = paymentOrder("STOCK", id);
     if (orderId.length > 50) throw new Error("Midtrans order ID exceeds 50 characters");
+    const shippingCost = Math.max(0, sale.quotedShippingCost ?? 0);
+    const grossAmount = sale.totalPrice + shippingCost;
+    const itemDetails = [
+      { id: sale.stockId, price: sale.pricePerUnit, quantity: sale.quantity, name: sale.stock.name.slice(0, 50) },
+    ];
+    if (shippingCost > 0) {
+      const label =
+        sale.selectedCourier && sale.selectedService
+          ? `Ongkir ${sale.selectedCourier.toUpperCase()} ${sale.selectedService.toUpperCase()}`
+          : "Ongkos Kirim";
+      itemDetails.push({
+        id: "SHIPPING",
+        price: shippingCost,
+        quantity: 1,
+        name: label.slice(0, 50),
+      });
+    }
     const transaction = await snap.createTransaction({
-      transaction_details: { order_id: orderId, gross_amount: sale.totalPrice },
-      item_details: [{ id: sale.stockId, price: sale.pricePerUnit, quantity: sale.quantity, name: sale.stock.name.slice(0, 50) }],
+      transaction_details: { order_id: orderId, gross_amount: grossAmount },
+      item_details: itemDetails,
       customer_details: { first_name: sale.florist.name, email: sale.florist.email },
     });
     // Simpan orderId di paymentProof agar bisa disinkronkan statusnya kapan saja

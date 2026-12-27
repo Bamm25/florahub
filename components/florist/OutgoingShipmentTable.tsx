@@ -7,6 +7,8 @@ interface Order {
   orderNumber: string;
   totalAmount: number;
   shippingCost: number;
+  shippingCourier?: string | null;
+  shippingService?: string | null;
   status: string;
   user: {
     name: string;
@@ -67,6 +69,18 @@ export function OutgoingShipmentTable({
                     {formatRupiah(order.shippingCost ?? 0)}
                   </dd>
                 </div>
+                {order.shippingCourier &&
+                  order.shippingCourier.toLowerCase() !== "default" && (
+                    <div className="flex justify-between">
+                      <dt className="text-muted-foreground">Kurir Pilihan</dt>
+                      <dd className="font-semibold uppercase text-foreground">
+                        {order.shippingCourier}
+                        {order.shippingService
+                          ? ` · ${order.shippingService}`
+                          : ""}
+                      </dd>
+                    </div>
+                  )}
               </dl>
             </div>
 

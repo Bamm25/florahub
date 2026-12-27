@@ -105,6 +105,28 @@ export const POST = withApiGuard(async (req: NextRequest) => {
       );
     }
 
+    // Kunci pembuatan resi ke kurir & layanan yang sudah dipilih dan dibayar customer saat checkout
+    const lockedCourierCode = order.shippingCourier?.trim().toLowerCase() || "";
+    const lockedServiceCode = order.shippingService?.trim().toLowerCase() || "";
+    const hasLockedCourier = Boolean(
+      lockedCourierCode &&
+        lockedServiceCode &&
+        lockedCourierCode !== "default",
+    );
+    if (
+      hasLockedCourier &&
+      (String(courierCompany).trim().toLowerCase() !== lockedCourierCode ||
+        String(courierType).trim().toLowerCase() !== lockedServiceCode)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Kurir dan layanan harus sesuai pilihan customer (${order.shippingCourier!.toUpperCase()} · ${order.shippingService!.toUpperCase()})`,
+        },
+        { status: 400 },
+      );
+    }
+
     // Prioritaskan alamat yang dipilih pelanggan saat checkout sebelum jatuh ke alamat default
     const customerAddress = order.address || order.user.addresses[0];
     if (!customerAddress) {
@@ -145,8 +167,8 @@ export const POST = withApiGuard(async (req: NextRequest) => {
       height: 10,
       length: 15,
       width: 10,
-      weight:
-        (item.product?.weight || DEFAULT_PRODUCT_WEIGHT_GRAMS) * item.quantity,
+      // Biteship mengalikan weight × quantity per item, jadi kirim berat satuan.
+      weight: item.product?.weight || DEFAULT_PRODUCT_WEIGHT_GRAMS,
     }));
 
     const biteshipClient = getBiteshipClient();

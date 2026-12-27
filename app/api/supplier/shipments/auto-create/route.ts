@@ -6,6 +6,7 @@ import {
 } from "@/lib/config/domain";
 import prisma from "@/lib/prisma";
 import { getBiteshipClient, mapBiteshipStatus } from "@/lib/biteship";
+import { hasLockedB2BCourier } from "@/lib/supply-chain/b2b-shipping";
 import {
   fulfillPreOrderToInventory,
   fulfillSaleToInventory,
@@ -95,6 +96,25 @@ export const POST = withApiGuard(async (request: Request) => {
         );
       }
 
+      if (
+        hasLockedB2BCourier(preOrder.selectedCourier, preOrder.selectedService)
+      ) {
+        const expectedCourier = preOrder.selectedCourier!.trim().toLowerCase();
+        const expectedService = preOrder.selectedService!.trim().toLowerCase();
+        if (
+          String(courierCompany).trim().toLowerCase() !== expectedCourier ||
+          String(courierType).trim().toLowerCase() !== expectedService
+        ) {
+          return NextResponse.json(
+            {
+              success: false,
+              message: `Kurir dan layanan harus sesuai pilihan florist (${preOrder.selectedCourier!.toUpperCase()} · ${preOrder.selectedService!.toUpperCase()})`,
+            },
+            { status: 400 },
+          );
+        }
+      }
+
       supplierId = preOrder.announcement.supplierId;
       floristUser = preOrder.florist;
       floristAddress = preOrder.florist.addresses[0];
@@ -142,6 +162,23 @@ export const POST = withApiGuard(async (request: Request) => {
           },
           { status: 400 },
         );
+      }
+
+      if (hasLockedB2BCourier(sale.selectedCourier, sale.selectedService)) {
+        const expectedCourier = sale.selectedCourier!.trim().toLowerCase();
+        const expectedService = sale.selectedService!.trim().toLowerCase();
+        if (
+          String(courierCompany).trim().toLowerCase() !== expectedCourier ||
+          String(courierType).trim().toLowerCase() !== expectedService
+        ) {
+          return NextResponse.json(
+            {
+              success: false,
+              message: `Kurir dan layanan harus sesuai pilihan florist (${sale.selectedCourier!.toUpperCase()} · ${sale.selectedService!.toUpperCase()})`,
+            },
+            { status: 400 },
+          );
+        }
       }
 
       supplierId = sale.stock.supplierId;

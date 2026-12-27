@@ -82,6 +82,8 @@ export interface FloristOrderDetail {
   orderNumber: string;
   totalAmount: number;
   shippingCost: number;
+  shippingCourier?: string | null;
+  shippingService?: string | null;
   status: string;
   notes?: string | null;
   createdAt: string;
@@ -423,18 +425,42 @@ export async function trackFloristShipment(shipmentId: string): Promise<void> {
   });
 }
 
-export async function getFloristShipmentRates(
-  orderId: string,
-): Promise<FloristShipmentRate[]> {
+export interface FloristLockedCourier {
+  courier: string;
+  service: string;
+  shippingCost: number;
+}
+
+export async function getFloristShipmentRateQuote(orderId: string): Promise<{
+  rates: FloristShipmentRate[];
+  lockedCourier: FloristLockedCourier | null;
+  message?: string;
+}> {
   const result = await fetchJson<{
     success: boolean;
+    message?: string;
     rates?: FloristShipmentRate[];
-    data?: { rates?: FloristShipmentRate[] };
+    lockedCourier?: FloristLockedCourier | null;
+    data?: {
+      rates?: FloristShipmentRate[];
+      lockedCourier?: FloristLockedCourier | null;
+    };
   }>("/api/florist/shipments/rates", {
     method: "POST",
     body: JSON.stringify({ orderId }),
   });
-  return result.rates || result.data?.rates || [];
+  return {
+    rates: result.rates || result.data?.rates || [],
+    lockedCourier: result.lockedCourier ?? result.data?.lockedCourier ?? null,
+    message: result.message,
+  };
+}
+
+export async function getFloristShipmentRates(
+  orderId: string,
+): Promise<FloristShipmentRate[]> {
+  const quote = await getFloristShipmentRateQuote(orderId);
+  return quote.rates;
 }
 
 export async function autoCreateFloristShipment(payload: {

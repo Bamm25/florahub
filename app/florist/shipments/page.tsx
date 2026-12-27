@@ -15,9 +15,10 @@ import { formatRupiah } from "@/lib/utils/formatters";
 import { ApiClientError } from "@/lib/api/client";
 import {
   trackFloristShipment,
-  getFloristShipmentRates,
+  getFloristShipmentRateQuote,
   autoCreateFloristShipment,
   updateFloristShipment,
+  type FloristLockedCourier,
   type FloristShipmentRate,
 } from "@/lib/api/florist";
 
@@ -59,6 +60,8 @@ interface Order {
   orderNumber: string;
   totalAmount: number;
   shippingCost: number;
+  shippingCourier?: string | null;
+  shippingService?: string | null;
   status: string;
   shipment?: {
     id: string;
@@ -105,6 +108,7 @@ export default function FloristShipmentsPage() {
 
   // State untuk pilihan tarif kurir otomatis Biteship
   const [availableRates, setAvailableRates] = useState<FloristShipmentRate[]>([]);
+  const [lockedCourier, setLockedCourier] = useState<FloristLockedCourier | null>(null);
   const [selectedRate, setSelectedRate] = useState<string>("");
   const [isFetchingRates, setIsFetchingRates] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -192,6 +196,7 @@ export default function FloristShipmentsPage() {
     });
     setFormErrors({});
     setAvailableRates([]);
+    setLockedCourier(null);
     setSelectedRate("");
     setIsModalOpen(true);
 
@@ -204,10 +209,13 @@ export default function FloristShipmentsPage() {
   const fetchRates = async (orderId: string) => {
     setIsFetchingRates(true);
     try {
-      const rates = await getFloristShipmentRates(orderId);
-      setAvailableRates(rates);
-      if (rates.length > 0) {
-        setSelectedRate(rates[0].rate_id);
+      const quote = await getFloristShipmentRateQuote(orderId);
+      setAvailableRates(quote.rates);
+      setLockedCourier(quote.lockedCourier);
+      if (quote.rates.length > 0) {
+        setSelectedRate(quote.rates[0].rate_id);
+      } else if (quote.lockedCourier && quote.message) {
+        setFormErrors({ rates: quote.message });
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Error fetching rates";
@@ -612,9 +620,29 @@ export default function FloristShipmentsPage() {
           )}
 
           {modalMode === "create" && (
-            <div>
+            <div className="space-y-3">
+              {lockedCourier && (
+                <div className="rounded-xl border border-primary/25 bg-primary/5 p-3.5 text-xs">
+                  <p className="font-semibold text-foreground">
+                    Kurir Pilihan Customer (Terkunci)
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    <span className="font-semibold uppercase text-foreground">
+                      {lockedCourier.courier} · {lockedCourier.service}
+                    </span>{" "}
+                    — ongkir{" "}
+                    <span className="font-semibold tabular-nums text-foreground">
+                      {formatRupiah(lockedCourier.shippingCost)}
+                    </span>{" "}
+                    sudah dibayar customer saat checkout.
+                  </p>
+                </div>
+              )}
+
               <p className="mb-2 block text-sm font-medium text-foreground">
-                Pilih Kurir &amp; Layanan Pengiriman{" "}
+                {lockedCourier
+                  ? "Konfirmasi Layanan Kurir"
+                  : "Pilih Kurir & Layanan Pengiriman"}{" "}
                 <span className="text-error">*</span>
               </p>
               {isFetchingRates ? (
@@ -639,6 +667,9 @@ export default function FloristShipmentsPage() {
                 <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                   {availableRates.map((rate) => {
                     const isSelected = selectedRate === rate.rate_id;
+                    const priceDiff = lockedCourier
+                      ? Math.round(rate.price) - lockedCourier.shippingCost
+                      : 0;
                     return (
                       <label
                         key={rate.rate_id}
@@ -664,12 +695,24 @@ export default function FloristShipmentsPage() {
                             <p className="text-xs text-muted-foreground">
                               {rate.rate_name}
                             </p>
+                            {lockedCourier && priceDiff !== 0 && (
+                              <p className="mt-0.5 text-[11px] font-medium text-warning">
+                                Tarif live berbeda{" "}
+                                {priceDiff > 0 ? "+" : ""}
+                                {formatRupiah(priceDiff)} dari ongkir checkout
+                              </p>
+                            )}
                           </div>
                         </div>
                         <div className="text-right">
                           <p className="font-semibold tabular-nums text-primary">
                             {formatRupiah(rate.price)}
                           </p>
+                          {lockedCourier && (
+                            <p className="text-[11px] text-muted-foreground">
+                              Tarif live kurir
+                            </p>
+                          )}
                         </div>
                       </label>
                     );

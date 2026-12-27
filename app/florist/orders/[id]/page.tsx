@@ -539,6 +539,18 @@ export default function OrderDetailPage() {
                   {formatRupiah(order.shippingCost)}
                 </dd>
               </div>
+              {order.shippingCourier &&
+                order.shippingCourier.toLowerCase() !== "default" && (
+                  <div className="flex justify-between">
+                    <dt className="text-white/70">Kurir Pilihan</dt>
+                    <dd className="font-medium uppercase text-white">
+                      {order.shippingCourier}
+                      {order.shippingService
+                        ? ` · ${order.shippingService}`
+                        : ""}
+                    </dd>
+                  </div>
+                )}
               <div className="flex items-baseline justify-between border-t border-white/10 pt-3.5">
                 <dt className="font-semibold text-white">Total Pembayaran</dt>
                 <dd className="text-xl font-bold tabular-nums text-kicker">

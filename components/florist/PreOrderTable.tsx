@@ -21,6 +21,9 @@ export interface PreOrder {
   depositProof?: string | null;
   depositPaidAt?: string | null;
   remainingAmount?: number | null;
+  selectedCourier?: string | null;
+  selectedService?: string | null;
+  quotedShippingCost?: number | null;
   finalProof?: string | null;
   finalPaidAt?: string | null;
   finalDeadline?: string | null;
@@ -228,7 +231,8 @@ export default function PreOrderTable({
                               )}
                             </button>
                             <p className="text-[11px] text-muted-foreground">
-                              DP 50% Lunas · Batas pelunasan:{" "}
+                              DP 50% Lunas · Pilih kurir & ongkir saat bayar ·
+                              Batas:{" "}
                               {order.finalDeadline
                                 ? formatDate(order.finalDeadline)
                                 : formatDate(
@@ -239,9 +243,23 @@ export default function PreOrderTable({
                         )}
 
                         {order.status === "PAID" && !hasShipmentInfo && (
-                          <p className="text-xs text-muted-foreground">
-                            Menunggu supplier mengemas & menerbitkan resi pengiriman
-                          </p>
+                          <div className="space-y-0.5">
+                            <p className="text-xs text-muted-foreground">
+                              Menunggu supplier mengemas & menerbitkan resi
+                              pengiriman
+                            </p>
+                            {order.quotedShippingCost != null &&
+                              order.quotedShippingCost > 0 && (
+                                <p className="text-[11px] font-medium text-foreground">
+                                  Ongkir lunas:{" "}
+                                  {formatRupiah(order.quotedShippingCost)}
+                                  {order.selectedCourier &&
+                                  order.selectedService
+                                    ? ` (${order.selectedCourier.toUpperCase()} · ${order.selectedService.toUpperCase()})`
+                                    : ""}
+                                </p>
+                              )}
+                          </div>
                         )}
 
                         {order.status === "PAID" && hasShipmentInfo && (

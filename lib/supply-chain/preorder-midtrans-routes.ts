@@ -4,6 +4,11 @@ import { snap } from "@/lib/midtrans";
 import prisma from "@/lib/prisma";
 import { PREORDER_DEPOSIT_DEADLINE_DAYS } from "@/lib/config/domain";
 import {
+  B2BShippingError,
+  calculateB2BShippingQuotes,
+  matchB2BShippingRate,
+} from "./b2b-shipping";
+import {
   fetchMidtransPayment,
   finalPaymentDeadline,
   isSettled,
@@ -72,6 +77,9 @@ export async function createPreOrderSnapPayment(
 
     const now = new Date();
     let amount: number | null = null;
+    let shippingCost = 0;
+    let shippingCourier: string | null = preOrder.selectedCourier;
+    let shippingService: string | null = preOrder.selectedService;
 
     if (kind === "DP") {
       if (preOrder.status !== "CONFIRMED") {
@@ -137,6 +145,62 @@ export async function createPreOrderSnapPayment(
           { status: 409 },
         );
       }
+
+      const body = await request.json().catch(() => ({}));
+      const rawCourier =
+        typeof body?.courier === "string" ? body.courier.trim() : "";
+      const rawService =
+        typeof body?.service === "string" ? body.service.trim() : "";
+
+      if ((rawCourier && !rawService) || (!rawCourier && rawService)) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Kurir dan layanan pengiriman harus dipilih lengkap.",
+          },
+          { status: 400 },
+        );
+      }
+
+      if (rawCourier && rawService) {
+        const quote = await calculateB2BShippingQuotes({
+          supplierId: preOrder.announcement.supplierId,
+          floristId: preOrder.floristId,
+          itemName: preOrder.announcement.flowerName,
+          itemValue: preOrder.totalPrice,
+          quantity: preOrder.quantity,
+        });
+        const matchedRate = matchB2BShippingRate(
+          quote.rates,
+          rawCourier,
+          rawService,
+        );
+        if (!matchedRate) {
+          return NextResponse.json(
+            {
+              success: false,
+              message:
+                "Opsi layanan pengiriman yang dipilih tidak tersedia. Silakan hitung ulang ongkir.",
+            },
+            { status: 400 },
+          );
+        }
+
+        shippingCourier = matchedRate.courier.code;
+        shippingService = matchedRate.courier.service_code;
+        shippingCost = matchedRate.price;
+
+        await prisma.harvestPreOrder.updateMany({
+          where: { id: preOrder.id, status: "DEPOSIT_PAID" },
+          data: {
+            selectedCourier: shippingCourier,
+            selectedService: shippingService,
+            quotedShippingCost: shippingCost,
+          },
+        });
+      } else {
+        shippingCost = Math.max(0, preOrder.quotedShippingCost ?? 0);
+      }
     }
 
     const midtransOrderId = paymentOrder(kind, preOrder.id);
@@ -144,23 +208,37 @@ export async function createPreOrderSnapPayment(
       throw new Error("Midtrans order ID too long");
     }
 
+    const grossAmount = kind === "FINAL" ? amount + shippingCost : amount;
     const itemNamePrefix = kind === "DP" ? "DP Pre-Order" : "Pelunasan";
+    const itemDetails = [
+      {
+        id: `${kind}-${preOrder.id}`,
+        price: amount,
+        quantity: 1,
+        name: `${itemNamePrefix} ${preOrder.announcement.flowerName}`.slice(
+          0,
+          50,
+        ),
+      },
+    ];
+    if (kind === "FINAL" && shippingCost > 0) {
+      const label =
+        shippingCourier && shippingService
+          ? `Ongkir ${shippingCourier.toUpperCase()} ${shippingService.toUpperCase()}`
+          : "Ongkos Kirim";
+      itemDetails.push({
+        id: "SHIPPING",
+        price: shippingCost,
+        quantity: 1,
+        name: label.slice(0, 50),
+      });
+    }
     const transaction = await snap.createTransaction({
       transaction_details: {
         order_id: midtransOrderId,
-        gross_amount: amount,
+        gross_amount: grossAmount,
       },
-      item_details: [
-        {
-          id: `${kind}-${preOrder.id}`,
-          price: amount,
-          quantity: 1,
-          name: `${itemNamePrefix} ${preOrder.announcement.flowerName}`.slice(
-            0,
-            50,
-          ),
-        },
-      ],
+      item_details: itemDetails,
       customer_details: {
         first_name: preOrder.florist.name || "Florist Mitra",
         email: preOrder.florist.email || "",
@@ -180,6 +258,8 @@ export async function createPreOrderSnapPayment(
             snapToken: transaction.token,
             redirectUrl: transaction.redirect_url,
             remainingAmount: amount,
+            shippingCost,
+            totalAmount: grossAmount,
             orderId: midtransOrderId,
           };
 
@@ -192,6 +272,12 @@ export async function createPreOrderSnapPayment(
       data: dataPayload,
     });
   } catch (error) {
+    if (error instanceof B2BShippingError) {
+      return NextResponse.json(
+        { success: false, message: error.message },
+        { status: error.status },
+      );
+    }
     reportServerError(`Error creating Midtrans ${kind} transaction:`, error);
     if (error instanceof NextResponse) {
       return error;

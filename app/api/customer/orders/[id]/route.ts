@@ -109,6 +109,8 @@ export const GET = withApiGuard(async (request: Request, { params }: { params: P
 
       subtotal: order.subtotal,
       shippingCost: order.shippingCost,
+      shippingCourier: order.shippingCourier,
+      shippingService: order.shippingService,
       discount: order.discount,
       totalAmount: order.totalAmount,
 

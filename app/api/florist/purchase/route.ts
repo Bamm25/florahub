@@ -1,6 +1,11 @@
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import { parsePaginationParams } from "@/lib/config/domain";
 import prisma from "@/lib/prisma";
+import {
+  B2BShippingError,
+  calculateB2BShippingQuotes,
+  matchB2BShippingRate,
+} from "@/lib/supply-chain/b2b-shipping";
 import { formatRupiah } from "@/lib/utils/formatters";
 import type { Prisma, TransactionStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -16,7 +21,7 @@ export const POST = withApiGuard(async (request: Request) => {
     // Parsing dan validasi request body menggunakan skema Zod
     const body = await request.json();
     const validated = createPurchaseSchema.parse(body);
-    const { stockId, quantity } = validated;
+    const { stockId, quantity, courier, service } = validated;
 
     // Cari data stok bunga milik supplier aktif
     const stock = await prisma.stock.findUnique({
@@ -63,8 +68,49 @@ export const POST = withApiGuard(async (request: Request) => {
       );
     }
 
-    // Hitung total harga transaksi pembelian stok
+    // Hitung total harga bunga (subtotal murni tanpa ongkir agar laporan supplier tetap akurat)
     const totalPrice = stock.pricePerUnit * quantity;
+
+    // Jika florist memilih kurir & layanan, verifikasi tarif otoritatif dari Biteship
+    let selectedCourier: string | null = null;
+    let selectedService: string | null = null;
+    let quotedShippingCost: number | null = null;
+    if ((courier && !service) || (!courier && service)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Kurir dan layanan pengiriman harus dipilih lengkap.",
+        },
+        { status: 400 },
+      );
+    }
+    if (courier && service) {
+      const shippingQuote = await calculateB2BShippingQuotes({
+        supplierId: stock.supplierId,
+        floristId: userId,
+        itemName: stock.name,
+        itemValue: totalPrice,
+        quantity,
+      });
+      const matchedRate = matchB2BShippingRate(
+        shippingQuote.rates,
+        courier,
+        service,
+      );
+      if (!matchedRate) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "Opsi layanan pengiriman yang dipilih tidak tersedia. Silakan hitung ulang ongkir.",
+          },
+          { status: 400 },
+        );
+      }
+      selectedCourier = matchedRate.courier.code;
+      selectedService = matchedRate.courier.service_code;
+      quotedShippingCost = matchedRate.price;
+    }
 
     // Buat data transaksi pembelian stok baru di database
     const transaction = await prisma.stockTransaction.create({
@@ -74,6 +120,9 @@ export const POST = withApiGuard(async (request: Request) => {
         quantity,
         pricePerUnit: stock.pricePerUnit,
         totalPrice,
+        selectedCourier,
+        selectedService,
+        quotedShippingCost,
         status: "PENDING",
       },
       include: {
@@ -118,6 +167,12 @@ export const POST = withApiGuard(async (request: Request) => {
     );
   } catch (error) {
     // Tangani error validasi Zod, otorisasi, atau internal server error
+    if (error instanceof B2BShippingError) {
+      return NextResponse.json(
+        { success: false, message: error.message },
+        { status: error.status },
+      );
+    }
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         {

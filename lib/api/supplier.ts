@@ -168,6 +168,9 @@ export interface StockTransactionItem {
   quantity: number;
   pricePerUnit: number;
   totalPrice: number;
+  selectedCourier?: string | null;
+  selectedService?: string | null;
+  quotedShippingCost?: number | null;
   status: "PENDING" | "PAID" | "SHIPPED" | "DELIVERED" | "CANCELLED";
   paymentProof: string | null;
   courier?: string | null;
@@ -475,11 +478,41 @@ export async function getPreOrderDepositSnapToken(preOrderId: string): Promise<{
   return result.data;
 }
 
+// Mengambil tarif kurir B2B saat florist hendak melunasi pre-order
+export async function getPreOrderShippingRates(
+  preOrderId: string,
+): Promise<{
+  rates: SupplierBiteshipRate[];
+  cheapest: SupplierBiteshipRate;
+  weightInGrams: number;
+  origin: { city: string; postalCode: string };
+  destination: { city: string; postalCode: string };
+}> {
+  const result = await fetchJson<{
+    success: boolean;
+    data: {
+      rates: SupplierBiteshipRate[];
+      cheapest: SupplierBiteshipRate;
+      weightInGrams: number;
+      origin: { city: string; postalCode: string };
+      destination: { city: string; postalCode: string };
+    };
+  }>(`/api/florist/preorders/${preOrderId}/rates`, {
+    method: "POST",
+  });
+  return result.data;
+}
+
 // Request token transaksi Midtrans Snap untuk pelunasan pre-order
-export async function getPreOrderFinalSnapToken(preOrderId: string): Promise<{
+export async function getPreOrderFinalSnapToken(
+  preOrderId: string,
+  shipping?: { courier: string; service: string },
+): Promise<{
   snapToken: string;
   redirectUrl: string;
   remainingAmount: number;
+  shippingCost?: number;
+  totalAmount?: number;
   orderId: string;
 }> {
   const result = await fetchJson<{
@@ -488,10 +521,13 @@ export async function getPreOrderFinalSnapToken(preOrderId: string): Promise<{
       snapToken: string;
       redirectUrl: string;
       remainingAmount: number;
+      shippingCost?: number;
+      totalAmount?: number;
       orderId: string;
     };
   }>(`/api/florist/preorders/${preOrderId}/pay-final`, {
     method: "POST",
+    body: shipping ? JSON.stringify(shipping) : undefined,
   });
   return result.data;
 }
@@ -624,6 +660,9 @@ export interface SupplierReadyToShipOrder {
   orderType: "PREORDER" | "DIRECT_SALE";
   orderNumber: string;
   totalAmount: number;
+  selectedCourier?: string | null;
+  selectedService?: string | null;
+  quotedShippingCost?: number | null;
   quantity: number;
   itemName: string;
   weight: number;
@@ -685,19 +724,46 @@ export async function getSupplierReadyToShipOrders(
   return result.data.orders;
 }
 
+export interface SupplierLockedCourier {
+  courier: string;
+  service: string;
+  shippingCost: number;
+}
+
+// Mengambil tarif kurir Biteship real-time beserta metadata kurir terkunci
+export async function getSupplierBiteshipRateQuote(
+  orderType: "PREORDER" | "DIRECT_SALE",
+  orderId: string,
+): Promise<{
+  rates: SupplierBiteshipRate[];
+  lockedCourier: SupplierLockedCourier | null;
+  message?: string;
+}> {
+  const result = await fetchJson<{
+    success: boolean;
+    message?: string;
+    data: {
+      rates: SupplierBiteshipRate[];
+      lockedCourier?: SupplierLockedCourier | null;
+    };
+  }>("/api/supplier/shipments/rates", {
+    method: "POST",
+    body: JSON.stringify({ orderType, orderId }),
+  });
+  return {
+    rates: result.data.rates,
+    lockedCourier: result.data.lockedCourier ?? null,
+    message: result.message,
+  };
+}
+
 // Mengambil tarif kurir Biteship real-time
 export async function getSupplierBiteshipRates(
   orderType: "PREORDER" | "DIRECT_SALE",
   orderId: string,
 ): Promise<SupplierBiteshipRate[]> {
-  const result = await fetchJson<{
-    success: boolean;
-    data: { rates: SupplierBiteshipRate[] };
-  }>("/api/supplier/shipments/rates", {
-    method: "POST",
-    body: JSON.stringify({ orderType, orderId }),
-  });
-  return result.data.rates;
+  const quote = await getSupplierBiteshipRateQuote(orderType, orderId);
+  return quote.rates;
 }
 
 // Membuat pengiriman otomatis Biteship & menerbitkan nomor resi
@@ -872,15 +938,48 @@ export async function getSupplierStocksMarketplace(
 }
 
 // Florist membeli stok bunga langsung dari supplier
+// Menghitung tarif kurir B2B dari kebun supplier ke toko florist sebelum checkout stok langsung
+export async function getDirectPurchaseShippingRates(
+  stockId: string,
+  quantity: number,
+): Promise<{
+  rates: SupplierBiteshipRate[];
+  cheapest: SupplierBiteshipRate;
+  weightInGrams: number;
+  origin: { city: string; postalCode: string };
+  destination: { city: string; postalCode: string };
+}> {
+  const result = await fetchJson<{
+    success: boolean;
+    data: {
+      rates: SupplierBiteshipRate[];
+      cheapest: SupplierBiteshipRate;
+      weightInGrams: number;
+      origin: { city: string; postalCode: string };
+      destination: { city: string; postalCode: string };
+    };
+  }>("/api/florist/purchase/rates", {
+    method: "POST",
+    body: JSON.stringify({ stockId, quantity }),
+  });
+  return result.data;
+}
+
 export async function purchaseSupplierStock(
   stockId: string,
   quantity: number,
+  shipping?: { courier: string; service: string },
 ): Promise<StockTransactionItem> {
   const result = await fetchJson<{ success: boolean; data: StockTransactionItem }>(
     "/api/florist/purchase",
     {
       method: "POST",
-      body: JSON.stringify({ stockId, quantity }),
+      body: JSON.stringify({
+        stockId,
+        quantity,
+        courier: shipping?.courier,
+        service: shipping?.service,
+      }),
     },
   );
   return result.data;

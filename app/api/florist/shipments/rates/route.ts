@@ -103,8 +103,8 @@ export const POST = withApiGuard(async (req: NextRequest) => {
       height: 10,
       length: 15,
       width: 10,
-      weight:
-        (item.product?.weight || DEFAULT_PRODUCT_WEIGHT_GRAMS) * item.quantity,
+      // Biteship mengalikan weight × quantity per item, jadi kirim berat satuan.
+      weight: item.product?.weight || DEFAULT_PRODUCT_WEIGHT_GRAMS,
     }));
 
     const biteshipClient = getBiteshipClient();
@@ -131,15 +131,46 @@ export const POST = withApiGuard(async (req: NextRequest) => {
       availableInsurance: rate.available_for_insurance,
     }));
 
+    const lockedCourierCode = order.shippingCourier?.trim().toLowerCase() || "";
+    const lockedServiceCode = order.shippingService?.trim().toLowerCase() || "";
+    const hasLockedCourier = Boolean(
+      lockedCourierCode &&
+        lockedServiceCode &&
+        lockedCourierCode !== "default",
+    );
+
+    const finalRates = hasLockedCourier
+      ? formattedRates.filter(
+          (rate) =>
+            (rate.courier.code.toLowerCase() === lockedCourierCode ||
+              rate.courier.name.toLowerCase() === lockedCourierCode) &&
+            (rate.courier.service_code.toLowerCase() === lockedServiceCode ||
+              rate.courier.service_name.toLowerCase() === lockedServiceCode),
+        )
+      : formattedRates;
+
+    const lockedCourier = hasLockedCourier
+      ? {
+          courier: order.shippingCourier!,
+          service: order.shippingService!,
+          shippingCost: order.shippingCost,
+        }
+      : null;
+
     return NextResponse.json({
       success: true,
-      message: "Ongkos kirim berhasil diambil",
+      message:
+        hasLockedCourier && finalRates.length === 0
+          ? `Tarif untuk kurir pilihan customer (${order.shippingCourier!.toUpperCase()} · ${order.shippingService!.toUpperCase()}) tidak tersedia saat ini`
+          : "Ongkos kirim berhasil diambil",
       data: {
-        rates: formattedRates,
+        rates: finalRates,
+        lockedCourier,
         origin: rates.origin,
         destination: rates.destination,
       },
-      rates: formattedRates,
+      rates: finalRates,
+      lockedCourier,
       origin: rates.origin,
       destination: rates.destination,
     });

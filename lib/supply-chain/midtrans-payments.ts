@@ -75,7 +75,12 @@ export async function settlePreorder(payment: MidtransPayment, kind: "DP" | "FIN
       },
     });
     if (!order) return { changed: false, reason: "Pre-order not found" };
-    const amount = kind === "DP" ? order.depositAmount : order.remainingAmount;
+    const amount =
+      kind === "DP"
+        ? order.depositAmount
+        : order.remainingAmount != null
+          ? order.remainingAmount + Math.max(0, order.quotedShippingCost ?? 0)
+          : null;
     if (!amount || !matchesPayment(payment, kind, id, amount)) return { changed: false, reason: "Payment identity or amount mismatch" };
     if (kind === "DP" && order.depositProof?.startsWith("MIDTRANS:") && order.depositProof !== `MIDTRANS:${payment.transaction_id}`) return { changed: false, reason: "Different DP transaction already recorded; reconcile payment" };
     if (kind === "FINAL" && order.finalProof?.startsWith("MIDTRANS:") && order.finalProof !== `MIDTRANS:${payment.transaction_id}`) return { changed: false, reason: "Different final transaction already recorded; reconcile payment" };
@@ -167,7 +172,9 @@ export async function settleStock(payment: MidtransPayment, id: string) {
   const result = await prisma.$transaction(async (tx) => {
     const sale = await tx.stockTransaction.findUnique({ where: { id }, include: { stock: true } });
     if (!sale) return { changed: false, reason: "Sale not found" };
-    if (!matchesPayment(payment, "STOCK", id, sale.totalPrice)) return { changed: false, reason: "Payment identity or amount mismatch" };
+    const shippingCost = Math.max(0, sale.quotedShippingCost ?? 0);
+    const expectedAmount = sale.totalPrice + shippingCost;
+    if (!matchesPayment(payment, "STOCK", id, expectedAmount)) return { changed: false, reason: "Payment identity or amount mismatch" };
     if (sale.status !== "PENDING") return { changed: false, reason: ["PAID", "SHIPPED", "DELIVERED"].includes(sale.status) && sale.paymentProof === `MIDTRANS:${payment.transaction_id}` ? "Already processed" : "Sale not eligible; reconcile payment" };
     const reserved = await tx.stock.updateMany({ where: { id: sale.stockId, quantity: { gte: sale.quantity }, isAvailable: true }, data: { quantity: { decrement: sale.quantity } } });
     if (!reserved.count) return { changed: false, reason: "Insufficient stock; resolve payment manually" };
@@ -183,7 +190,7 @@ export async function settleStock(payment: MidtransPayment, id: string) {
       audit: {
         userId: sale.floristId,
         entityId: sale.id,
-        amount: sale.totalPrice,
+        amount: expectedAmount,
         quantity: sale.quantity,
       },
     };

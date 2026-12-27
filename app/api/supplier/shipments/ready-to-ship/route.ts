@@ -72,6 +72,9 @@ export const GET = withApiGuard(async (request: Request) => {
           orderType: "PREORDER" as const,
           orderNumber: `PO-${p.id.slice(-8).toUpperCase()}`,
           totalAmount: p.totalPrice,
+          selectedCourier: p.selectedCourier,
+          selectedService: p.selectedService,
+          quotedShippingCost: p.quotedShippingCost,
           quantity: p.quantity,
           itemName: `${p.announcement.flowerName} (${p.announcement.variety || "Standar"})`,
           weight: p.quantity * 100, // gram
@@ -93,6 +96,9 @@ export const GET = withApiGuard(async (request: Request) => {
           orderType: "DIRECT_SALE" as const,
           orderNumber: `SL-${s.id.slice(-8).toUpperCase()}`,
           totalAmount: s.totalPrice,
+          selectedCourier: s.selectedCourier,
+          selectedService: s.selectedService,
+          quotedShippingCost: s.quotedShippingCost,
           quantity: s.quantity,
           itemName: `${s.stock.name} (${s.stock.variety || "Standar"})`,
           weight: s.quantity * 100, // gram

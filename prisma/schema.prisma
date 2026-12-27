@@ -154,6 +154,8 @@ model Order {
   totalAmount      Int
   subtotal         Int
   shippingCost     Int          @default(0)
+  shippingCourier  String?      @db.VarChar(50)
+  shippingService  String?      @db.VarChar(50)
   discount         Int          @default(0)
   status           OrderStatus  @default(PENDING)
   isPreorder       Boolean      @default(false)
@@ -269,8 +271,11 @@ model StockTransaction {
   floristId        String            @db.Char(25)
   quantity         Int
   pricePerUnit     Int
-  totalPrice       Int
-  status           TransactionStatus @default(PENDING)
+  totalPrice         Int
+  selectedCourier    String?           @db.VarChar(50)
+  selectedService    String?           @db.VarChar(50)
+  quotedShippingCost Int?
+  status             TransactionStatus @default(PENDING)
   paymentProof     String?           @db.VarChar(500)
   courier          String?           @db.VarChar(100)
   service          String?           @db.VarChar(50)
@@ -338,8 +343,11 @@ model HarvestPreOrder {
   depositDeadline  DateTime?
   depositProof     String?               @db.VarChar(500)
   depositPaidAt    DateTime?
-  remainingAmount  Int?
-  finalProof       String?               @db.VarChar(500)
+  remainingAmount    Int?
+  selectedCourier    String?               @db.VarChar(50)
+  selectedService    String?               @db.VarChar(50)
+  quotedShippingCost Int?
+  finalProof         String?               @db.VarChar(500)
   finalPaidAt      DateTime?
   finalDeadline    DateTime?
   courier          String?               @db.VarChar(100)

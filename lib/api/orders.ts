@@ -8,6 +8,8 @@ export interface OrderDetail {
   notes: string | null;
   subtotal: number;
   shippingCost: number;
+  shippingCourier?: string | null;
+  shippingService?: string | null;
   discount: number;
   totalAmount: number;
   createdAt: string;

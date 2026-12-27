@@ -95,11 +95,17 @@ export const POST = withApiGuard(async (request: Request) => {
     });
 
     let verifiedShippingCost: number;
+    let verifiedShippingCourier: string | null = null;
+    let verifiedShippingService: string | null = null;
     if (courier && service) {
+      const targetCourier = courier.trim().toLowerCase();
+      const targetService = service.trim().toLowerCase();
       const matchedRate = shippingQuote.rates.find(
         (rate) =>
-          rate.courier.toLowerCase() === courier.trim().toLowerCase() &&
-          rate.service.toLowerCase() === service.trim().toLowerCase(),
+          (rate.courier.toLowerCase() === targetCourier ||
+            rate.courierCode?.toLowerCase() === targetCourier) &&
+          (rate.service.toLowerCase() === targetService ||
+            rate.serviceCode?.toLowerCase() === targetService),
       );
       if (!matchedRate) {
         return NextResponse.json(
@@ -111,6 +117,12 @@ export const POST = withApiGuard(async (request: Request) => {
         );
       }
       verifiedShippingCost = matchedRate.price;
+      verifiedShippingCourier =
+        matchedRate.courierCode?.toLowerCase() ||
+        matchedRate.courier.trim().toLowerCase();
+      verifiedShippingService =
+        matchedRate.serviceCode?.toLowerCase() ||
+        matchedRate.service.trim().toLowerCase();
     } else {
       const priceMatched = shippingQuote.rates.find(
         (rate) => rate.price === shippingCost,
@@ -126,6 +138,12 @@ export const POST = withApiGuard(async (request: Request) => {
         );
       }
       verifiedShippingCost = priceMatched.price;
+      verifiedShippingCourier =
+        priceMatched.courierCode?.toLowerCase() ||
+        priceMatched.courier.trim().toLowerCase();
+      verifiedShippingService =
+        priceMatched.serviceCode?.toLowerCase() ||
+        priceMatched.service.trim().toLowerCase();
     }
 
     const today = new Date();
@@ -217,6 +235,8 @@ export const POST = withApiGuard(async (request: Request) => {
           addressId,
           subtotal,
           shippingCost: verifiedShippingCost,
+          shippingCourier: verifiedShippingCourier,
+          shippingService: verifiedShippingService,
           discount,
           totalAmount,
           status: isZeroTotal ? "PAID" : "PENDING",

@@ -1,14 +1,12 @@
 import { reportServerError } from "@/lib/server-error-report";
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import {
-  B2B_STEM_WEIGHT_GRAMS,
-  MIN_B2B_WEIGHT_GRAMS,
-  SUPPORTED_COURIER_LIST,
-} from "@/lib/config/domain";
-import { formatRupiah } from "@/lib/utils/formatters";
+  B2BShippingError,
+  calculateB2BShippingQuotes,
+  filterLockedB2BRates,
+  hasLockedB2BCourier,
+} from "@/lib/supply-chain/b2b-shipping";
 import prisma from "@/lib/prisma";
-import { getBiteshipClient } from "@/lib/biteship";
-import type { BiteshipRateItem } from "@/lib/biteship";
 import { NextResponse } from "next/server";
 import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
@@ -35,6 +33,9 @@ export const POST = withApiGuard(async (request: Request) => {
     let itemName = "";
     let itemValue = 0;
     let quantity = 1;
+    let selectedCourier: string | null = null;
+    let selectedService: string | null = null;
+    let quotedShippingCost: number | null = null;
 
     if (orderType === "PREORDER") {
       const preOrder = await prisma.harvestPreOrder.findUnique({
@@ -62,6 +63,9 @@ export const POST = withApiGuard(async (request: Request) => {
       itemName = preOrder.announcement.flowerName;
       itemValue = preOrder.totalPrice;
       quantity = preOrder.quantity;
+      selectedCourier = preOrder.selectedCourier;
+      selectedService = preOrder.selectedService;
+      quotedShippingCost = preOrder.quotedShippingCost;
     } else {
       const sale = await prisma.stockTransaction.findUnique({
         where: { id: orderId },
@@ -88,102 +92,53 @@ export const POST = withApiGuard(async (request: Request) => {
       itemName = sale.stock.name;
       itemValue = sale.totalPrice;
       quantity = sale.quantity;
+      selectedCourier = sale.selectedCourier;
+      selectedService = sale.selectedService;
+      quotedShippingCost = sale.quotedShippingCost;
     }
 
-    // 1. Alamat asal penjemputan (Kebun Supplier)
-    const supplierAddress = await prisma.address.findFirst({
-      where: { userId: supplierId },
-      orderBy: { isDefault: "desc" },
+    const quote = await calculateB2BShippingQuotes({
+      supplierId,
+      floristId,
+      itemName,
+      itemValue,
+      quantity,
     });
-    if (!supplierAddress?.postalCode) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Alamat kebun supplier belum memiliki kode pos",
-        },
-        { status: 400 },
-      );
-    }
 
-    // 2. Alamat tujuan pengantaran (Toko Florist)
-    let floristAddress = await prisma.address.findFirst({
-      where: { userId: floristId, isDefault: true },
-    });
-    if (!floristAddress) {
-      floristAddress = await prisma.address.findFirst({
-        where: { userId: floristId },
-      });
-    }
+    const isLocked = hasLockedB2BCourier(selectedCourier, selectedService);
+    const finalRates = isLocked
+      ? filterLockedB2BRates(quote.rates, selectedCourier, selectedService)
+      : quote.rates;
 
-    if (
-      !floristAddress ||
-      !/^\d{5}$/.test(floristAddress.postalCode) ||
-      !/^\d{5}$/.test(supplierAddress.postalCode)
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Alamat penjemputan/tujuan dan kode pos valid wajib diisi",
-        },
-        { status: 400 },
-      );
-    }
-    const destinationPostalCode = floristAddress.postalCode;
-
-    // 3. Spesifikasi barang untuk Biteship
-    const weightInGrams = Math.max(
-      MIN_B2B_WEIGHT_GRAMS,
-      quantity * B2B_STEM_WEIGHT_GRAMS,
-    );
-    const items: BiteshipRateItem[] = [
-      {
-        name: `Bunga Potong Segar - ${itemName}`,
-        value: Math.round(itemValue),
-        quantity: 1,
-        height: 20,
-        length: 40,
-        width: 20,
-        weight: weightInGrams,
-      },
-    ];
-
-    // 4. Panggil Biteship Client
-    const biteshipClient = getBiteshipClient();
-    const ratesData = await biteshipClient.getRates(
-      Number.parseInt(supplierAddress.postalCode, 10),
-      Number.parseInt(destinationPostalCode, 10),
-      items,
-      SUPPORTED_COURIER_LIST,
-    );
-
-    const formattedRates = (ratesData.pricing || []).map((r) => ({
-      courier: {
-        code: r.courier_code || r.company,
-        name: r.courier_name,
-        service_name: r.courier_service_name,
-        service_code: r.courier_service_code,
-      },
-      price: r.price,
-      estimated_days: r.duration || r.shipment_duration_range,
-      rate_id: `${r.courier_code || r.company}-${r.courier_service_code}`,
-      rate_name: `${r.courier_name} ${r.courier_service_name} (${r.duration || "1-2 hari"}) - ${formatRupiah(r.price)}`,
-    }));
+    const lockedCourier = isLocked
+      ? {
+          courier: selectedCourier!,
+          service: selectedService!,
+          shippingCost: quotedShippingCost ?? 0,
+        }
+      : null;
 
     return NextResponse.json({
       success: true,
+      message:
+        isLocked && finalRates.length === 0
+          ? `Tarif untuk kurir pilihan florist (${selectedCourier!.toUpperCase()} · ${selectedService!.toUpperCase()}) tidak tersedia saat ini`
+          : undefined,
       data: {
-        origin: {
-          city: supplierAddress.city,
-          postalCode: supplierAddress.postalCode,
-        },
-        destination: {
-          city: floristAddress.city,
-          postalCode: destinationPostalCode,
-        },
-        rates: formattedRates,
+        origin: quote.origin,
+        destination: quote.destination,
+        weightInGrams: quote.weightInGrams,
+        lockedCourier,
+        rates: finalRates,
       },
     });
   } catch (error) {
+    if (error instanceof B2BShippingError) {
+      return NextResponse.json(
+        { success: false, message: error.message },
+        { status: error.status },
+      );
+    }
     reportServerError("Error calculating Biteship rates for supplier:", error);
     if (error instanceof NextResponse) {
       return error;

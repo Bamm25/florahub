@@ -12,12 +12,14 @@ import ShipmentTrackingModal from "@/components/ui/ShipmentTrackingModal";
 import { formatRupiah, formatDateTime } from "@/lib/utils/formatters";
 import {
   getSupplierStocksMarketplace,
+  getDirectPurchaseShippingRates,
   purchaseSupplierStock,
   getDirectSaleSnapToken,
   confirmDirectPurchaseMidtrans,
   receiveDirectPurchase,
   getFloristStockPurchases,
   FloristStockPurchase,
+  SupplierBiteshipRate,
   SupplierMarketplaceStock,
 } from "@/lib/api/supplier";
 
@@ -40,6 +42,11 @@ export default function FloristSupplierStocksPage() {
   const [selectedStock, setSelectedStock] =
     useState<SupplierMarketplaceStock | null>(null);
   const [buyQuantity, setBuyQuantity] = useState("50");
+  const [shippingRates, setShippingRates] = useState<SupplierBiteshipRate[]>([]);
+  const [selectedRateId, setSelectedRateId] = useState<string>("");
+  const [shippingWeightGrams, setShippingWeightGrams] = useState<number | null>(null);
+  const [isFetchingRates, setIsFetchingRates] = useState(false);
+  const [ratesError, setRatesError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [buySuccess, setBuySuccess] = useState<string | null>(null);
   const [purchases, setPurchases] = useState<FloristStockPurchase[]>([]);
@@ -186,10 +193,62 @@ export default function FloristSupplierStocksPage() {
   const openBuyModal = (stock: SupplierMarketplaceStock) => {
     setSelectedStock(stock);
     setBuyQuantity(String(Math.min(50, stock.quantity)));
+    setShippingRates([]);
+    setSelectedRateId("");
+    setShippingWeightGrams(null);
+    setRatesError(null);
     setBuySuccess(null);
     setBuyError(null);
     setIsBuyModalOpen(true);
   };
+
+  useEffect(() => {
+    if (!isBuyModalOpen || !selectedStock) return;
+    const qty = Number(buyQuantity);
+    if (!Number.isSafeInteger(qty) || qty <= 0 || qty > selectedStock.quantity) {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setIsFetchingRates(true);
+      setRatesError(null);
+      try {
+        const quote = await getDirectPurchaseShippingRates(
+          selectedStock.id,
+          qty,
+        );
+        if (cancelled) return;
+        setShippingRates(quote.rates);
+        setShippingWeightGrams(quote.weightInGrams);
+        setSelectedRateId((current) =>
+          quote.rates.some((rate) => rate.rate_id === current)
+            ? current
+            : quote.cheapest?.rate_id || quote.rates[0]?.rate_id || "",
+        );
+      } catch (err) {
+        if (cancelled) return;
+        setShippingRates([]);
+        setSelectedRateId("");
+        setShippingWeightGrams(null);
+        setRatesError(
+          err instanceof Error
+            ? err.message
+            : "Gagal memuat tarif pengiriman kurir",
+        );
+      } finally {
+        if (!cancelled) setIsFetchingRates(false);
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isBuyModalOpen, selectedStock, buyQuantity]);
+
+  const selectedShippingRate =
+    shippingRates.find((rate) => rate.rate_id === selectedRateId) ?? null;
 
   const handleBuySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -206,10 +265,18 @@ export default function FloristSupplierStocksPage() {
       return;
     }
 
+    if (!selectedShippingRate) {
+      setBuyError("Pilih kurir pengiriman terlebih dahulu.");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       setBuyError(null);
-      const transaction = await purchaseSupplierStock(selectedStock.id, qty);
+      const transaction = await purchaseSupplierStock(selectedStock.id, qty, {
+        courier: selectedShippingRate.courier.code,
+        service: selectedShippingRate.courier.service_code,
+      });
       setBuySuccess(`Pesanan ${qty} tangkai ${selectedStock.name} dibuat. Pembayaran belum lunas; silakan lanjutkan pembayaran.`);
       void fetchStocks();
       void fetchPurchases();
@@ -428,16 +495,42 @@ export default function FloristSupplierStocksPage() {
                     )}
                   </div>
 
-                  <div className="flex items-baseline justify-between border-t border-border pt-2.5">
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      Dipesan{" "}
-                      <time dateTime={order.createdAt}>
-                        {formatDateTime(order.createdAt)}
-                      </time>
-                    </span>
-                    <span className="text-base font-bold tabular-nums text-foreground">
-                      {formatRupiah(order.totalPrice)}
-                    </span>
+                  <div className="space-y-1.5 border-t border-border pt-2.5 text-xs">
+                    {order.quotedShippingCost != null &&
+                      order.quotedShippingCost > 0 && (
+                        <>
+                          <div className="flex justify-between text-muted-foreground">
+                            <span>Subtotal Bunga</span>
+                            <span className="tabular-nums text-foreground">
+                              {formatRupiah(order.totalPrice)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-muted-foreground">
+                            <span>
+                              Ongkir
+                              {order.selectedCourier && order.selectedService
+                                ? ` (${order.selectedCourier.toUpperCase()} · ${order.selectedService.toUpperCase()})`
+                                : ""}
+                            </span>
+                            <span className="tabular-nums text-foreground">
+                              {formatRupiah(order.quotedShippingCost)}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    <div className="flex items-baseline justify-between">
+                      <span className="tabular-nums text-muted-foreground">
+                        Dipesan{" "}
+                        <time dateTime={order.createdAt}>
+                          {formatDateTime(order.createdAt)}
+                        </time>
+                      </span>
+                      <span className="text-base font-bold tabular-nums text-foreground">
+                        {formatRupiah(
+                          order.totalPrice + (order.quotedShippingCost ?? 0),
+                        )}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -737,19 +830,124 @@ export default function FloristSupplierStocksPage() {
                 max={selectedStock.quantity}
                 required
                 value={buyQuantity}
-                onChange={(e) => setBuyQuantity(e.target.value)}
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  setBuyQuantity(nextVal);
+                  const nextQty = Number(nextVal);
+                  if (
+                    !Number.isSafeInteger(nextQty) ||
+                    nextQty <= 0 ||
+                    nextQty > selectedStock.quantity
+                  ) {
+                    setShippingRates([]);
+                    setSelectedRateId("");
+                    setShippingWeightGrams(null);
+                    setRatesError(null);
+                  }
+                }}
                 className="input-field mt-1 w-full text-xs font-semibold tabular-nums"
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-border bg-surface p-3 text-xs">
-              <span className="text-muted-foreground">Estimasi Total Harga</span>
-              <span className="text-base font-bold tabular-nums text-foreground">
-                {formatRupiah(
-                  (parseInt(buyQuantity, 10) || 0) * selectedStock.pricePerUnit,
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-foreground">
+                  Pilih Kurir Pengiriman <span className="text-error">*</span>
+                </p>
+                {shippingWeightGrams != null && (
+                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                    Berat {(shippingWeightGrams / 1000).toFixed(1)} kg
+                  </span>
                 )}
-              </span>
+              </div>
+
+              {isFetchingRates ? (
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-container-low py-5 text-xs text-muted-foreground">
+                  <Loader2
+                    className="h-4 w-4 animate-spin text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>Menghitung tarif kurir dari kebun...</span>
+                </div>
+              ) : ratesError ? (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-error/30 bg-error/5 p-3 text-xs text-error"
+                >
+                  {ratesError}
+                </div>
+              ) : shippingRates.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
+                  Masukkan jumlah tangkai valid untuk memuat tarif kurir.
+                </div>
+              ) : (
+                <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
+                  {shippingRates.map((rate) => {
+                    const isSelected = selectedRateId === rate.rate_id;
+                    return (
+                      <label
+                        key={rate.rate_id}
+                        className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 transition-colors ${
+                          isSelected
+                            ? "border-primary bg-primary/5"
+                            : "border-border bg-card hover:bg-surface-container-low"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            type="radio"
+                            name="b2b_courier_rate"
+                            value={rate.rate_id}
+                            checked={isSelected}
+                            onChange={() => setSelectedRateId(rate.rate_id)}
+                            className="text-primary focus:ring-primary"
+                          />
+                          <div>
+                            <p className="text-xs font-bold text-foreground">
+                              {rate.courier.name} · {rate.courier.service_name}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Estimasi {rate.estimated_days}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-xs font-bold tabular-nums text-primary">
+                          {formatRupiah(rate.price)}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </div>
+
+            <dl className="space-y-1.5 rounded-xl border border-border bg-surface p-3 text-xs">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Subtotal Bunga</dt>
+                <dd className="font-semibold tabular-nums text-foreground">
+                  {formatRupiah(
+                    (parseInt(buyQuantity, 10) || 0) * selectedStock.pricePerUnit,
+                  )}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Ongkos Kirim</dt>
+                <dd className="font-semibold tabular-nums text-foreground">
+                  {selectedShippingRate
+                    ? formatRupiah(selectedShippingRate.price)
+                    : "-"}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between border-t border-border pt-2">
+                <dt className="font-semibold text-foreground">Total Bayar</dt>
+                <dd className="text-base font-bold tabular-nums text-foreground">
+                  {formatRupiah(
+                    (parseInt(buyQuantity, 10) || 0) * selectedStock.pricePerUnit +
+                      (selectedShippingRate?.price ?? 0),
+                  )}
+                </dd>
+              </div>
+            </dl>
 
             <div className="flex justify-end gap-3 border-t border-border pt-3">
               <button
@@ -761,7 +959,9 @@ export default function FloristSupplierStocksPage() {
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={
+                  isSubmitting || isFetchingRates || !selectedShippingRate
+                }
                 className="inline-flex items-center gap-2 rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
               >
                 {isSubmitting && (
