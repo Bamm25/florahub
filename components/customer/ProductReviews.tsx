@@ -40,7 +40,7 @@ export default function ProductReviews({
           </h2>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-5 py-3.5">
+        <div className="flex w-fit items-center gap-3 rounded-2xl border border-border bg-card px-5 py-3.5">
           <Star className="h-5 w-5 fill-warning text-warning" aria-hidden="true" />
           <span className="text-2xl font-extrabold tabular-nums text-foreground">
             {averageRating.toFixed(1)}
@@ -74,15 +74,15 @@ export default function ProductReviews({
           {reviews.map((review) => (
             <article
               key={review.id}
-              className="rounded-2xl border border-border bg-card p-5 sm:p-6"
+              className="rounded-2xl border border-border bg-card p-4 sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-sm font-bold text-foreground">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-sm font-bold text-foreground">
                     {review.user.name.charAt(0).toUpperCase()}
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">
                       {review.user.name}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -91,7 +91,7 @@ export default function ProductReviews({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1" aria-label={`Rating ${review.rating} dari 5 bintang`}>
+                <div className="flex shrink-0 items-center gap-1" aria-label={`Rating ${review.rating} dari 5 bintang`}>
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
@@ -107,7 +107,7 @@ export default function ProductReviews({
               </div>
 
               {review.comment && (
-                <p className="mt-3.5 text-sm leading-relaxed text-foreground/90">
+                <p className="mt-3.5 break-words text-sm leading-relaxed text-foreground/90">
                   {review.comment}
                 </p>
               )}

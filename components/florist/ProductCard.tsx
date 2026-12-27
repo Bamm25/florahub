@@ -75,9 +75,9 @@ export default function ProductCard({
         </div>
 
         {/* Product Details */}
-        <div className="space-y-2.5 p-4">
-          <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 space-y-2.5 p-4">
+          <div className="min-w-0">
+            <span className="block truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {product.category.name}
             </span>
             <h3 className="mt-0.5 line-clamp-1 text-sm font-bold text-foreground">
@@ -85,7 +85,7 @@ export default function ProductCard({
             </h3>
           </div>
 
-          <div className="flex items-baseline justify-between border-t border-border/60 pt-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border/60 pt-2">
             <p className="text-base font-bold tabular-nums text-foreground">
               {formatRupiah(product.price)}
             </p>
@@ -110,7 +110,7 @@ export default function ProductCard({
           <button
             type="button"
             onClick={() => onProduce(product)}
-            className="inline-flex min-h-9 items-center justify-center rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex min-h-10 items-center justify-center rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             title="Produksi Produk Jadi"
           >
             Produksi
@@ -118,7 +118,7 @@ export default function ProductCard({
           <button
             type="button"
             onClick={() => onViewComponents(product)}
-            className="inline-flex min-h-9 items-center justify-center rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+            className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
             title="Lihat Komponen BOM"
           >
             BOM
@@ -126,14 +126,14 @@ export default function ProductCard({
           <button
             type="button"
             onClick={() => onEdit(product)}
-            className="inline-flex min-h-9 items-center justify-center rounded-sm px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-surface-container-low hover:text-foreground"
+            className="inline-flex min-h-10 items-center justify-center rounded-sm px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-surface-container-low hover:text-foreground"
           >
             Edit
           </button>
           <button
             type="button"
             onClick={() => onDelete(product.id)}
-            className="inline-flex min-h-9 items-center justify-center rounded-sm px-2.5 py-1.5 text-xs font-semibold text-error transition-colors hover:bg-error/10"
+            className="inline-flex min-h-10 items-center justify-center rounded-sm px-2.5 py-1.5 text-xs font-semibold text-error transition-colors hover:bg-error/10"
             title="Hapus"
           >
             Hapus

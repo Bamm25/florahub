@@ -33,47 +33,44 @@ export function OutgoingShipmentTable({
         orders.map((order) => (
           <article
             key={order.id}
-            className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-foreground/25"
+            className="flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-foreground/25 sm:p-5"
           >
             <div>
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <Link
-                    href={`/florist/orders/${order.id}`}
-                    className="font-mono text-sm font-bold text-foreground hover:text-primary hover:underline"
-                  >
+                <div className="min-w-0 flex-1">
+                  <p className="break-all font-mono text-sm font-bold text-foreground">
                     {order.orderNumber ?? "N/A"}
-                  </Link>
-                  <p className="mt-0.5 text-xs font-medium text-foreground">
+                  </p>
+                  <p className="mt-0.5 break-words text-xs font-medium text-foreground">
                     {order.user?.name ?? "Unknown"}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="break-all text-xs text-muted-foreground">
                     {order.user?.email ?? ""}
                   </p>
                 </div>
-                <span className="inline-flex items-center rounded-full border border-success/20 bg-success/10 px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                <span className="inline-flex shrink-0 items-center rounded-full border border-success/20 bg-success/10 px-2.5 py-0.5 text-[11px] font-semibold text-success">
                   Lunas
                 </span>
               </div>
 
               <dl className="mt-4 space-y-1.5 border-t border-border pt-3.5 text-xs">
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Total Pesanan</dt>
-                  <dd className="font-semibold tabular-nums text-foreground">
+                  <dd className="shrink-0 font-semibold tabular-nums text-foreground">
                     {formatRupiah(order.totalAmount ?? 0)}
                   </dd>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Biaya Pengiriman</dt>
-                  <dd className="font-semibold tabular-nums text-foreground">
+                  <dd className="shrink-0 font-semibold tabular-nums text-foreground">
                     {formatRupiah(order.shippingCost ?? 0)}
                   </dd>
                 </div>
                 {order.shippingCourier &&
                   order.shippingCourier.toLowerCase() !== "default" && (
-                    <div className="flex justify-between">
-                      <dt className="text-muted-foreground">Kurir Pilihan</dt>
-                      <dd className="font-semibold uppercase text-foreground">
+                    <div className="flex justify-between gap-3">
+                      <dt className="shrink-0 text-muted-foreground">Kurir Pilihan</dt>
+                      <dd className="break-words text-right font-semibold uppercase text-foreground">
                         {order.shippingCourier}
                         {order.shippingService
                           ? ` · ${order.shippingService}`
@@ -84,7 +81,7 @@ export function OutgoingShipmentTable({
               </dl>
             </div>
 
-            <div className="mt-5 flex items-center gap-2">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
               <Link
                 href={`/florist/orders/${order.id}`}
                 className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low"

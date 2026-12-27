@@ -180,10 +180,7 @@ export default function ProductDetailPage() {
             role="alert"
             className="mx-auto max-w-xl rounded-2xl border border-border bg-card p-8 sm:p-10"
           >
-            <p className="text-xs font-medium tracking-[0.04em] text-muted-foreground">
-              Tidak tersedia
-            </p>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {error || "Produk tidak ditemukan"}
             </h1>
             <p className="mt-2.5 text-sm leading-6 text-muted-foreground sm:text-base">
@@ -246,7 +243,7 @@ export default function ProductDetailPage() {
               <li aria-hidden="true">/</li>
               <li
                 aria-current="page"
-                className="max-w-[16rem] truncate font-medium text-white sm:max-w-md"
+                className="max-w-[14rem] truncate font-medium text-white sm:max-w-md"
               >
                 {product.name}
               </li>
@@ -257,9 +254,9 @@ export default function ProductDetailPage() {
 
       {/* Main 2-Column Editorial Product Showcase */}
       <section className="py-8 sm:py-12">
-        <div className="container-custom grid gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-14 xl:gap-16">
+        <div className="container-custom grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-14 xl:gap-16">
           {/* Portrait Gallery Column */}
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border bg-surface-container">
               {activeImage ? (
                 <Image
@@ -311,7 +308,7 @@ export default function ProductDetailPage() {
 
             {galleryImages.length > 1 && (
               <div
-                className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 touch-pan-x"
+                className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-1 pb-1 touch-pan-x"
                 aria-label="Galeri foto produk"
               >
                 {galleryImages.map((img, idx) => {
@@ -344,12 +341,12 @@ export default function ProductDetailPage() {
           </div>
 
           {/* Sticky Editorial Info & Purchase Card */}
-          <div className="lg:sticky lg:top-24 lg:self-start">
+          <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
             <span className="inline-flex items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground">
               {product.category.name}
             </span>
 
-            <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl">
+            <h1 className="mt-3 break-words text-2xl font-extrabold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl">
               {product.name}
             </h1>
 
@@ -392,13 +389,13 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Purchase Panel */}
-            <div className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <div className="flex items-baseline justify-between gap-4 border-b border-border pb-4">
-                <p className="text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
+            <div className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-4">
+                <p className="break-words text-2xl font-extrabold tracking-tight tabular-nums text-foreground sm:text-3xl">
                   {formatRupiah(product.price)}
                 </p>
                 <span
-                  className={`text-sm font-semibold tabular-nums ${
+                  className={`shrink-0 text-sm font-semibold tabular-nums ${
                     isOutOfStock ? "text-error" : "text-success"
                   }`}
                 >
@@ -408,7 +405,7 @@ export default function ProductDetailPage() {
 
               {!isOutOfStock && (
                 <div className="space-y-3 py-4">
-                  <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <label
                       htmlFor="product-quantity"
                       className="text-sm font-medium text-muted-foreground"
@@ -439,7 +436,7 @@ export default function ProductDetailPage() {
                             );
                           }
                         }}
-                        className="h-11 w-14 border-x border-border/60 bg-transparent text-center text-base font-semibold tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                        className="h-11 w-12 border-x border-border/60 bg-transparent text-center text-base font-semibold tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:w-14"
                       />
                       <button
                         type="button"
@@ -456,7 +453,7 @@ export default function ProductDetailPage() {
                   </div>
 
                   {quantity > 1 && (
-                    <div className="flex items-center justify-between text-xs tabular-nums text-muted-foreground">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
                       <span>Subtotal ({quantity} item)</span>
                       <span className="font-semibold text-foreground">
                         {formatRupiah(product.price * quantity)}
@@ -470,7 +467,7 @@ export default function ProductDetailPage() {
                 type="button"
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
-                className="btn-primary mt-2 h-14 w-full text-base disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-primary mt-2 h-14 w-full px-5 text-base disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isOutOfStock ? "Stok Habis" : "Tambah ke Keranjang"}
               </button>
@@ -478,16 +475,16 @@ export default function ProductDetailPage() {
               <div aria-live="polite">
                 {addedMessage && (
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary-container/60 px-4 py-3 text-sm">
-                    <span className="inline-flex items-center gap-2 font-medium text-foreground">
+                    <span className="inline-flex min-w-0 items-center gap-2 break-words font-medium text-foreground">
                       <Check
-                        className="h-4 w-4 text-primary"
+                        className="h-4 w-4 shrink-0 text-primary"
                         aria-hidden="true"
                       />
-                      {addedMessage}
+                      <span>{addedMessage}</span>
                     </span>
                     <Link
                       href="/cart"
-                      className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
+                      className="inline-flex min-h-9 shrink-0 items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
                     >
                       Lihat keranjang
                       <span aria-hidden="true">→</span>
@@ -544,7 +541,7 @@ export default function ProductDetailPage() {
                 <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
                   Deskripsi
                 </h2>
-                <p className="mt-2.5 whitespace-pre-line text-sm leading-7 text-muted-foreground sm:text-base">
+                <p className="mt-2.5 whitespace-pre-line break-words text-sm leading-7 text-muted-foreground sm:text-base">
                   {product.description}
                 </p>
               </div>
@@ -588,24 +585,17 @@ export default function ProductDetailPage() {
       {relatedProducts.length > 0 && (
         <section className="border-t border-border bg-background py-14 sm:py-16">
           <div className="container-custom">
-            <div className="mb-8 flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="mb-8 border-b border-border pb-5">
               <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 Lainnya dari{" "}
                 <span className="font-display font-normal italic text-primary">
                   {product.florist.shopName}
                 </span>
               </h2>
-              <Link
-                href={`/stores/${product.florist.id}`}
-                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                Lihat toko
-                <span aria-hidden="true">→</span>
-              </Link>
             </div>
 
             <div className="@container">
-              <div className="grid grid-cols-1 gap-6 @sm:grid-cols-2 @lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-6 @xl:grid-cols-2 @5xl:grid-cols-4">
                 {relatedProducts.map((item) => (
                   <Link
                     key={item.id}
@@ -636,16 +626,16 @@ export default function ProductDetailPage() {
                       )}
                     </div>
 
-                    <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
-                      <h3 className="line-clamp-2 text-base font-bold text-foreground transition-colors group-hover:text-primary">
+                    <div className="flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-5">
+                      <h3 className="line-clamp-2 break-words text-base font-bold text-foreground transition-colors group-hover:text-primary">
                         {item.name}
                       </h3>
                       <div className="mt-3 flex items-center justify-between gap-2 text-sm tabular-nums">
-                        <span className="font-bold text-foreground">
+                        <span className="min-w-0 truncate font-bold text-foreground">
                           {formatRupiah(item.price)}
                         </span>
                         <span
-                          className={`text-xs font-semibold ${
+                          className={`shrink-0 text-xs font-semibold ${
                             item.stock > 0 ? "text-success" : "text-error"
                           }`}
                         >

@@ -79,7 +79,7 @@ export default function StoreQuickAddButton({
           Masuk
         </>
       ) : (
-        "Keranjang"
+        "Tambah"
       )}
     </button>
   );

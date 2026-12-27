@@ -70,9 +70,318 @@ export default function PreOrderTable({
 }: PreOrderTableProps) {
   const [trackingOrder, setTrackingOrder] = useState<PreOrder | null>(null);
 
+  const renderOrderActions = (order: PreOrder, hasShipmentInfo: boolean) => (
+    <>
+      {order.status === "PENDING" && (
+        <p className="text-xs font-medium text-warning">
+          Menunggu persetujuan supplier
+        </p>
+      )}
+
+      {order.status === "CONFIRMED" && (
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            disabled={payingOrderId === order.id}
+            onClick={() => onPayDeposit?.(order)}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 md:min-h-9"
+          >
+            {payingOrderId === order.id ? (
+              <>
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
+                <span>Menyiapkan pembayaran...</span>
+              </>
+            ) : (
+              <span>
+                Bayar DP 50% ({formatRupiah(order.depositAmount || 0)})
+              </span>
+            )}
+          </button>
+          {order.depositDeadline && (
+            <p className="text-[11px] font-medium text-warning">
+              Batas bayar: {formatDate(order.depositDeadline)}
+            </p>
+          )}
+        </div>
+      )}
+
+      {order.status === "DEPOSIT_PAID" && (
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            disabled={payingOrderId === order.id}
+            onClick={() => onPayFinal?.(order)}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 md:min-h-9"
+          >
+            {payingOrderId === order.id ? (
+              <>
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
+                <span>Menyiapkan pembayaran...</span>
+              </>
+            ) : (
+              <span>
+                Bayar Pelunasan ({formatRupiah(order.remainingAmount || 0)})
+              </span>
+            )}
+          </button>
+          <p className="text-[11px] text-muted-foreground">
+            DP 50% Lunas · Pilih kurir & ongkir saat bayar · Batas:{" "}
+            {order.finalDeadline
+              ? formatDate(order.finalDeadline)
+              : formatDate(order.announcement?.harvestDate ?? "")}
+          </p>
+        </div>
+      )}
+
+      {order.status === "PAID" && !hasShipmentInfo && (
+        <div className="space-y-0.5">
+          <p className="text-xs text-muted-foreground">
+            Menunggu resi dari supplier
+          </p>
+          {order.quotedShippingCost != null && order.quotedShippingCost > 0 && (
+            <p className="text-[11px] font-medium tabular-nums text-foreground">
+              Ongkir: {formatRupiah(order.quotedShippingCost)}
+              {order.selectedCourier && order.selectedService
+                ? ` (${order.selectedCourier.toUpperCase()} · ${order.selectedService.toUpperCase()})`
+                : ""}
+            </p>
+          )}
+        </div>
+      )}
+
+      {order.status === "PAID" && hasShipmentInfo && (
+        <div className="space-y-1.5">
+          <div className="break-all font-mono text-[11px] text-muted-foreground">
+            {order.courier && (
+              <span className="font-semibold text-foreground">
+                {order.courier}
+              </span>
+            )}
+            {order.trackingNumber && <span> · Resi: {order.trackingNumber}</span>}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setTrackingOrder(order)}
+              className="inline-flex min-h-10 items-center gap-1 rounded-sm border border-primary/25 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 md:min-h-8 md:px-2.5 md:py-1"
+            >
+              <span>Lacak</span>
+            </button>
+            <a
+              href={`/api/supplier/shipments/${order.id}/label`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center gap-1 rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low md:min-h-8 md:px-2.5 md:py-1"
+              title="Cetak Label Pengiriman AWB"
+            >
+              <span>Label</span>
+            </a>
+          </div>
+        </div>
+      )}
+
+      {order.status === "SHIPPED" && (
+        <div className="space-y-1.5">
+          <div className="break-all font-mono text-[11px] text-muted-foreground">
+            {order.courier && (
+              <span className="font-semibold text-foreground">
+                {order.courier}
+              </span>
+            )}
+            {order.trackingNumber && <span> · Resi: {order.trackingNumber}</span>}
+            {order.shippedAt && (
+              <span className="text-info">
+                {" "}
+                · Dijemput: {formatDate(order.shippedAt)}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {hasShipmentInfo && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setTrackingOrder(order)}
+                  className="inline-flex min-h-10 items-center gap-1 rounded-sm border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 md:min-h-8 md:px-2.5 md:py-1"
+                >
+                  <span>Lacak</span>
+                </button>
+                <a
+                  href={`/api/supplier/shipments/${order.id}/label`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center gap-1 rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low md:min-h-8 md:px-2.5 md:py-1"
+                  title="Cetak Label Pengiriman AWB"
+                >
+                  <span>Label</span>
+                </a>
+              </>
+            )}
+            <button
+              type="button"
+              disabled={isReceivingId === order.id}
+              onClick={() => onReceiveOrder?.(order)}
+              className="inline-flex min-h-10 items-center gap-1 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 md:min-h-8 md:px-2.5 md:py-1"
+            >
+              {isReceivingId === order.id && (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              <span>Konfirmasi Bunga Diterima</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {order.status === "DELIVERED" && (
+        <div className="space-y-1.5">
+          <div className="break-all font-mono text-[11px] text-muted-foreground">
+            {order.courier && (
+              <span className="font-semibold text-foreground">
+                {order.courier}
+              </span>
+            )}
+            {order.trackingNumber && <span> · Resi: {order.trackingNumber}</span>}
+            {order.deliveredAt && (
+              <span className="font-medium text-muted-foreground">
+                {" "}
+                · Tiba: {formatDate(order.deliveredAt)}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {hasShipmentInfo && (
+              <button
+                type="button"
+                onClick={() => setTrackingOrder(order)}
+                className="inline-flex min-h-10 items-center gap-1 rounded-sm border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 md:min-h-8 md:px-2.5 md:py-1"
+              >
+                <span>Riwayat Pengiriman</span>
+              </button>
+            )}
+            <a
+              href={`/api/supplier/shipments/${order.id}/label`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center gap-1 rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low md:min-h-8 md:px-2.5 md:py-1"
+              title="Cetak Label Pengiriman AWB"
+            >
+              <span>Label</span>
+            </a>
+          </div>
+        </div>
+      )}
+
+      {order.status === "CANCELLED" && (
+        <div className="rounded-xl border border-error/25 bg-error/10 p-2.5 text-xs">
+          <p className="font-semibold text-error">Ditolak / Dibatalkan</p>
+          <p className="mt-0.5 break-words text-[11px] text-error/90">
+            Alasan: {order.cancelReason || "Dibatalkan oleh supplier"}
+          </p>
+        </div>
+      )}
+
+      {order.status === "EXPIRED" && (
+        <div className="rounded-xl border border-border bg-surface-container p-2.5 text-xs">
+          <p className="font-semibold text-foreground">Kedaluwarsa</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Batas pembayaran DP terlewati
+          </p>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+      {/* Mobile Card View */}
+      <div className="space-y-3 md:hidden">
+        {Array.isArray(preOrders) &&
+          preOrders.map((order) => {
+            const hasShipmentInfo = Boolean(
+              order.biteshipOrderId || order.trackingNumber || order.courier,
+            );
+
+            return (
+              <article
+                key={order.id}
+                className="space-y-3 rounded-2xl border border-border bg-surface p-4 text-sm"
+              >
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold text-foreground">
+                      {order.announcement?.flowerName ?? "Unknown"}
+                    </p>
+                    {order.announcement?.variety && (
+                      <p className="text-xs text-muted-foreground">
+                        {order.announcement.variety}
+                      </p>
+                    )}
+                    <p className="mt-0.5 break-words text-xs text-muted-foreground">
+                      {order.announcement?.supplier?.name ?? "Unknown"}
+                    </p>
+                  </div>
+                  <div className="shrink-0">
+                    {order.biteshipOrderId ? (
+                      <SupplierDeliveryStatus
+                        status={order.status}
+                        booked={true}
+                      />
+                    ) : (
+                      <StatusBadge status={order.status} variant="preorder" />
+                    )}
+                  </div>
+                </div>
+
+                <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-container-low/50 p-3 text-xs">
+                  <div className="min-w-0">
+                    <dt className="text-[11px] text-muted-foreground">Kuantitas</dt>
+                    <dd className="mt-0.5 font-mono font-semibold tabular-nums text-foreground">
+                      {order.quantity ?? 0} tangkai
+                    </dd>
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <dt className="text-[11px] text-muted-foreground">Total Harga</dt>
+                    <dd className="mt-0.5 font-mono font-semibold tabular-nums text-foreground">
+                      {formatRupiah(order.totalPrice ?? 0)}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-[11px] text-muted-foreground">Jadwal Panen</dt>
+                    <dd className="mt-0.5 tabular-nums text-foreground">
+                      <time dateTime={order.announcement?.harvestDate ?? ""}>
+                        {formatDate(order.announcement?.harvestDate ?? "")}
+                      </time>
+                    </dd>
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <dt className="text-[11px] text-muted-foreground">Waktu Pesan</dt>
+                    <dd className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                      <time dateTime={order.createdAt}>
+                        {formatDateTime(order.createdAt)}
+                      </time>
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="border-t border-border pt-3">
+                  {renderOrderActions(order, hasShipmentInfo)}
+                </div>
+              </article>
+            );
+          })}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden overflow-hidden rounded-2xl border border-border bg-surface md:block">
         <div className="overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[780px] text-left text-sm">
             <thead className="border-b border-border bg-surface-container-low/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -165,256 +474,7 @@ export default function PreOrderTable({
                         )}
                       </td>
                       <td className="px-4 py-3.5">
-                        {order.status === "PENDING" && (
-                          <div className="space-y-0.5">
-                            <p className="text-xs font-medium text-warning">
-                              Menunggu Persetujuan
-                            </p>
-                            <p className="text-[11px] text-muted-foreground">
-                              Supplier sedang meninjau kuota kebun
-                            </p>
-                          </div>
-                        )}
-
-                        {order.status === "CONFIRMED" && (
-                          <div className="space-y-1.5">
-                            <button
-                              type="button"
-                              disabled={payingOrderId === order.id}
-                              onClick={() => onPayDeposit?.(order)}
-                              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-                            >
-                              {payingOrderId === order.id ? (
-                                <>
-                                  <Loader2
-                                    className="h-3.5 w-3.5 animate-spin"
-                                    aria-hidden="true"
-                                  />
-                                  <span>Menyiapkan pembayaran...</span>
-                                </>
-                              ) : (
-                                <span>
-                                  Bayar DP 50% (
-                                  {formatRupiah(order.depositAmount || 0)})
-                                </span>
-                              )}
-                            </button>
-                            {order.depositDeadline && (
-                              <p className="text-[11px] font-medium text-warning">
-                                Batas bayar: {formatDate(order.depositDeadline)}
-                              </p>
-                            )}
-                          </div>
-                        )}
-
-                        {order.status === "DEPOSIT_PAID" && (
-                          <div className="space-y-1.5">
-                            <button
-                              type="button"
-                              disabled={payingOrderId === order.id}
-                              onClick={() => onPayFinal?.(order)}
-                              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-                            >
-                              {payingOrderId === order.id ? (
-                                <>
-                                  <Loader2
-                                    className="h-3.5 w-3.5 animate-spin"
-                                    aria-hidden="true"
-                                  />
-                                  <span>Menyiapkan pembayaran...</span>
-                                </>
-                              ) : (
-                                <span>
-                                  Bayar Pelunasan (
-                                  {formatRupiah(order.remainingAmount || 0)})
-                                </span>
-                              )}
-                            </button>
-                            <p className="text-[11px] text-muted-foreground">
-                              DP 50% Lunas · Pilih kurir & ongkir saat bayar ·
-                              Batas:{" "}
-                              {order.finalDeadline
-                                ? formatDate(order.finalDeadline)
-                                : formatDate(
-                                    order.announcement?.harvestDate ?? "",
-                                  )}
-                            </p>
-                          </div>
-                        )}
-
-                        {order.status === "PAID" && !hasShipmentInfo && (
-                          <div className="space-y-0.5">
-                            <p className="text-xs text-muted-foreground">
-                              Menunggu supplier mengemas & menerbitkan resi
-                              pengiriman
-                            </p>
-                            {order.quotedShippingCost != null &&
-                              order.quotedShippingCost > 0 && (
-                                <p className="text-[11px] font-medium text-foreground">
-                                  Ongkir lunas:{" "}
-                                  {formatRupiah(order.quotedShippingCost)}
-                                  {order.selectedCourier &&
-                                  order.selectedService
-                                    ? ` (${order.selectedCourier.toUpperCase()} · ${order.selectedService.toUpperCase()})`
-                                    : ""}
-                                </p>
-                              )}
-                          </div>
-                        )}
-
-                        {order.status === "PAID" && hasShipmentInfo && (
-                          <div className="space-y-1.5">
-                            <div className="font-mono text-[11px] text-muted-foreground">
-                              {order.courier && (
-                                <span className="font-semibold text-foreground">
-                                  {order.courier}
-                                </span>
-                              )}
-                              {order.trackingNumber && (
-                                <span> · Resi: {order.trackingNumber}</span>
-                              )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setTrackingOrder(order)}
-                                className="inline-flex min-h-8 items-center gap-1 rounded-sm border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
-                              >
-                                <span>Lacak</span>
-                              </button>
-                              <a
-                                href={`/api/supplier/shipments/${order.id}/label`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex min-h-8 items-center gap-1 rounded-sm border border-border bg-card px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
-                                title="Cetak Label Pengiriman AWB"
-                              >
-                                <span>Label</span>
-                              </a>
-                            </div>
-                          </div>
-                        )}
-
-                        {order.status === "SHIPPED" && (
-                          <div className="space-y-1.5">
-                            <div className="font-mono text-[11px] text-muted-foreground">
-                              {order.courier && (
-                                <span className="font-semibold text-foreground">
-                                  {order.courier}
-                                </span>
-                              )}
-                              {order.trackingNumber && (
-                                <span> · Resi: {order.trackingNumber}</span>
-                              )}
-                              {order.shippedAt && (
-                                <span className="text-info">
-                                  {" "}
-                                  · Dijemput: {formatDate(order.shippedAt)}
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {hasShipmentInfo && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => setTrackingOrder(order)}
-                                    className="inline-flex min-h-8 items-center gap-1 rounded-sm border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
-                                  >
-                                    <span>Lacak</span>
-                                  </button>
-                                  <a
-                                    href={`/api/supplier/shipments/${order.id}/label`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex min-h-8 items-center gap-1 rounded-sm border border-border bg-card px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
-                                    title="Cetak Label Pengiriman AWB"
-                                  >
-                                    <span>Label</span>
-                                  </a>
-                                </>
-                              )}
-                              <button
-                                type="button"
-                                disabled={isReceivingId === order.id}
-                                onClick={() => onReceiveOrder?.(order)}
-                                className="inline-flex min-h-8 items-center gap-1 rounded-sm bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-                              >
-                                {isReceivingId === order.id && (
-                                  <Loader2
-                                    className="h-3.5 w-3.5 animate-spin"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                                <span>Konfirmasi Bunga Diterima</span>
-                              </button>
-                            </div>
-                          </div>
-                        )}
-
-                        {order.status === "DELIVERED" && (
-                          <div className="space-y-1.5">
-                            <div className="font-mono text-[11px] text-muted-foreground">
-                              {order.courier && (
-                                <span className="font-semibold text-foreground">
-                                  {order.courier}
-                                </span>
-                              )}
-                              {order.trackingNumber && (
-                                <span> · Resi: {order.trackingNumber}</span>
-                              )}
-                              {order.deliveredAt && (
-                                <span className="font-medium text-muted-foreground">
-                                  {" "}
-                                  · Tiba: {formatDate(order.deliveredAt)}
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {hasShipmentInfo && (
-                                <button
-                                  type="button"
-                                  onClick={() => setTrackingOrder(order)}
-                                  className="inline-flex min-h-8 items-center gap-1 rounded-sm border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
-                                >
-                                  <span>Riwayat Pengiriman</span>
-                                </button>
-                              )}
-                              <a
-                                href={`/api/supplier/shipments/${order.id}/label`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex min-h-8 items-center gap-1 rounded-sm border border-border bg-card px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
-                                title="Cetak Label Pengiriman AWB"
-                              >
-                                <span>Label</span>
-                              </a>
-                            </div>
-                          </div>
-                        )}
-
-                        {order.status === "CANCELLED" && (
-                          <div className="rounded-xl border border-error/25 bg-error/10 p-2.5 text-xs">
-                            <p className="font-semibold text-error">
-                              Ditolak / Dibatalkan
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-error/90">
-                              Alasan:{" "}
-                              {order.cancelReason || "Dibatalkan oleh supplier"}
-                            </p>
-                          </div>
-                        )}
-
-                        {order.status === "EXPIRED" && (
-                          <div className="rounded-xl border border-border bg-surface-container p-2.5 text-xs">
-                            <p className="font-semibold text-foreground">
-                              Kedaluwarsa
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">
-                              Batas waktu pembayaran DP 50% (3 hari) telah terlewati
-                            </p>
-                          </div>
-                        )}
+                        {renderOrderActions(order, hasShipmentInfo)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5">
                         <p className="font-mono text-xs tabular-nums text-muted-foreground">

@@ -74,11 +74,11 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-surface/95 backdrop-blur-sm">
       <div className="container-custom">
-        <div className="flex h-16 items-center justify-between">
+        <div className="flex h-16 items-center justify-between gap-2">
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-2.5 group">
+          <Link href="/" className="flex shrink-0 items-center gap-2 group sm:gap-2.5">
             <FloraHubMark className="h-7 w-7" variant="light" />
-            <span className="text-xl font-bold tracking-tight text-foreground">
+            <span className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
               Flora<span className="font-display font-normal italic text-primary">Hub</span>
             </span>
           </Link>
@@ -105,7 +105,7 @@ export default function Navbar() {
           </nav>
 
           {/* Cart & Profile */}
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             {/* Mobile Menu Toggle */}
             <button
               type="button"
@@ -164,7 +164,7 @@ export default function Navbar() {
                 {isDropdownOpen && (
                   <div
                     id={accountMenuId}
-                    className="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-border bg-card py-1"
+                    className="absolute right-0 z-50 mt-2 w-48 max-w-[calc(100dvw-2rem)] rounded-xl border border-border bg-card py-1"
                   >
                     <div className="border-b border-border px-4 py-2 text-xs text-muted-foreground">
                       Masuk sebagai{" "}
@@ -241,7 +241,7 @@ export default function Navbar() {
             ) : (
               <Link
                 href="/auth/login"
-                className="rounded-full bg-primary px-6 py-2 text-sm font-semibold text-white transition-all hover:bg-primary/90 "
+                className="inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-primary/90 sm:px-6"
               >
                 Masuk
               </Link>

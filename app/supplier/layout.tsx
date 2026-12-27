@@ -105,21 +105,21 @@ export default function SupplierLayout({
       {/* Sidebar Navigasi Supplier */}
       <aside
         id="supplier-navigation"
-        className={`fixed inset-y-3 left-3 z-50 flex w-64 flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface-dark text-white [color-scheme:dark] transition-transform duration-200 lg:sticky lg:top-4 lg:my-4 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:shrink-0 lg:self-start lg:translate-x-0 ${
+        className={`fixed inset-y-3 left-3 z-50 flex w-64 max-w-[85dvw] flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface-dark text-white [color-scheme:dark] transition-transform duration-200 lg:sticky lg:top-4 lg:my-4 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:max-w-none lg:shrink-0 lg:self-start lg:translate-x-0 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-[calc(100%+1.5rem)]"
         }`}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3">
+        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3 sm:px-5">
           <Link
             href="/supplier/dashboard"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-2.5 leading-tight"
+            className="flex min-w-0 items-center gap-2 leading-tight sm:gap-2.5"
           >
-            <FloraHubMark className="h-7 w-7" variant="dark" />
-            <span className="text-xl font-bold tracking-tight text-white">
+            <FloraHubMark className="h-7 w-7 shrink-0" variant="dark" />
+            <span className="truncate text-lg font-bold tracking-tight text-white sm:text-xl">
               Flora<span className="font-display font-normal italic text-kicker">Hub</span>
             </span>
-            <span className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-kicker">
+            <span className="shrink-0 rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-kicker">
               Kebun
             </span>
           </Link>
@@ -127,7 +127,7 @@ export default function SupplierLayout({
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Tutup menu"
-            className="rounded-sm p-2 text-white/60 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-white/60 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -161,16 +161,16 @@ export default function SupplierLayout({
                       href={item.href}
                       onClick={() => setMobileMenuOpen(false)}
                       aria-current={isActive ? "page" : undefined}
-                      className={`flex items-center justify-between rounded-xl px-3.5 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                      className={`flex min-h-10 items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                         isActive
                           ? "bg-primary font-semibold text-primary-foreground"
                           : "text-white/75 hover:bg-white/10 hover:text-white"
                       }`}
                     >
-                      <span>{item.name}</span>
+                      <span className="truncate">{item.name}</span>
                       {item.href === "/supplier/notifications" &&
                         unreadCount > 0 && (
-                          <span className="inline-flex items-center justify-center rounded-full bg-warning px-2 py-0.5 text-[10px] font-bold tabular-nums text-warning-foreground">
+                          <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-warning px-2 py-0.5 text-[10px] font-bold tabular-nums text-warning-foreground">
                             {unreadCount > 99 ? "99+" : unreadCount}
                           </span>
                         )}
@@ -195,35 +195,42 @@ export default function SupplierLayout({
       {/* Konten Halaman */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Header Bar */}
-        <header className="sticky top-0 z-30 flex min-h-18 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6 lg:px-10">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-border bg-surface px-3.5 sm:min-h-18 sm:gap-3 sm:px-6 lg:px-10">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu"
               aria-controls="supplier-navigation"
               aria-expanded={mobileMenuOpen}
-              className="rounded-sm p-2 text-foreground hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
-            <div className="flex min-w-0 items-center gap-2 text-sm">
-              <span className="truncate font-semibold text-foreground">
+            <div className="flex min-w-0 items-center gap-1.5 text-sm sm:gap-2">
+              <span
+                className={`truncate font-semibold text-foreground ${
+                  activeNavItem ? "hidden sm:inline" : ""
+                }`}
+              >
                 {displaySupplierName}
               </span>
               {activeNavItem && (
                 <>
-                  <span className="text-muted-foreground" aria-hidden="true">
+                  <span
+                    className="hidden shrink-0 text-muted-foreground sm:inline"
+                    aria-hidden="true"
+                  >
                     /
                   </span>
-                  <span className="truncate text-muted-foreground">
+                  <span className="truncate font-semibold text-foreground sm:font-normal sm:text-muted-foreground">
                     {activeNavItem.name}
                   </span>
                 </>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <Link
               href="/supplier/notifications"
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border bg-surface text-foreground transition-colors hover:bg-surface-container-low"
@@ -240,7 +247,7 @@ export default function SupplierLayout({
           </div>
         </header>
         {/* Tempat Render Sub Halaman */}
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-10">{children}</main>
+        <main className="min-w-0 flex-1 px-3.5 py-5 sm:p-6 lg:p-10">{children}</main>
       </div>
     </div>
   );

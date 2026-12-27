@@ -140,43 +140,38 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-6">
       {/* Header Editorial Gelap */}
-      <header className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Pengawasan Platform
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Manajemen Pengguna
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Cari akun lintas peran dan kelola status akses tanpa mengubah peran
-            atau riwayat transaksi historis.
-          </p>
-        </div>
+      <header className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-4 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
+        <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Manajemen Pengguna
+        </h1>
 
         <button
           type="button"
           onClick={() => reload(Boolean(data))}
           disabled={loading || refreshing}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-sm border border-white/20 bg-white/5 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 lg:self-end"
+          className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 min-[380px]:w-auto sm:self-auto"
         >
           {refreshing && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}
-          <span>{refreshing ? "Menyegarkan..." : "Segarkan Data"}</span>
+          <span>{refreshing ? "Menyegarkan..." : "Segarkan"}</span>
         </button>
       </header>
 
       {/* Panel Pencarian & Filter */}
       <section
         aria-label="Pencarian dan filter pengguna"
-        className="surface-panel space-y-4"
+        className="surface-panel space-y-4 p-4 sm:p-6"
       >
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder="Cari nama atau email pengguna..."
-        />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Cari nama atau email pengguna..."
+            />
+          </div>
+        </div>
         <FilterBar
           filters={roleFilters}
           activeFilter={role}
@@ -192,13 +187,13 @@ export default function AdminUsersPage() {
       {notice && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-md border border-success/25 bg-success/10 px-4 py-3 text-sm text-success"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-success/25 bg-success/10 px-4 py-3 text-sm text-success"
         >
-          <span>{notice}</span>
+          <span className="min-w-0 break-words">{notice}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-xs font-semibold underline"
+            className="shrink-0 text-xs font-semibold underline"
           >
             Tutup
           </button>
@@ -208,12 +203,12 @@ export default function AdminUsersPage() {
       {error && data && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-md border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
         >
-          <span>{error}</span>
+          <span className="min-w-0 break-words">{error}</span>
           <button
             type="button"
-            className="text-xs font-semibold underline"
+            className="shrink-0 text-xs font-semibold underline"
             onClick={() => reload(true)}
           >
             Coba Lagi
@@ -233,16 +228,16 @@ export default function AdminUsersPage() {
             {data.users.length === 0 ? (
               <EmptyState
                 title="Tidak ada akun yang sesuai"
-                description="Coba ubah kata kunci pencarian atau pilih filter peran lainnya."
+                description="Ubah kata kunci pencarian atau filter peran."
               />
             ) : (
-              <section className="space-y-4">
-                <p className="text-sm text-muted-foreground tabular-nums">
-                  Menampilkan {data.users.length} dari{" "}
+              <section className="space-y-3">
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {data.users.length} dari{" "}
                   <strong className="font-semibold text-foreground">
                     {data.pagination.total.toLocaleString("id-ID")}
                   </strong>{" "}
-                  akun terdaftar
+                  akun
                 </p>
 
                 {/* Tabel Desktop */}
@@ -251,9 +246,9 @@ export default function AdminUsersPage() {
                     tabIndex={0}
                     role="region"
                     aria-label="Tabel daftar pengguna platform"
-                    className="overflow-x-auto"
+                    className="overflow-x-auto overscroll-x-contain"
                   >
-                    <table className="w-full text-left text-sm">
+                    <table className="w-full min-w-[640px] text-left text-sm">
                       <thead className="border-b border-border bg-surface-container-low text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         <tr>
                           <th scope="col" className="px-5 py-3.5">
@@ -280,17 +275,17 @@ export default function AdminUsersPage() {
                             className="transition-colors hover:bg-surface-dim"
                           >
                             <td className="px-5 py-4 align-middle">
-                              <p className="font-semibold text-foreground">
+                              <p className="break-words font-semibold text-foreground">
                                 {user.name}
                               </p>
-                              <p className="text-xs text-muted-foreground">
+                              <p className="break-all text-xs text-muted-foreground">
                                 {maskEmail(user.email)}
                               </p>
                             </td>
-                            <td className="px-5 py-4 align-middle text-foreground">
+                            <td className="whitespace-nowrap px-5 py-4 align-middle text-foreground">
                               {roleLabels[user.role]}
                             </td>
-                            <td className="px-5 py-4 align-middle">
+                            <td className="whitespace-nowrap px-5 py-4 align-middle">
                               <span
                                 className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                                   user.isActive
@@ -301,7 +296,7 @@ export default function AdminUsersPage() {
                                 {user.isActive ? "Aktif" : "Nonaktif"}
                               </span>
                             </td>
-                            <td className="px-5 py-4 align-middle text-xs text-muted-foreground">
+                            <td className="whitespace-nowrap px-5 py-4 align-middle text-xs text-muted-foreground">
                               <time
                                 dateTime={user.createdAt}
                                 className="tabular-nums"
@@ -309,7 +304,7 @@ export default function AdminUsersPage() {
                                 {formatDate(user.createdAt)}
                               </time>
                             </td>
-                            <td className="px-5 py-4 text-right align-middle">
+                            <td className="whitespace-nowrap px-5 py-4 text-right align-middle">
                               {user.role === "ADMIN" ||
                               user.id === currentUserId ? (
                                 <span className="text-xs text-muted-foreground">
@@ -319,7 +314,7 @@ export default function AdminUsersPage() {
                                 <button
                                   type="button"
                                   disabled={saving}
-                                  className="inline-flex min-h-9 items-center rounded-sm border border-border bg-surface-container-low px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
+                                  className="inline-flex min-h-10 items-center rounded-sm border border-border bg-surface-container-low px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
                                   onClick={() => {
                                     setSelected(user);
                                     setReason("");
@@ -345,11 +340,11 @@ export default function AdminUsersPage() {
                       className="surface-panel space-y-3 p-4"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-foreground">
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words font-semibold text-foreground">
                             {user.name}
                           </p>
-                          <p className="truncate text-xs text-muted-foreground">
+                          <p className="break-all text-xs text-muted-foreground">
                             {maskEmail(user.email)}
                           </p>
                         </div>
@@ -364,7 +359,7 @@ export default function AdminUsersPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                         <span className="font-medium text-foreground">
                           {roleLabels[user.role]}
                         </span>
@@ -378,7 +373,7 @@ export default function AdminUsersPage() {
 
                       {user.role === "ADMIN" || user.id === currentUserId ? (
                         <p className="rounded-sm border border-border bg-surface-container-low px-3 py-2 text-center text-xs font-medium text-muted-foreground">
-                          Akun Dilindungi
+                          Dilindungi
                         </p>
                       ) : (
                         <button
@@ -391,7 +386,7 @@ export default function AdminUsersPage() {
                           }}
                           className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
                         >
-                          {user.isActive ? "Nonaktifkan Akun" : "Aktifkan Akun"}
+                          {user.isActive ? "Nonaktifkan" : "Aktifkan"}
                         </button>
                       )}
                     </article>
@@ -427,11 +422,8 @@ export default function AdminUsersPage() {
           }
         }}
         headerVariant="dark"
-        kicker="Status Akses Akun"
         title={
-          selected?.isActive
-            ? "Nonaktifkan Akun Pengguna?"
-            : "Aktifkan Akun Pengguna?"
+          selected?.isActive ? "Nonaktifkan Akun?" : "Aktifkan Akun?"
         }
         subtitle={
           selected ? `${selected.name} · ${roleLabels[selected.role]}` : undefined
@@ -439,7 +431,7 @@ export default function AdminUsersPage() {
         size="sm"
         footer={
           selected ? (
-            <>
+            <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
               <button
                 type="button"
                 disabled={saving}
@@ -448,7 +440,7 @@ export default function AdminUsersPage() {
                   setReason("");
                   setActionError(null);
                 }}
-                className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
               >
                 Batal
               </button>
@@ -456,7 +448,7 @@ export default function AdminUsersPage() {
                 type="submit"
                 form="admin-user-status-form"
                 disabled={!reason || saving}
-                className={`inline-flex min-h-10 items-center justify-center rounded-sm px-5 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                className={`inline-flex min-h-10 w-full items-center justify-center rounded-sm px-5 py-2 text-sm font-semibold transition-colors disabled:opacity-50 sm:w-auto ${
                   selected.isActive
                     ? "bg-error text-error-foreground hover:bg-error/90"
                     : "bg-primary text-primary-foreground hover:bg-primary/90"
@@ -464,7 +456,7 @@ export default function AdminUsersPage() {
               >
                 {saving ? "Menyimpan..." : "Konfirmasi"}
               </button>
-            </>
+            </div>
           ) : undefined
         }
       >
@@ -474,10 +466,10 @@ export default function AdminUsersPage() {
             onSubmit={confirmStatusChange}
             className="space-y-4"
           >
-            <p className="rounded-md border border-border bg-surface-container-low p-3.5 text-xs leading-relaxed text-muted-foreground">
+            <p className="rounded-md border border-border bg-surface-container-low p-3 text-xs leading-relaxed text-muted-foreground">
               {selected.isActive
-                ? "Pengguna tidak akan dapat masuk ke portal setelah dinonaktifkan. Seluruh riwayat transaksi tetap terjaga."
-                : "Pengguna akan langsung mendapatkan akses masuk ke portal kembali sesuai perannya."}
+                ? "Akun tidak dapat masuk setelah dinonaktifkan; riwayat transaksi tetap tersimpan."
+                : "Akun akan langsung dapat masuk kembali sesuai perannya."}
             </p>
 
             <div>
@@ -494,7 +486,6 @@ export default function AdminUsersPage() {
                 id="admin-user-reason"
                 name="reason"
                 required
-                aria-describedby="admin-user-reason-hint"
                 value={reason}
                 onChange={(event) =>
                   setReason(event.target.value as AdminUserStatusReason | "")
@@ -509,12 +500,6 @@ export default function AdminUsersPage() {
                   </option>
                 ))}
               </select>
-              <p
-                id="admin-user-reason-hint"
-                className="mt-1.5 text-xs text-muted-foreground"
-              >
-                Setiap perubahan status akses tercatat permanen pada audit log.
-              </p>
             </div>
 
             {actionError && (

@@ -194,9 +194,8 @@ export default function BOMModal({
         onClose={onClose}
         size="lg"
         headerVariant="dark"
-        kicker="Bill of Materials"
         title="Komponen Produk (BOM)"
-        subtitle={`${productName} — formula kebutuhan bahan baku per buket`}
+        subtitle={productName}
         footer={
           <button
             type="button"
@@ -216,17 +215,12 @@ export default function BOMModal({
           )}
 
           <div className="space-y-4 rounded-2xl border border-border bg-surface-container-low/40 p-4 sm:p-5">
-            <div>
-              <h3 className="text-sm font-semibold tracking-normal text-foreground">
-                Tambah Komponen Baru
-              </h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Tentukan bahan baku dan takaran untuk merakit 1 unit buket.
-              </p>
-            </div>
+            <h3 className="text-sm font-semibold tracking-normal text-foreground">
+              Tambah Komponen Baru
+            </h3>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-              <div className="sm:col-span-8">
+              <div className="min-w-0 sm:col-span-8">
                 <label
                   htmlFor="bom-inventory-select"
                   className="mb-1.5 block text-xs font-medium text-foreground"
@@ -242,7 +236,7 @@ export default function BOMModal({
                       inventoryId: e.target.value,
                     }))
                   }
-                  className="input-field w-full text-sm"
+                  className="input-field min-h-10 w-full text-sm"
                   disabled={isAdding}
                 >
                   <option value="">-- Pilih Bahan Baku --</option>
@@ -256,7 +250,7 @@ export default function BOMModal({
                 </select>
               </div>
 
-              <div className="sm:col-span-4">
+              <div className="min-w-0 sm:col-span-4">
                 <label
                   htmlFor="bom-quantity-input"
                   className="mb-1.5 block text-xs font-medium text-foreground"
@@ -276,7 +270,7 @@ export default function BOMModal({
                   placeholder="Contoh: 10"
                   min="1"
                   max={selectedInventory?.quantity || undefined}
-                  className="input-field w-full text-sm tabular-nums"
+                  className="input-field min-h-10 w-full text-sm tabular-nums"
                   disabled={isAdding}
                 />
               </div>
@@ -284,15 +278,13 @@ export default function BOMModal({
 
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs tabular-nums text-muted-foreground">
-                {selectedInventory ? (
+                {selectedInventory && (
                   <>
-                    Stok tersedia saat ini:{" "}
+                    Stok tersedia:{" "}
                     <strong className="font-semibold text-foreground">
                       {selectedInventory.quantity} {selectedInventory.stock.unit}
                     </strong>
                   </>
-                ) : (
-                  "Pilih bahan baku untuk melihat sisa stok inventori."
                 )}
               </p>
 
@@ -344,12 +336,9 @@ export default function BOMModal({
                 <Loader2 className="h-7 w-7 animate-spin text-primary" />
               </div>
             ) : components.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border bg-card/40 py-9 text-center">
-                <p className="text-sm font-semibold text-foreground">
-                  Belum ada komponen di BOM
-                </p>
-                <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">
-                  Pilih bahan baku dari daftar inventori di atas untuk menyusun resep perakitan buket ini.
+              <div className="rounded-xl border border-dashed border-border bg-card/40 py-8 text-center">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Belum ada komponen BOM.
                 </p>
               </div>
             ) : (
@@ -391,7 +380,7 @@ export default function BOMModal({
                       <button
                         type="button"
                         onClick={() => setPendingDeleteId(comp.id)}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-error transition-colors hover:bg-error/10"
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-error transition-colors hover:bg-error/10"
                         title="Hapus komponen"
                         aria-label="Hapus komponen dari BOM"
                       >

@@ -30,7 +30,7 @@ export default function TrackingProgressTrack({
   return (
     <ol
       aria-label={ariaLabel}
-      className={`mt-6 grid ${gridColsClass} gap-3 border-t border-white/10 pt-5 ${className}`.trim()}
+      className={`mt-6 grid ${gridColsClass} gap-1.5 border-t border-white/10 pt-5 sm:gap-3 ${className}`.trim()}
     >
       {steps.map((label, idx) => {
         const isCompleted = isCompletedAll ? idx < lastIndex : idx < activeStepIndex;
@@ -41,7 +41,7 @@ export default function TrackingProgressTrack({
           <li
             key={label}
             aria-current={isCurrent ? "step" : undefined}
-            className="flex flex-col gap-2"
+            className="flex min-w-0 flex-col gap-1.5 sm:gap-2"
           >
             <div className="flex items-center gap-2">
               <span
@@ -64,7 +64,7 @@ export default function TrackingProgressTrack({
               )}
             </div>
             <span
-              className={`text-xs font-medium ${
+              className={`break-words text-[11px] font-medium leading-tight sm:text-xs ${
                 isCurrent
                   ? "text-kicker"
                   : isCompleted

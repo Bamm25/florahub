@@ -347,27 +347,20 @@ export default function CheckoutPage() {
       {/* Full-Bleed Dark Editorial Masthead */}
       <section className="border-b border-white/10 bg-surface-dark py-10 text-white sm:py-14">
         <div className="container-custom">
-          <nav aria-label="Tahap pesanan">
-            <ol className="flex flex-wrap items-center gap-2 text-xs font-medium">
-              <li>
-                <Link
-                  href="/cart"
-                  className="inline-flex items-center rounded-full border border-white/10 px-3 py-1 text-white/60 transition-colors hover:border-white/25 hover:text-white"
-                >
-                  1. Keranjang
-                </Link>
-              </li>
-              <li aria-hidden="true" className="text-white/40">
-                →
-              </li>
-              <li
-                aria-current="step"
-                className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-kicker"
-              >
-                2. Checkout
-              </li>
-            </ol>
-          </nav>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+            <span className="inline-flex items-center rounded-full border border-white/10 px-3 py-1 text-white/55">
+              1. Keranjang
+            </span>
+            <span className="text-white/40" aria-hidden="true">
+              →
+            </span>
+            <span
+              aria-current="step"
+              className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-kicker"
+            >
+              2. Checkout
+            </span>
+          </div>
 
           <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -394,21 +387,21 @@ export default function CheckoutPage() {
       </section>
 
       <div className="container-custom pt-8 sm:pt-12">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start xl:gap-14">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10 xl:gap-14">
           {/* Kolom Kiri */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <div aria-live="polite" className="space-y-4">
               {hasMultipleFlorists && (
                 <div
                   role="alert"
                   className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm text-foreground"
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
                     <AlertCircle
                       className="mt-0.5 h-5 w-5 shrink-0 text-warning"
                       aria-hidden="true"
                     />
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-semibold text-foreground">
                         Keranjang berisi {distinctFlorists} toko berbeda
                       </p>
@@ -420,7 +413,7 @@ export default function CheckoutPage() {
                   </div>
                   <Link
                     href="/cart"
-                    className="inline-flex min-h-9 items-center rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30"
+                    className="inline-flex min-h-10 shrink-0 items-center rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30"
                   >
                     Ubah di Keranjang
                   </Link>
@@ -444,7 +437,7 @@ export default function CheckoutPage() {
             {/* 01 · Alamat Pengiriman */}
             <section
               aria-labelledby="shipping-address-heading"
-              className="rounded-2xl border border-border bg-card p-6 sm:p-7"
+              className="rounded-2xl border border-border bg-card p-4 sm:p-7"
             >
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                 <div className="flex items-center gap-3">
@@ -462,7 +455,7 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() => setShowAddressForm(true)}
-                    className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low"
+                    className="inline-flex min-h-10 items-center rounded-lg border border-border px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low"
                   >
                     Tambah
                   </button>
@@ -475,9 +468,6 @@ export default function CheckoutPage() {
                     <h3 className="text-base font-semibold text-foreground">
                       Belum ada alamat pengiriman
                     </h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Tambahkan alamat tujuan penerima untuk melanjutkan.
-                    </p>
                     <button
                       type="button"
                       onClick={() => setShowAddressForm(true)}
@@ -522,7 +512,7 @@ export default function CheckoutPage() {
             {selectedAddressId && (
               <section
                 aria-labelledby="shipping-method-heading"
-                className="rounded-2xl border border-border bg-card p-6 sm:p-7"
+                className="rounded-2xl border border-border bg-card p-4 sm:p-7"
               >
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
                   <div className="flex items-center gap-3">
@@ -557,7 +547,7 @@ export default function CheckoutPage() {
                       return (
                         <label
                           key={`${rate.courier}-${rate.service}`}
-                          className={`flex cursor-pointer items-center justify-between gap-4 rounded-xl border-2 p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring ${
+                          className={`flex cursor-pointer items-start justify-between gap-3 rounded-xl border-2 p-3.5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring sm:items-center sm:gap-4 sm:p-4 ${
                             isSelected
                               ? "border-foreground bg-surface-container-low/60"
                               : "border-border bg-card hover:border-foreground/30"
@@ -578,20 +568,20 @@ export default function CheckoutPage() {
                             className="sr-only"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-foreground">
+                            <p className="break-words text-sm font-semibold text-foreground">
                               {rate.courier.toUpperCase()} · {rate.service}
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
                               {rate.estimatedDays}
                             </p>
                           </div>
-                          <div className="flex shrink-0 items-center gap-3">
+                          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                             <p className="text-sm font-bold tabular-nums text-foreground">
                               {formatRupiah(rate.price)}
                             </p>
                             <span
                               aria-hidden="true"
-                              className={`flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                                 isSelected
                                   ? "border-primary bg-primary text-primary-foreground"
                                   : "border-border bg-background text-transparent"
@@ -605,8 +595,8 @@ export default function CheckoutPage() {
                     })}
                   </fieldset>
                 ) : (
-                  <div className="flex items-center justify-between rounded-xl border border-border bg-surface-container-low/60 p-4 text-sm">
-                    <div>
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-container-low/60 p-4 text-sm">
+                    <div className="min-w-0">
                       <p className="font-semibold text-foreground">
                         Pengiriman Florist
                       </p>
@@ -614,7 +604,7 @@ export default function CheckoutPage() {
                         1–2 hari kerja
                       </p>
                     </div>
-                    <p className="font-bold tabular-nums text-foreground">
+                    <p className="shrink-0 font-bold tabular-nums text-foreground">
                       {formatRupiah(shippingCost)}
                     </p>
                   </div>
@@ -640,7 +630,7 @@ export default function CheckoutPage() {
             />
 
             {/* Catatan */}
-            <div className="rounded-2xl border border-border bg-card p-6 sm:p-7">
+            <div className="rounded-2xl border border-border bg-card p-4 sm:p-7">
               <label
                 htmlFor="order-notes"
                 className="mb-3 block text-base font-semibold text-foreground"
@@ -683,7 +673,7 @@ export default function CheckoutPage() {
           </div>
 
           {/* Ringkasan Pembayaran - Sticky Sidebar */}
-          <aside>
+          <aside className="min-w-0">
             <CheckoutSummary
               items={items}
               subtotal={total}

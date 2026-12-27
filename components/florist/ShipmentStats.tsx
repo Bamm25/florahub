@@ -23,62 +23,48 @@ export default function ShipmentStats({
     : 0;
 
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <div className="rounded-2xl border border-border bg-surface p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Total Resi Pengiriman
+    <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-4">
+      <div className="min-w-0 border-b border-r border-border p-4 sm:p-5 lg:border-b-0">
+        <p className="break-words text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
+          Total Resi
         </p>
-        <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-foreground">
+        <p className="mt-2 text-xl font-bold tracking-tight tabular-nums text-foreground sm:text-3xl">
           {totalShipments.toLocaleString("id-ID")}
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Seluruh riwayat pengiriman
         </p>
       </div>
 
       <div
-        className={`rounded-2xl border p-5 ${
-          paidOrdersCount > 0
-            ? "border-warning/35 bg-warning/[0.04]"
-            : "border-border bg-surface"
+        className={`min-w-0 border-b border-border p-4 sm:p-5 lg:border-b-0 lg:border-r ${
+          paidOrdersCount > 0 ? "bg-warning/[0.04]" : ""
         }`}
       >
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Perlu Dibuat Resi
+        <p className="break-words text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
+          Perlu Resi
         </p>
         <p
-          className={`mt-2 text-3xl font-bold tracking-tight tabular-nums ${
+          className={`mt-2 text-xl font-bold tracking-tight tabular-nums sm:text-3xl ${
             paidOrdersCount > 0 ? "text-warning" : "text-foreground"
           }`}
         >
           {paidOrdersCount.toLocaleString("id-ID")}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Pesanan lunas siap dikirim
-        </p>
       </div>
 
-      <div className="rounded-2xl border border-border bg-surface p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="min-w-0 border-r border-border p-4 sm:p-5">
+        <p className="break-words text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
           Sedang Disiapkan
         </p>
-        <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-foreground">
+        <p className="mt-2 text-xl font-bold tracking-tight tabular-nums text-foreground sm:text-3xl">
           {processingCount.toLocaleString("id-ID")}
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Menunggu penjemputan kurir
         </p>
       </div>
 
-      <div className="rounded-2xl border border-border bg-surface p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="min-w-0 p-4 sm:p-5">
+        <p className="break-words text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
           Dalam Perjalanan
         </p>
-        <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-info">
+        <p className="mt-2 text-xl font-bold tracking-tight tabular-nums text-info sm:text-3xl">
           {shippedCount.toLocaleString("id-ID")}
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Sedang diantar ke customer
         </p>
       </div>
     </div>

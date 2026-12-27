@@ -200,16 +200,18 @@ export default function AddressManagementPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setEditingAddress(null);
-                setShowForm(true);
-              }}
-              className="btn-primary inline-flex h-11 items-center px-5 py-0 text-sm"
-            >
-              Tambah Alamat
-            </button>
+            {addresses.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingAddress(null);
+                  setShowForm(true);
+                }}
+                className="btn-primary inline-flex h-11 w-full items-center justify-center px-5 py-0 text-sm sm:w-auto"
+              >
+                Tambah Alamat
+              </button>
+            )}
           </div>
         </div>
       </section>

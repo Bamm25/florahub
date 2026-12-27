@@ -65,87 +65,74 @@ export function ShipmentTable({
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-      <div className="overflow-x-auto overscroll-x-contain">
-        <table className="w-full min-w-[860px] text-left text-sm">
-          <thead className="border-b border-border bg-surface-container-low/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <tr>
-              <th scope="col" className="px-5 py-3.5">
-                Pesanan
-              </th>
-              <th scope="col" className="px-5 py-3.5">
-                Customer
-              </th>
-              <th scope="col" className="px-5 py-3.5">
-                Kurir & Layanan
-              </th>
-              <th scope="col" className="px-5 py-3.5">
-                Nomor Resi (AWB)
-              </th>
-              <th scope="col" className="px-5 py-3.5 text-center">
-                Status
-              </th>
-              <th scope="col" className="px-5 py-3.5">
-                Waktu Dibuat
-              </th>
-              <th scope="col" className="px-5 py-3.5 text-right">
-                Aksi
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {Array.isArray(shipments) &&
-              shipments.map((shipment) => (
-                <tr
-                  key={shipment.id}
-                  className="transition-colors hover:bg-surface-container-low/40"
-                >
-                  <td className="px-5 py-4">
+    <div>
+      {/* Mobile Card View */}
+      <div className="space-y-3 md:hidden">
+        {Array.isArray(shipments) &&
+          shipments.map((shipment) => {
+            const canShowLabel =
+              Boolean(shipment.id) ||
+              Boolean(shipment.biteshipOrderId) ||
+              isValidShippingLabelUrl(shipment.biteshipLabelUrl);
+
+            return (
+              <article
+                key={shipment.id}
+                className="space-y-3 rounded-2xl border border-border bg-surface p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
                     {shipment.order?.id ? (
                       <Link
                         href={`/florist/orders/${shipment.order.id}`}
-                        className="font-mono text-xs font-bold text-foreground hover:text-primary hover:underline"
+                        className="break-all font-mono text-xs font-bold text-foreground hover:text-primary hover:underline"
                       >
                         {shipment.order.orderNumber}
                       </Link>
                     ) : (
-                      <p className="font-mono text-xs font-bold text-foreground">
+                      <p className="break-all font-mono text-xs font-bold text-foreground">
                         {shipment.order?.orderNumber ?? "N/A"}
                       </p>
                     )}
                     <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
                       {formatRupiah(shipment.order?.totalAmount ?? 0)}
                     </p>
-                  </td>
-                  <td className="px-5 py-4">
+                  </div>
+                  <div className="shrink-0">
+                    <StatusBadge status={shipment.status} variant="shipment" />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 border-t border-border pt-2.5 text-xs">
+                  <div>
                     <p className="font-medium text-foreground">
                       {shipment.order?.user?.name ?? "Unknown"}
                     </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="break-all text-muted-foreground">
                       {shipment.order?.user?.email ?? "N/A"}
                     </p>
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="font-semibold text-foreground">
-                        {shipment.courier}
-                      </p>
-                      {shipment.biteshipOrderId && (
-                        <span className="rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
-                          Otomatis
-                        </span>
-                      )}
-                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="font-semibold text-foreground">
+                      {shipment.courier}
+                    </span>
                     {shipment.service && (
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {shipment.service}
-                      </p>
+                      <span className="text-muted-foreground">
+                        · {shipment.service}
+                      </span>
                     )}
-                  </td>
-                  <td className="px-5 py-4">
+                    {shipment.biteshipOrderId && (
+                      <span className="rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                        Otomatis
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     {shipment.trackingNumber ? (
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-foreground">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="break-all font-mono text-xs font-semibold text-foreground">
                           {shipment.trackingNumber}
                         </span>
                         <button
@@ -154,7 +141,7 @@ export function ShipmentTable({
                             handleCopyResi(shipment.id, shipment.trackingNumber!)
                           }
                           aria-label={`Salin resi ${shipment.trackingNumber}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground transition-colors hover:text-foreground"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground transition-colors hover:text-foreground"
                         >
                           {copiedId === shipment.id ? (
                             <Check
@@ -167,52 +154,196 @@ export function ShipmentTable({
                         </button>
                       </div>
                     ) : (
-                      <span className="text-xs text-muted-foreground">-</span>
+                      <span className="text-muted-foreground">Resi: -</span>
                     )}
-                  </td>
-                  <td className="px-5 py-4 text-center">
-                    <StatusBadge status={shipment.status} variant="shipment" />
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4 text-xs tabular-nums text-muted-foreground">
+                  </div>
+
+                  <p className="tabular-nums text-muted-foreground">
                     <time dateTime={shipment.createdAt}>
                       {formatDateTime(shipment.createdAt)}
                     </time>
-                  </td>
-                  <td className="px-5 py-4 text-right">
-                    <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
-                      {/* Tombol cetak shipping label */}
-                      {(Boolean(shipment.id) ||
-                        Boolean(shipment.biteshipOrderId) ||
-                        isValidShippingLabelUrl(shipment.biteshipLabelUrl)) && (
-                        <a
-                          href={`/api/florist/shipments/${shipment.id}/label`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-9 items-center rounded-sm border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
-                          title="Buka atau cetak label pengiriman (AWB)"
-                        >
-                          Label
-                        </a>
-                      )}
+                  </p>
+                </div>
 
-                      {/* NOTE: CANCELLED shipments cannot be edited by design. For corrections, contact admin. */}
-                      <button
-                        type="button"
-                        onClick={() => onEdit(shipment)}
-                        disabled={
-                          shipment.status === "DELIVERED" ||
-                          shipment.status === "CANCELLED"
-                        }
-                        className="inline-flex min-h-9 items-center rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        Update
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
+                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                  {canShowLabel && (
+                    <a
+                      href={`/api/florist/shipments/${shipment.id}/label`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+                      title="Buka atau cetak label pengiriman (AWB)"
+                    >
+                      Label
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onEdit(shipment)}
+                    disabled={
+                      shipment.status === "DELIVERED" ||
+                      shipment.status === "CANCELLED"
+                    }
+                    className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Update
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden overflow-hidden rounded-2xl border border-border bg-surface md:block">
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[860px] text-left text-sm">
+            <thead className="border-b border-border bg-surface-container-low/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th scope="col" className="px-5 py-3.5">
+                  Pesanan
+                </th>
+                <th scope="col" className="px-5 py-3.5">
+                  Customer
+                </th>
+                <th scope="col" className="px-5 py-3.5">
+                  Kurir & Layanan
+                </th>
+                <th scope="col" className="px-5 py-3.5">
+                  Nomor Resi (AWB)
+                </th>
+                <th scope="col" className="px-5 py-3.5 text-center">
+                  Status
+                </th>
+                <th scope="col" className="px-5 py-3.5">
+                  Waktu Dibuat
+                </th>
+                <th scope="col" className="px-5 py-3.5 text-right">
+                  Aksi
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {Array.isArray(shipments) &&
+                shipments.map((shipment) => (
+                  <tr
+                    key={shipment.id}
+                    className="transition-colors hover:bg-surface-container-low/40"
+                  >
+                    <td className="px-5 py-4">
+                      {shipment.order?.id ? (
+                        <Link
+                          href={`/florist/orders/${shipment.order.id}`}
+                          className="font-mono text-xs font-bold text-foreground hover:text-primary hover:underline"
+                        >
+                          {shipment.order.orderNumber}
+                        </Link>
+                      ) : (
+                        <p className="font-mono text-xs font-bold text-foreground">
+                          {shipment.order?.orderNumber ?? "N/A"}
+                        </p>
+                      )}
+                      <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                        {formatRupiah(shipment.order?.totalAmount ?? 0)}
+                      </p>
+                    </td>
+                    <td className="px-5 py-4">
+                      <p className="font-medium text-foreground">
+                        {shipment.order?.user?.name ?? "Unknown"}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {shipment.order?.user?.email ?? "N/A"}
+                      </p>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="font-semibold text-foreground">
+                          {shipment.courier}
+                        </p>
+                        {shipment.biteshipOrderId && (
+                          <span className="rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                            Otomatis
+                          </span>
+                        )}
+                      </div>
+                      {shipment.service && (
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {shipment.service}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-5 py-4">
+                      {shipment.trackingNumber ? (
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-foreground">
+                            {shipment.trackingNumber}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopyResi(shipment.id, shipment.trackingNumber!)
+                            }
+                            aria-label={`Salin resi ${shipment.trackingNumber}`}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground transition-colors hover:text-foreground"
+                          >
+                            {copiedId === shipment.id ? (
+                              <Check
+                                className="h-3.5 w-3.5 text-success"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                    </td>
+                    <td className="px-5 py-4 text-center">
+                      <StatusBadge status={shipment.status} variant="shipment" />
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-4 text-xs tabular-nums text-muted-foreground">
+                      <time dateTime={shipment.createdAt}>
+                        {formatDateTime(shipment.createdAt)}
+                      </time>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        {/* Tombol cetak shipping label */}
+                        {(Boolean(shipment.id) ||
+                          Boolean(shipment.biteshipOrderId) ||
+                          isValidShippingLabelUrl(shipment.biteshipLabelUrl)) && (
+                          <a
+                            href={`/api/florist/shipments/${shipment.id}/label`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+                            title="Buka atau cetak label pengiriman (AWB)"
+                          >
+                            Label
+                          </a>
+                        )}
+
+                        {/* NOTE: CANCELLED shipments cannot be edited by design. For corrections, contact admin. */}
+                        <button
+                          type="button"
+                          onClick={() => onEdit(shipment)}
+                          disabled={
+                            shipment.status === "DELIVERED" ||
+                            shipment.status === "CANCELLED"
+                          }
+                          className="inline-flex min-h-9 items-center rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Update
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useEffect, useState, useCallback } from "react";
 import { Loader2 } from "lucide-react";
@@ -10,7 +9,6 @@ import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorState from "@/components/ui/ErrorState";
 
 export default function AdminDashboardPage() {
-  const { data: session } = useSession();
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -70,85 +68,41 @@ export default function AdminDashboardPage() {
   };
 
   if (isLoading && !stats) {
-    return <LoadingSpinner message="Memuat ringkasan operasional platform..." />;
+    return <LoadingSpinner message="Memuat ringkasan platform..." />;
   }
 
   if (errorMessage && !stats) {
     return (
       <ErrorState
-        title="Analitik Belum Dapat Dimuat"
+        title="Data Belum Dapat Dimuat"
         error={errorMessage}
         onRetry={() => void handleRefresh()}
       />
     );
   }
 
-  const quickLinks = [
-    {
-      title: "Manajemen Akun",
-      description: "Pengawasan status aktif dan verifikasi pengguna platform.",
-      href: "/admin/users",
-      badge: stats
-        ? `${stats.users.total.toLocaleString("id-ID")} akun`
-        : "Direktori Akun",
-    },
-    {
-      title: "Pesanan & Pasokan",
-      description: "Observasi transaksi pesanan pembeli dan rantai pasok B2B.",
-      href: "/admin/orders",
-      badge: stats
-        ? `${stats.b2cOrders.total.toLocaleString("id-ID")} B2C · ${(
-            stats.b2bSupply.directSales.total + stats.b2bSupply.preOrders.total
-          ).toLocaleString("id-ID")} B2B`
-        : "B2C & B2B",
-    },
-    {
-      title: "Kupon & Promosi",
-      description: "Pengaturan kode promosi dan taksonomi kategori platform.",
-      href: "/admin/coupons",
-      badge: stats
-        ? `${stats.catalog.totalCategories.toLocaleString("id-ID")} kategori`
-        : "Promosi & Katalog",
-    },
-    {
-      title: "Log Audit Sistem",
-      description: "Rekaman jejak aktivitas dan mutasi data sensitif admin.",
-      href: "/admin/audit-logs",
-      badge: "Jejak Sistem",
-    },
-  ];
-
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Header Editorial Gelap */}
-      <section className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-9 sm:py-10 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Pusat Kendali Platform
-          </p>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Selamat Datang, {session?.user?.name || "Administrator"}
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-white/70">
-            Pantau volume transaksi customer, komitmen pasokan panen kebun,
-            serta integritas operasional seluruh ekosistem FloraHub.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
+      <section className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-4 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
+        <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Ringkasan Platform
+        </h1>
+        <div className="flex flex-col gap-2.5 min-[380px]:flex-row min-[380px]:flex-wrap min-[380px]:items-center">
           <button
             type="button"
             onClick={() => void handleRefresh()}
             disabled={isRefreshing || isLoading}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
+            className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50 min-[380px]:w-auto"
           >
             {isRefreshing && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             )}
-            <span>{isRefreshing ? "Menyegarkan..." : "Segarkan Data"}</span>
+            <span>{isRefreshing ? "Menyegarkan..." : "Segarkan"}</span>
           </button>
           <Link
             href="/admin/orders"
-            className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring min-[380px]:w-auto"
           >
             Pantau Pesanan
           </Link>
@@ -158,13 +112,13 @@ export default function AdminDashboardPage() {
       {errorMessage && stats && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-md border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
         >
-          <span>{errorMessage}</span>
+          <span className="min-w-0 break-words">{errorMessage}</span>
           <button
             type="button"
             onClick={() => void handleRefresh()}
-            className="text-xs font-semibold underline"
+            className="shrink-0 text-xs font-semibold underline"
           >
             Coba Lagi
           </button>
@@ -178,72 +132,62 @@ export default function AdminDashboardPage() {
             <h2 id="kpi-platform-heading" className="sr-only">
               Ringkasan Kinerja Platform
             </h2>
-            <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-surface sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-surface sm:grid-cols-2 xl:grid-cols-4">
               {/* Total Pengguna */}
-              <div className="border-b border-border p-5 sm:border-r lg:border-b-0">
+              <div className="min-w-0 border-b border-border p-4 sm:border-r sm:p-5 xl:border-b-0">
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Total Pengguna
                 </p>
-                <p className="mt-3 text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
+                <p className="mt-2 break-words text-xl font-bold leading-tight tabular-nums text-foreground sm:mt-2.5 sm:text-2xl 2xl:text-3xl">
                   {stats.users.total.toLocaleString("id-ID")}
                 </p>
-                <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className="font-semibold tabular-nums text-success">
+                <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
+                  <span className="font-semibold text-success">
                     {stats.users.active.toLocaleString("id-ID")} aktif
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">
-                    {stats.users.customers.toLocaleString("id-ID")} customer
-                  </span>
-                </div>
+                  </span>{" "}
+                  · {stats.users.customers.toLocaleString("id-ID")} pelanggan
+                </p>
               </div>
 
               {/* GMV Lunas Customer (B2C) */}
-              <div className="border-b border-border p-5 lg:border-b-0 lg:border-r">
+              <div className="min-w-0 border-b border-border p-4 sm:p-5 xl:border-b-0 xl:border-r">
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   GMV Terbayar B2C
                 </p>
-                <p className="mt-3 text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
+                <p className="mt-2 break-words text-xl font-bold leading-tight tabular-nums text-foreground sm:mt-2.5 sm:text-2xl 2xl:text-3xl">
                   {formatRupiah(stats.b2cOrders.settledRevenue)}
                 </p>
-                <div className="mt-2 text-xs text-muted-foreground">
-                  <span className="font-semibold tabular-nums text-foreground">
-                    {stats.b2cOrders.deliveredCount.toLocaleString("id-ID")}
-                  </span>{" "}
-                  pesanan sampai ke customer
-                </div>
+                <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
+                  {stats.b2cOrders.deliveredCount.toLocaleString("id-ID")} selesai
+                </p>
               </div>
 
               {/* Nilai Penjualan Stok B2B */}
-              <div className="border-b border-border p-5 sm:border-b-0 sm:border-r">
+              <div className="min-w-0 border-b border-border p-4 sm:border-b-0 sm:border-r sm:p-5">
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Pasokan Stok B2B
                 </p>
-                <p className="mt-3 text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
+                <p className="mt-2 break-words text-xl font-bold leading-tight tabular-nums text-foreground sm:mt-2.5 sm:text-2xl 2xl:text-3xl">
                   {formatRupiah(stats.b2bSupply.directSales.settledRevenue)}
                 </p>
-                <div className="mt-2 text-xs text-muted-foreground">
-                  <span className="font-semibold tabular-nums text-foreground">
-                    {stats.b2bSupply.directSales.total.toLocaleString("id-ID")}
-                  </span>{" "}
-                  transaksi langsung
-                </div>
+                <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
+                  {stats.b2bSupply.directSales.total.toLocaleString("id-ID")}{" "}
+                  transaksi
+                </p>
               </div>
 
               {/* Komitmen Pre-Order Panen B2B */}
-              <div className="p-5">
+              <div className="min-w-0 p-4 sm:p-5">
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Komitmen Panen B2B
                 </p>
-                <p className="mt-3 text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
+                <p className="mt-2 break-words text-xl font-bold leading-tight tabular-nums text-foreground sm:mt-2.5 sm:text-2xl 2xl:text-3xl">
                   {formatRupiah(stats.b2bSupply.preOrders.committedValue)}
                 </p>
-                <div className="mt-2 text-xs text-muted-foreground">
-                  <span className="font-semibold tabular-nums text-foreground">
-                    {stats.b2bSupply.preOrders.total.toLocaleString("id-ID")}
-                  </span>{" "}
-                  kontrak pre-order panen
-                </div>
+                <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
+                  {stats.b2bSupply.preOrders.total.toLocaleString("id-ID")}{" "}
+                  pre-order
+                </p>
               </div>
             </div>
           </section>
@@ -253,48 +197,46 @@ export default function AdminDashboardPage() {
             {/* Panel Pesanan Retail B2C */}
             <section
               aria-labelledby="b2c-channel-heading"
-              className="rounded-2xl border border-border bg-surface p-6"
+              className="min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5 xl:p-6"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3.5">
                 <h2
                   id="b2c-channel-heading"
                   className="text-base font-bold text-foreground"
                 >
-                  Pesanan Retail Pembeli (B2C)
+                  Pesanan Retail (B2C)
                 </h2>
-                <span className="rounded-md border border-border bg-surface-container-low px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                  Customer → Florist
+                <span className="shrink-0 rounded-md border border-border bg-surface-container-low px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                  Pelanggan → Florist
                 </span>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3.5">
-                <div className="rounded-md border border-border bg-surface-container-low/60 p-4">
+              <div className="mt-4 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+                <div className="min-w-0 rounded-lg border border-border bg-surface-container-low/50 p-3.5">
                   <span className="text-xs text-muted-foreground">
-                    Total Pesanan Masuk
+                    Total Pesanan
                   </span>
                   <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
                     {stats.b2cOrders.total.toLocaleString("id-ID")}
                   </p>
                 </div>
-                <div className="rounded-md border border-border bg-surface-container-low/60 p-4">
-                  <span className="text-xs text-muted-foreground">
-                    Pesanan Berhasil Sampai
-                  </span>
+                <div className="min-w-0 rounded-lg border border-border bg-surface-container-low/50 p-3.5">
+                  <span className="text-xs text-muted-foreground">Selesai</span>
                   <p className="mt-1 text-xl font-bold tabular-nums text-success">
                     {stats.b2cOrders.deliveredCount.toLocaleString("id-ID")}
                   </p>
                 </div>
-                <div className="rounded-md border border-border bg-surface-container-low/60 p-4">
+                <div className="min-w-0 rounded-lg border border-border bg-surface-container-low/50 p-3.5">
                   <span className="text-xs font-medium text-warning">
-                    Menunggu Pembayaran
+                    Menunggu Bayar
                   </span>
                   <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
                     {stats.b2cOrders.pendingCount.toLocaleString("id-ID")}
                   </p>
                 </div>
-                <div className="rounded-md border border-border bg-surface-container-low/60 p-4">
+                <div className="min-w-0 rounded-lg border border-border bg-surface-container-low/50 p-3.5">
                   <span className="text-xs font-medium text-error">
-                    Pesanan Dibatalkan
+                    Dibatalkan
                   </span>
                   <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
                     {stats.b2cOrders.cancelledCount.toLocaleString("id-ID")}
@@ -302,13 +244,13 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface-container-low px-4 py-3 text-xs text-muted-foreground">
-                <span>Katalog Bunga Aktif di Etalase</span>
-                <span className="font-semibold tabular-nums text-foreground">
-                  {stats.catalog.activeProducts.toLocaleString("id-ID")} dari{" "}
-                  {stats.catalog.totalProducts.toLocaleString("id-ID")} produk (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-xs text-muted-foreground">
+                <span>Katalog aktif</span>
+                <span className="break-words font-semibold tabular-nums text-foreground">
+                  {stats.catalog.activeProducts.toLocaleString("id-ID")}/
+                  {stats.catalog.totalProducts.toLocaleString("id-ID")} produk ·{" "}
                   {stats.catalog.totalCategories.toLocaleString("id-ID")}{" "}
-                  kategori)
+                  kategori
                 </span>
               </div>
             </section>
@@ -316,24 +258,24 @@ export default function AdminDashboardPage() {
             {/* Panel Rantai Pasok B2B */}
             <section
               aria-labelledby="b2b-channel-heading"
-              className="rounded-2xl border border-border bg-surface p-6"
+              className="min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5 xl:p-6"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3.5">
                 <h2
                   id="b2b-channel-heading"
                   className="text-base font-bold text-foreground"
                 >
-                  Pasokan Petani Kebun (B2B)
+                  Pasokan Kebun (B2B)
                 </h2>
-                <span className="rounded-md border border-border bg-surface-container-low px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+                <span className="shrink-0 rounded-md border border-border bg-surface-container-low px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                   Supplier → Florist
                 </span>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3.5">
-                <div className="rounded-md border border-border bg-surface-container-low/60 p-4">
+              <div className="mt-4 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+                <div className="min-w-0 rounded-lg border border-border bg-surface-container-low/50 p-3.5">
                   <span className="text-xs text-muted-foreground">
-                    Penjualan Stok Langsung
+                    Stok Langsung
                   </span>
                   <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
                     {stats.b2bSupply.directSales.total.toLocaleString("id-ID")}
@@ -345,9 +287,9 @@ export default function AdminDashboardPage() {
                     menunggu bayar
                   </span>
                 </div>
-                <div className="rounded-md border border-border bg-surface-container-low/60 p-4">
+                <div className="min-w-0 rounded-lg border border-border bg-surface-container-low/50 p-3.5">
                   <span className="text-xs text-muted-foreground">
-                    Pre-Order Panen Musiman
+                    Pre-Order Panen
                   </span>
                   <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
                     {stats.b2bSupply.preOrders.total.toLocaleString("id-ID")}
@@ -359,95 +301,29 @@ export default function AdminDashboardPage() {
                     menunggu DP
                   </span>
                 </div>
-                <div className="col-span-2 rounded-md border border-border bg-surface-container-low/60 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <span className="text-xs font-semibold text-foreground">
-                        Pre-Order Perlu Respon Kebun
-                      </span>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        Pesanan panen yang menunggu konfirmasi ketersediaan
-                        supplier
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-warning/25 bg-warning/10 px-2.5 py-1 text-xs font-bold tabular-nums text-warning">
-                      {stats.b2bSupply.preOrders.pendingApprovalCount.toLocaleString(
-                        "id-ID",
-                      )}{" "}
-                      menunggu
-                    </span>
-                  </div>
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-surface-container-low/50 px-3.5 py-3 min-[380px]:col-span-2">
+                  <span className="min-w-0 break-words text-xs font-medium text-foreground">
+                    Pre-order menunggu konfirmasi kebun
+                  </span>
+                  <span className="shrink-0 rounded-full border border-warning/25 bg-warning/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-warning">
+                    {stats.b2bSupply.preOrders.pendingApprovalCount.toLocaleString(
+                      "id-ID",
+                    )}
+                  </span>
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface-container-low px-4 py-3 text-xs text-muted-foreground">
-                <span>Mitra Usaha Terdaftar</span>
-                <span className="font-semibold tabular-nums text-foreground">
-                  {stats.users.florists.toLocaleString("id-ID")} Florist ·{" "}
-                  {stats.users.suppliers.toLocaleString("id-ID")} Kebun Supplier
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-xs text-muted-foreground">
+                <span>Mitra terdaftar</span>
+                <span className="break-words font-semibold tabular-nums text-foreground">
+                  {stats.users.florists.toLocaleString("id-ID")} florist ·{" "}
+                  {stats.users.suppliers.toLocaleString("id-ID")} supplier
                 </span>
               </div>
             </section>
           </div>
         </>
       )}
-
-      {/* Navigasi Modul Utama Platform */}
-      <section aria-labelledby="modul-admin-heading">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2
-              id="modul-admin-heading"
-              className="text-lg font-semibold text-foreground"
-            >
-              Modul Operasional Admin
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Pilih modul untuk mengelola pengguna, memantau transaksi, atau
-              mengaudit aktivitas platform.
-            </p>
-          </div>
-          <Link
-            href="/admin/audit-logs"
-            className="text-xs font-semibold text-primary hover:underline"
-          >
-            Buka audit log →
-          </Link>
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {quickLinks.map((item) => (
-            <Link
-              key={item.title}
-              href={item.href}
-              className="m-card group relative flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 hover:border-primary/40"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-md border border-border bg-surface-container-low px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-                    {item.badge}
-                  </span>
-                </div>
-                <h3 className="mt-4 text-sm font-bold text-foreground transition-colors group-hover:text-primary">
-                  {item.title}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {item.description}
-                </p>
-              </div>
-              <div className="mt-4 flex items-center gap-1 text-xs font-semibold text-primary">
-                <span>Buka Modul</span>
-                <span
-                  aria-hidden="true"
-                  className="transition-transform group-hover:translate-x-1"
-                >
-                  →
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

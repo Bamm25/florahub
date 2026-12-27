@@ -121,7 +121,7 @@ export default function StoresDirectoryClient({
     <div className="space-y-8">
       {/* Discovery Bar */}
       <div className="space-y-4 border-b border-border pb-6">
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
@@ -133,7 +133,7 @@ export default function StoresDirectoryClient({
             value={sortBy}
             onValueChange={(value) => setSortBy(value || "popular")}
           >
-            <SelectTrigger aria-label="Urutkan toko florist" className="min-h-11">
+            <SelectTrigger aria-label="Urutkan toko florist" className="min-h-11 w-full">
               <span className="truncate text-sm">
                 Urutkan:{" "}
                 {STORE_SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label ||
@@ -154,7 +154,7 @@ export default function StoresDirectoryClient({
           <div
             role="group"
             aria-label="Filter kota studio"
-            className="flex items-center gap-2 overflow-x-auto pb-1"
+            className="flex items-center gap-2 overflow-x-auto overscroll-x-contain pb-1"
           >
             <button
               type="button"
@@ -238,31 +238,11 @@ export default function StoresDirectoryClient({
                     Toko Pilihan
                   </span>
                 </div>
-
-                {leadStore.metrics.previewImages.length >= 2 && (
-                  <div className="absolute bottom-4 right-4 flex gap-2">
-                    {leadStore.metrics.previewImages.slice(0, 3).map((img, i) => (
-                      <div
-                        key={`${leadStore.id}-spot-${i}`}
-                        className="relative h-12 w-12 overflow-hidden rounded-lg border-2 border-white/80 bg-surface"
-                      >
-                        <Image
-                          src={img}
-                          alt={`Karya ${leadStore.shopName}`}
-                          fill
-                          className="object-cover"
-                          sizes="48px"
-                          unoptimized
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
 
-              <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
-                <div>
-                  <div className="flex items-start gap-4">
+              <div className="flex min-w-0 flex-col justify-between p-5 sm:p-8 lg:col-span-6">
+                <div className="min-w-0">
+                  <div className="flex items-start gap-3.5 sm:gap-4">
                     <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
                       {leadStore.logo ? (
                         <Image
@@ -280,11 +260,11 @@ export default function StoresDirectoryClient({
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-2xl font-bold tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-3xl">
+                      <h3 className="break-words text-xl font-bold tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-3xl">
                         {leadStore.shopName}
                       </h3>
                       {(leadStore.city || leadStore.province) && (
-                        <p className="mt-1 text-xs font-medium text-muted-foreground sm:text-sm">
+                        <p className="mt-1 break-words text-xs font-medium text-muted-foreground sm:text-sm">
                           {[leadStore.city, leadStore.province]
                             .filter(Boolean)
                             .join(", ")}
@@ -347,7 +327,7 @@ export default function StoresDirectoryClient({
 
           {/* Direktori Grid Kartu Atelier */}
           {gridStores.length > 0 && (
-            <div className="grid grid-cols-1 gap-6 @sm:grid-cols-2 @lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 @xl:grid-cols-2 @4xl:grid-cols-3">
               {gridStores.map((store) => {
                 const coverImage =
                   store.banner || store.metrics.previewImages[0] || null;
@@ -361,7 +341,7 @@ export default function StoresDirectoryClient({
                   >
                     <div>
                       {/* Banner / Product Visual Cover */}
-                      <div className="relative h-48 w-full overflow-hidden bg-surface-dark">
+                      <div className="relative h-44 w-full overflow-hidden bg-surface-dark">
                         {coverImage ? (
                           <Image
                             src={coverImage}
@@ -378,29 +358,10 @@ export default function StoresDirectoryClient({
                             </span>
                           </div>
                         )}
-
-                        {store.city && (
-                          <div className="absolute right-3 top-3">
-                            <span className="inline-flex items-center rounded-full border border-white/15 bg-surface-dark/85 px-3 py-1 text-xs font-medium text-white backdrop-blur-xs">
-                              {store.city}
-                            </span>
-                          </div>
-                        )}
-
-                        {(store.metrics.totalSold > 0 ||
-                          store.metrics.averageRating !== null) && (
-                          <div className="absolute left-3 top-3">
-                            <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-surface-dark/85 px-2.5 py-1 text-xs font-semibold tabular-nums text-kicker backdrop-blur-xs">
-                              {store.metrics.totalSold > 0
-                                ? `${store.metrics.totalSold} terjual`
-                                : `★ ${store.metrics.averageRating?.toFixed(1)}`}
-                            </span>
-                          </div>
-                        )}
                       </div>
 
                       {/* Identity + Overlapping Studio Logo */}
-                      <div className="px-6 pb-5">
+                      <div className="min-w-0 px-5 pb-5 sm:px-6">
                         <div className="relative -mt-7 mb-3 flex items-end justify-between gap-3">
                           <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-card bg-surface">
                             {store.logo ? (
@@ -467,7 +428,7 @@ export default function StoresDirectoryClient({
                         {/* Specialty Category Chips */}
                         {store.metrics.categories.length > 0 && (
                           <div className="mt-4 flex flex-wrap gap-1.5">
-                            {store.metrics.categories.map((cat) => (
+                            {store.metrics.categories.slice(0, 3).map((cat) => (
                               <span
                                 key={cat}
                                 className="rounded-full border border-border bg-surface-container-low px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground"
@@ -481,7 +442,7 @@ export default function StoresDirectoryClient({
                     </div>
 
                     {/* Card Footer */}
-                    <div className="flex items-center justify-between gap-2 border-t border-border px-6 py-4 text-xs tabular-nums">
+                    <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-4 text-xs tabular-nums sm:px-6">
                       <div className="min-w-0">
                         {store.metrics.minPrice !== null ? (
                           <p className="truncate font-semibold text-foreground">

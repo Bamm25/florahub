@@ -160,7 +160,7 @@ export default function ReviewForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-border bg-card p-6 sm:p-7"
+      className="rounded-2xl border border-border bg-card p-4 sm:p-7"
     >
       <div className="border-b border-border pb-4">
         <h3 className="text-xl font-bold tracking-tight text-foreground">
@@ -185,10 +185,10 @@ export default function ReviewForm({
 
       {/* Star Selector */}
       <div className="mt-5">
-        <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Rating Bintang
+        <label className="block text-sm font-medium text-foreground">
+          Rating
         </label>
-        <div className="mt-2 flex items-center gap-1.5">
+        <div className="mt-2 flex flex-wrap items-center gap-1 sm:gap-1.5">
           {[1, 2, 3, 4, 5].map((star) => (
             <button
               key={star}
@@ -199,7 +199,7 @@ export default function ReviewForm({
               }}
               onMouseEnter={() => setHoveredRating(star)}
               onMouseLeave={() => setHoveredRating(0)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-muted"
+              className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-muted sm:h-11 sm:w-11"
               aria-label={`Beri rating ${star} bintang`}
             >
               <Star
@@ -212,7 +212,7 @@ export default function ReviewForm({
               />
             </button>
           ))}
-          <span className="ml-2 text-sm font-semibold tabular-nums text-foreground">
+          <span className="ml-1.5 text-sm font-semibold tabular-nums text-foreground sm:ml-2">
             {hoveredRating || rating}/5
           </span>
         </div>
@@ -223,8 +223,8 @@ export default function ReviewForm({
 
       {/* Comment */}
       <div className="mt-5">
-        <label htmlFor="review-comment" className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Ulasan Anda
+        <label htmlFor="review-comment" className="block text-sm font-medium text-foreground">
+          Ulasan
         </label>
         <textarea
           id="review-comment"
@@ -252,7 +252,7 @@ export default function ReviewForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="btn-primary min-w-[180px] disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-primary w-full sm:w-auto sm:min-w-[180px] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSubmitting ? "Mengirim..." : "Kirim Ulasan"}
         </button>

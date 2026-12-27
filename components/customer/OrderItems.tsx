@@ -29,7 +29,7 @@ export default function OrderItems({ items, stepNumber = "03" }: OrderItemsProps
       className="rounded-2xl border border-border bg-card"
       aria-labelledby="order-items-heading"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-6 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4">
         <div className="flex items-center gap-3">
           <span className="font-mono text-xs font-semibold tracking-wider text-muted-foreground">
             {stepNumber}
@@ -41,7 +41,7 @@ export default function OrderItems({ items, stepNumber = "03" }: OrderItemsProps
             Produk Dipesan
           </h2>
         </div>
-        <p className="text-xs font-medium text-muted-foreground">
+        <p className="break-words text-xs font-medium text-muted-foreground">
           {storeName ? `${storeName} · ${totalQuantity} item` : `${totalQuantity} item`}
         </p>
       </header>
@@ -49,7 +49,7 @@ export default function OrderItems({ items, stepNumber = "03" }: OrderItemsProps
         {items.map((item) => (
           <li
             key={item.productId}
-            className="flex items-center gap-4 px-6 py-4"
+            className="flex items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4"
           >
             {item.image ? (
               <div className="relative aspect-[4/5] h-16 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
@@ -71,14 +71,14 @@ export default function OrderItems({ items, stepNumber = "03" }: OrderItemsProps
             )}
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">
+              <p className="line-clamp-2 break-words text-sm font-medium text-foreground">
                 {item.name}
               </p>
               <p className="mt-1 text-xs tabular-nums text-muted-foreground">
                 {item.quantity} × {formatRupiah(item.price)}
               </p>
             </div>
-            <p className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+            <p className="shrink-0 text-xs font-semibold tabular-nums text-foreground sm:text-sm">
               {formatRupiah(item.price * item.quantity)}
             </p>
           </li>

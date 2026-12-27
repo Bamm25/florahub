@@ -336,30 +336,26 @@ export default function SupplierStocksPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
       {/* Header Editorial Gelap */}
-      <div className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Katalog Kebun
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Katalog Stok Bunga
+      <div className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+            Stok Bunga
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Kelola katalog bunga segar siap jual, harga satuan, dan ketersediaan
-            stok untuk florist.
+          <p className="mt-1.5 text-sm text-white/65 tabular-nums">
+            {summaryStats.available} tersedia · {summaryStats.low} menipis
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
           <button
             type="button"
             disabled={isRefreshing}
             onClick={() => void fetchStocks(true)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-5 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 sm:px-5"
           >
             {isRefreshing && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             )}
-            <span>Segarkan Data</span>
+            <span>Segarkan</span>
           </button>
           <button
             type="button"
@@ -367,48 +363,48 @@ export default function SupplierStocksPage() {
               setAddError(null);
               setIsAddModalOpen(true);
             }}
-            className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:px-5"
           >
-            Tambah Stok Bunga
+            Tambah Stok
           </button>
         </div>
       </div>
 
       {/* Ringkasan KPI 4-sel */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-2xl border border-border bg-surface">
-        <div className="p-5 border-b border-r lg:border-b-0 border-border">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-4">
+        <div className="min-w-0 border-b border-r border-border p-4 sm:p-5 lg:border-b-0">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Total Varietas
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-foreground">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {summaryStats.total}
           </p>
         </div>
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 border-b border-border p-4 sm:p-5 lg:border-b-0 lg:border-r">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Tersedia
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-success">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-success sm:text-3xl">
             {summaryStats.available}
           </p>
         </div>
-        <div className="p-5 border-r border-border">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 border-r border-border p-4 sm:p-5">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Menipis (&lt; 50)
           </p>
           <p
-            className={`mt-2 text-3xl font-bold tabular-nums ${
+            className={`mt-2 break-words text-2xl font-bold tabular-nums sm:text-3xl ${
               summaryStats.low > 0 ? "text-warning" : "text-foreground"
             }`}
           >
             {summaryStats.low}
           </p>
         </div>
-        <div className="p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 p-4 sm:p-5">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Habis / Nonaktif
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-muted-foreground">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-muted-foreground sm:text-3xl">
             {summaryStats.out}
           </p>
         </div>
@@ -418,13 +414,13 @@ export default function SupplierStocksPage() {
       {actionSuccess && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-success"
+          className="flex items-start justify-between gap-3 rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-success"
         >
-          <span>{actionSuccess}</span>
+          <span className="min-w-0 break-words">{actionSuccess}</span>
           <button
             type="button"
             onClick={() => setActionSuccess(null)}
-            className="text-xs font-semibold underline"
+            className="shrink-0 text-xs font-semibold underline"
           >
             Tutup
           </button>
@@ -434,13 +430,13 @@ export default function SupplierStocksPage() {
       {actionError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
+          className="flex items-start justify-between gap-3 rounded-xl border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
         >
-          <span>{actionError}</span>
+          <span className="min-w-0 break-words">{actionError}</span>
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="text-xs font-semibold underline"
+            className="shrink-0 text-xs font-semibold underline"
           >
             Tutup
           </button>
@@ -448,7 +444,7 @@ export default function SupplierStocksPage() {
       )}
 
       {/* Bar Pencarian & Filter Kategori */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <SearchInput
           value={searchQuery}
           onChange={(value) => {
@@ -456,7 +452,7 @@ export default function SupplierStocksPage() {
             setCurrentPage(1);
           }}
           placeholder="Cari nama bunga atau varietas..."
-          className="max-w-md"
+          className="w-full lg:max-w-md"
         />
         <FilterBar
           filters={filterOptions}
@@ -478,44 +474,154 @@ export default function SupplierStocksPage() {
           }
           description={
             searchQuery || activeFilter !== "ALL"
-              ? "Coba ubah kata kunci pencarian atau pilih filter status lainnya."
-              : "Tambahkan stok bunga segar dari kebun agar toko florist dapat langsung memesan."
-          }
-          action={
-            !searchQuery && activeFilter === "ALL"
-              ? {
-                  label: "Tambah Stok Pertama",
-                  onClick: () => {
-                    setAddError(null);
-                    setIsAddModalOpen(true);
-                  },
-                }
-              : undefined
+              ? "Ubah kata kunci atau filter status."
+              : "Tambahkan stok bunga agar florist dapat memesan."
           }
         />
       ) : (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="overflow-x-auto">
+          {/* Kartu Stok Mobile (< md) */}
+          <div className="space-y-3 md:hidden">
+            {paginatedStocks.map((stock) => {
+              const isLow = stock.quantity > 0 && stock.quantity < 50;
+              const isOut = stock.quantity === 0 || !stock.isAvailable;
+              return (
+                <article
+                  key={stock.id}
+                  className="space-y-3 rounded-2xl border border-border bg-surface p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
+                        {stock.image ? (
+                          <Image
+                            src={stock.image}
+                            alt={stock.name}
+                            fill
+                            unoptimized
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center font-display text-xs font-semibold italic text-primary/50">
+                            {stock.name.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-semibold text-foreground">
+                          {stock.name}
+                        </p>
+                        <p className="break-words text-xs text-muted-foreground">
+                          {stock.variety || "Standar"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="shrink-0">
+                      {isOut ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-container px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" aria-hidden="true" />
+                          <span>Habis / Nonaktif</span>
+                        </span>
+                      ) : isLow ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2.5 py-0.5 text-[11px] font-medium text-warning">
+                          <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden="true" />
+                          <span>Menipis</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-success/20 bg-success/10 px-2.5 py-0.5 text-[11px] font-medium text-success">
+                          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                          <span>Tersedia</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 divide-x divide-border overflow-hidden rounded-xl border border-border bg-surface-container-lowest text-xs">
+                    <div className="min-w-0 p-3">
+                      <p className="text-[11px] text-muted-foreground">Jumlah Stok</p>
+                      <p className="mt-0.5 break-words font-bold tabular-nums text-foreground">
+                        {stock.quantity.toLocaleString("id-ID")}{" "}
+                        <span className="font-normal text-muted-foreground">
+                          {stock.unit}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="min-w-0 p-3">
+                      <p className="text-[11px] text-muted-foreground">Harga / Satuan</p>
+                      <p className="mt-0.5 break-words font-bold tabular-nums text-foreground">
+                        {formatRupiah(stock.pricePerUnit)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                    <p className="text-xs text-muted-foreground">
+                      <time dateTime={stock.updatedAt} className="tabular-nums">
+                        Diperbarui {formatDate(stock.updatedAt)}
+                      </time>
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(stock)}
+                        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
+                        aria-label={`Ubah stok ${stock.name}`}
+                      >
+                        <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Ubah</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingId === stock.id}
+                        onClick={() =>
+                          setPendingDeleteStock({
+                            id: stock.id,
+                            name: stock.name,
+                          })
+                        }
+                        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm border border-error/30 bg-error/5 px-3 py-1.5 text-xs font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-50"
+                        aria-label={`Hapus stok ${stock.name}`}
+                      >
+                        {deletingId === stock.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>Hapus</span>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Tabel Data Stok Desktop (>= md) */}
+          <div className="hidden overflow-hidden rounded-2xl border border-border bg-surface md:block">
+            <div
+              role="region"
+              aria-label="Tabel katalog stok bunga"
+              className="overflow-x-auto overscroll-x-contain"
+            >
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-surface-container-lowest text-xs font-medium uppercase text-muted-foreground">
                   <tr>
-                    <th scope="col" className="px-6 py-4">
+                    <th scope="col" className="px-4 py-3.5 lg:px-6 lg:py-4">
                       Bunga &amp; Varietas
                     </th>
-                    <th scope="col" className="px-6 py-4">
+                    <th scope="col" className="px-4 py-3.5 lg:px-6 lg:py-4">
                       Jumlah Stok
                     </th>
-                    <th scope="col" className="px-6 py-4">
-                      Harga per Satuan
+                    <th scope="col" className="px-4 py-3.5 lg:px-6 lg:py-4">
+                      Harga / Satuan
                     </th>
-                    <th scope="col" className="px-6 py-4">
+                    <th scope="col" className="px-4 py-3.5 lg:px-6 lg:py-4">
                       Status
                     </th>
-                    <th scope="col" className="px-6 py-4">
+                    <th scope="col" className="px-4 py-3.5 lg:px-6 lg:py-4">
                       Pembaruan
                     </th>
-                    <th scope="col" className="px-6 py-4 text-right">
+                    <th scope="col" className="px-4 py-3.5 text-right lg:px-6 lg:py-4">
                       Aksi
                     </th>
                   </tr>
@@ -529,7 +635,7 @@ export default function SupplierStocksPage() {
                         key={stock.id}
                         className="hover:bg-surface-container-lowest/50"
                       >
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3.5 lg:px-6 lg:py-4">
                           <div className="flex items-center gap-3.5">
                             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
                               {stock.image ? (
@@ -551,12 +657,12 @@ export default function SupplierStocksPage() {
                                 {stock.name}
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                Varietas: {stock.variety || "Standar"}
+                                {stock.variety || "Standar"}
                               </p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3.5 lg:px-6 lg:py-4">
                           <span className="font-bold tabular-nums text-foreground">
                             {stock.quantity.toLocaleString("id-ID")}
                           </span>{" "}
@@ -564,10 +670,10 @@ export default function SupplierStocksPage() {
                             {stock.unit}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap font-medium tabular-nums text-foreground">
+                        <td className="whitespace-nowrap px-4 py-3.5 font-medium tabular-nums text-foreground lg:px-6 lg:py-4">
                           {formatRupiah(stock.pricePerUnit)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3.5 lg:px-6 lg:py-4">
                           {isOut ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-container px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                               <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" aria-hidden="true" />
@@ -585,17 +691,17 @@ export default function SupplierStocksPage() {
                             </span>
                           )}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-xs text-muted-foreground lg:px-6 lg:py-4">
                           <time dateTime={stock.updatedAt} className="tabular-nums">
                             {formatDate(stock.updatedAt)}
                           </time>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right lg:px-6 lg:py-4">
+                          <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(stock)}
-                              className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-surface-container hover:text-foreground"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-container hover:text-foreground"
                               title="Ubah Stok"
                               aria-label={`Ubah stok ${stock.name}`}
                             >
@@ -610,7 +716,7 @@ export default function SupplierStocksPage() {
                                   name: stock.name,
                                 })
                               }
-                              className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-error/10 hover:text-error disabled:opacity-50"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-error/10 hover:text-error disabled:opacity-50"
                               title="Hapus Stok"
                               aria-label={`Hapus stok ${stock.name}`}
                             >
@@ -644,8 +750,7 @@ export default function SupplierStocksPage() {
         isOpen={isAddModalOpen}
         onClose={() => !isSubmittingAdd && setIsAddModalOpen(false)}
         headerVariant="dark"
-        kicker="Katalog Kebun"
-        title="Tambah Stok Bunga Baru"
+        title="Tambah Stok"
         size="md"
         footer={
           <>
@@ -653,7 +758,7 @@ export default function SupplierStocksPage() {
               type="button"
               disabled={isSubmittingAdd}
               onClick={() => setIsAddModalOpen(false)}
-              className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:flex-initial"
             >
               Batal
             </button>
@@ -661,7 +766,7 @@ export default function SupplierStocksPage() {
               type="submit"
               form="add-stock-form"
               disabled={isSubmittingAdd || isUploadingAddImage}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:flex-initial"
             >
               {isSubmittingAdd && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -800,7 +905,7 @@ export default function SupplierStocksPage() {
               Foto Bunga{" "}
               <span className="font-normal text-muted-foreground">(opsional)</span>
             </span>
-            <div className="mt-1.5 flex items-center gap-4">
+            <div className="mt-1.5 flex flex-wrap items-center gap-3 sm:gap-4">
               {addForm.image ? (
                 <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
                   <Image
@@ -858,8 +963,7 @@ export default function SupplierStocksPage() {
         isOpen={isEditModalOpen && Boolean(selectedStock)}
         onClose={() => !isSubmittingEdit && setIsEditModalOpen(false)}
         headerVariant="dark"
-        kicker="Katalog Kebun"
-        title="Ubah Detail Stok Bunga"
+        title="Ubah Stok"
         size="md"
         footer={
           selectedStock ? (
@@ -868,7 +972,7 @@ export default function SupplierStocksPage() {
                 type="button"
                 disabled={isSubmittingEdit}
                 onClick={() => setIsEditModalOpen(false)}
-                className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:flex-initial"
               >
                 Batal
               </button>
@@ -876,7 +980,7 @@ export default function SupplierStocksPage() {
                 type="submit"
                 form="edit-stock-form"
                 disabled={isSubmittingEdit || isUploadingEditImage}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:flex-initial"
               >
                 {isSubmittingEdit && (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1015,7 +1119,7 @@ export default function SupplierStocksPage() {
                   Foto Bunga{" "}
                   <span className="font-normal text-muted-foreground">(opsional)</span>
                 </span>
-                <div className="mt-1.5 flex items-center gap-4">
+                <div className="mt-1.5 flex flex-wrap items-center gap-3 sm:gap-4">
                   {editForm.image ? (
                     <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
                       <Image
@@ -1097,7 +1201,7 @@ export default function SupplierStocksPage() {
         title="Hapus Stok Bunga"
         description={
           pendingDeleteStock
-            ? `Apakah Anda yakin ingin menghapus stok "${pendingDeleteStock.name}"? Aksi ini tidak dapat dibatalkan.`
+            ? `Stok "${pendingDeleteStock.name}" akan dihapus permanen dari katalog.`
             : ""
         }
         confirmLabel="Hapus Stok"

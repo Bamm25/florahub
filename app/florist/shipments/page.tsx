@@ -377,32 +377,22 @@ export default function FloristShipmentsPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
-      {/* Editorial Dark Header */}
-      <section className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Logistik & Ekspedisi
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Pengiriman Customer
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Terbitkan resi otomatis melalui layanan kurir, cetak label pengiriman, dan pantau status pengantaran paket.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            disabled={isRefreshing || isLoading}
-            onClick={() => void handleRefreshData()}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-          >
-            {isRefreshing && (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            )}
-            <span>Perbarui Status</span>
-          </button>
-        </div>
+      {/* Masthead */}
+      <section className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+          Pengiriman Customer
+        </h1>
+        <button
+          type="button"
+          disabled={isRefreshing || isLoading}
+          onClick={() => void handleRefreshData()}
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
+        >
+          {isRefreshing && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          )}
+          <span>Perbarui Status</span>
+        </button>
       </section>
 
       <ShipmentStats
@@ -410,12 +400,14 @@ export default function FloristShipmentsPage() {
         paidOrdersCount={paidOrders.length}
       />
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:p-5">
-        <TabNavigation
-          tabs={tabs}
-          activeTab={activeTab}
-          onChange={(tabId) => setActiveTab(tabId as "shipments" | "create")}
-        />
+      <div className="flex flex-col gap-3.5 rounded-2xl border border-border bg-surface p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 shrink-0">
+          <TabNavigation
+            tabs={tabs}
+            activeTab={activeTab}
+            onChange={(tabId) => setActiveTab(tabId as "shipments" | "create")}
+          />
+        </div>
 
         {activeTab === "shipments" && (
           <ShipmentFilters
@@ -524,20 +516,10 @@ export default function FloristShipmentsPage() {
         onClose={closeModal}
         size="md"
         headerVariant="dark"
-        kicker={
-          modalMode === "create"
-            ? "Penerbitan Resi Otomatis"
-            : "Pembaruan Status"
-        }
         title={
           modalMode === "create"
             ? "Terbitkan Resi Pengiriman"
             : "Perbarui Status Pengiriman"
-        }
-        subtitle={
-          modalMode === "create"
-            ? "Pilih tarif dan layanan kurir untuk menerbitkan nomor resi otomatis"
-            : "Perbarui status pengiriman pesanan customer"
         }
       >
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -553,30 +535,30 @@ export default function FloristShipmentsPage() {
           {modalMode === "edit" && selectedShipment && (
             <>
               <dl className="space-y-2 rounded-xl border border-border bg-surface-container-low p-4 text-xs">
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">No. Pesanan</dt>
-                  <dd className="font-mono font-bold text-foreground">
+                <div className="flex justify-between gap-3">
+                  <dt className="shrink-0 text-muted-foreground">No. Pesanan</dt>
+                  <dd className="break-all text-right font-mono font-bold text-foreground">
                     {selectedShipment.order.orderNumber}
                   </dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Customer</dt>
-                  <dd className="font-semibold text-foreground">
+                <div className="flex justify-between gap-3">
+                  <dt className="shrink-0 text-muted-foreground">Customer</dt>
+                  <dd className="break-words text-right font-semibold text-foreground">
                     {selectedShipment.order.user.name}
                   </dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Kurir &amp; Layanan</dt>
-                  <dd className="font-semibold text-foreground">
+                <div className="flex justify-between gap-3">
+                  <dt className="shrink-0 text-muted-foreground">Kurir &amp; Layanan</dt>
+                  <dd className="break-words text-right font-semibold text-foreground">
                     {selectedShipment.courier}
                     {selectedShipment.service
                       ? ` · ${selectedShipment.service}`
                       : ""}
                   </dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Nomor Resi (AWB)</dt>
-                  <dd className="font-mono font-semibold text-foreground">
+                <div className="flex justify-between gap-3">
+                  <dt className="shrink-0 text-muted-foreground">Nomor Resi (AWB)</dt>
+                  <dd className="break-all text-right font-mono font-semibold text-foreground">
                     {selectedShipment.trackingNumber || "-"}
                   </dd>
                 </div>
@@ -673,26 +655,26 @@ export default function FloristShipmentsPage() {
                     return (
                       <label
                         key={rate.rate_id}
-                        className={`flex cursor-pointer items-center justify-between rounded-xl border-2 p-3.5 transition-colors ${
+                        className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 p-3.5 transition-colors ${
                           isSelected
                             ? "border-primary bg-primary/5"
                             : "border-border bg-card hover:border-foreground/30"
                         }`}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
                           <input
                             type="radio"
                             name="courier"
                             value={rate.rate_id}
                             checked={isSelected}
                             onChange={() => setSelectedRate(rate.rate_id)}
-                            className="h-4 w-4 text-primary"
+                            className="h-4 w-4 shrink-0 text-primary"
                           />
-                          <div>
-                            <p className="text-sm font-semibold text-foreground">
+                          <div className="min-w-0">
+                            <p className="break-words text-sm font-semibold text-foreground">
                               {rate.courier.name} · {rate.courier.service_name}
                             </p>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="break-words text-xs text-muted-foreground">
                               {rate.rate_name}
                             </p>
                             {lockedCourier && priceDiff !== 0 && (
@@ -704,7 +686,7 @@ export default function FloristShipmentsPage() {
                             )}
                           </div>
                         </div>
-                        <div className="text-right">
+                        <div className="shrink-0 text-right">
                           <p className="font-semibold tabular-nums text-primary">
                             {formatRupiah(rate.price)}
                           </p>
@@ -722,11 +704,11 @@ export default function FloristShipmentsPage() {
             </div>
           )}
 
-          <div className="flex gap-3 border-t border-border pt-4">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row sm:gap-3">
             <button
               type="button"
               onClick={closeModal}
-              className="btn-secondary flex-1 rounded-sm text-sm"
+              className="btn-secondary min-h-10 flex-1 rounded-sm text-sm"
               disabled={isSubmitting}
             >
               Batal
@@ -738,7 +720,7 @@ export default function FloristShipmentsPage() {
                 (modalMode === "create" &&
                   (isFetchingRates || availableRates.length === 0 || !selectedRate))
               }
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {isSubmitting && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

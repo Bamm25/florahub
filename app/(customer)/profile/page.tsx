@@ -104,7 +104,7 @@ export default function ProfilePage() {
       <section className="border-b border-white/10 bg-surface-dark py-10 text-white sm:py-14">
         <div className="container-custom">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex items-center gap-5">
+            <div className="flex min-w-0 items-center gap-4 sm:gap-5">
               <div
                 aria-hidden="true"
                 className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 font-display text-2xl italic text-kicker"
@@ -112,40 +112,32 @@ export default function ProfilePage() {
                 {initialLetter}
               </div>
 
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="truncate text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                  <h1 className="break-words text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
                     {profile?.name || "Profil"}
                   </h1>
                   {profile?.emailVerified && (
-                    <span className="rounded-full bg-success/20 px-2.5 py-0.5 text-xs font-semibold text-success">
+                    <span className="shrink-0 rounded-full bg-success/20 px-2.5 py-0.5 text-xs font-semibold text-success">
                       Terverifikasi
                     </span>
                   )}
                 </div>
                 {profile && (
                   <p className="mt-1.5 text-sm text-white/70">
-                    {profile.email} · Bergabung {formatDate(profile.createdAt)}
+                    Bergabung {formatDate(profile.createdAt)}
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
-              <Link
-                href="/profile/addresses"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10"
-              >
-                Buku Alamat
-              </Link>
-              <button
-                type="button"
-                onClick={() => setShowEditModal(true)}
-                className="btn-primary h-11 px-5 py-0 text-sm"
-              >
-                Ubah Profil
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowEditModal(true)}
+              className="btn-primary h-11 w-full shrink-0 px-5 py-0 text-sm sm:w-auto"
+            >
+              Ubah Profil
+            </button>
           </div>
         </div>
       </section>
@@ -163,43 +155,36 @@ export default function ProfilePage() {
         {profile && (
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:gap-12">
             {/* Kolom Kiri: Data Kontak & Akses Cepat */}
-            <div className="space-y-6">
+            <div className="min-w-0 space-y-6">
               <section
                 aria-labelledby="personal-info-heading"
-                className="rounded-2xl border border-border bg-card p-6 sm:p-7"
+                className="rounded-2xl border border-border bg-card p-5 sm:p-7"
               >
-                <div className="flex items-center justify-between border-b border-border pb-3">
+                <div className="border-b border-border pb-3">
                   <h2
                     id="personal-info-heading"
                     className="text-base font-semibold text-foreground"
                   >
                     Data Kontak
                   </h2>
-                  <button
-                    type="button"
-                    onClick={() => setShowEditModal(true)}
-                    className="min-h-9 rounded-lg px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
-                  >
-                    Ubah
-                  </button>
                 </div>
 
                 <dl className="mt-5 grid gap-5 sm:grid-cols-2">
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">
                       Nama Lengkap
                     </dt>
-                    <dd className="mt-1 text-sm font-medium text-foreground">
+                    <dd className="mt-1 break-words text-sm font-medium text-foreground">
                       {profile.name}
                     </dd>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">Email</dt>
                     <dd className="mt-1 break-all text-sm font-medium text-foreground">
                       {profile.email}
                     </dd>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">
                       No. Telepon
                     </dt>
@@ -207,7 +192,7 @@ export default function ProfilePage() {
                       {profile.phone || "Belum diisi"}
                     </dd>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">Bergabung</dt>
                     <dd className="mt-1 text-sm font-medium text-foreground">
                       {formatDate(profile.createdAt)}
@@ -217,35 +202,17 @@ export default function ProfilePage() {
               </section>
 
               {/* Akses Cepat */}
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Link
-                  href="/orders"
-                  className="group flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-foreground/30"
-                >
-                  <div>
-                    <span className="block text-sm font-semibold text-foreground">
-                      Pesanan Saya
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Status &amp; riwayat
-                    </span>
-                  </div>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </Link>
-
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Link
                   href="/profile/addresses"
                   className="group flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-foreground/30"
                 >
                   <div>
                     <span className="block text-sm font-semibold text-foreground">
-                      Alamat
+                      Buku Alamat
                     </span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Daftar tujuan
+                      Daftar alamat tujuan
                     </span>
                   </div>
                   <ChevronRight
@@ -263,7 +230,7 @@ export default function ProfilePage() {
                       Notifikasi
                     </span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Kabar pesanan
+                      Pemberitahuan pesanan
                     </span>
                   </div>
                   <ChevronRight
@@ -275,8 +242,8 @@ export default function ProfilePage() {
             </div>
 
             {/* Kolom Kanan: Kartu Ringkasan Belanja Gelap Sticky */}
-            <aside className="lg:sticky lg:top-24" aria-labelledby="stats-heading">
-              <section className="overflow-hidden rounded-2xl border border-white/10 bg-surface-dark p-6 text-white sm:p-7">
+            <aside className="min-w-0 lg:sticky lg:top-24" aria-labelledby="stats-heading">
+              <section className="overflow-hidden rounded-2xl border border-white/10 bg-surface-dark p-5 text-white sm:p-7">
                 <div className="flex items-baseline justify-between gap-2 border-b border-white/10 pb-4">
                   <h2
                     id="stats-heading"
@@ -284,19 +251,19 @@ export default function ProfilePage() {
                   >
                     Ringkasan Belanja
                   </h2>
-                  <span className="text-xs text-white/60">12 bulan</span>
+                  <span className="shrink-0 text-xs text-white/60">12 bulan</span>
                 </div>
 
                 <dl className="mt-5 space-y-4 text-sm">
-                  <div className="flex items-baseline justify-between">
+                  <div className="flex items-baseline justify-between gap-3">
                     <dt className="text-white/70">Pesanan selesai</dt>
-                    <dd className="text-2xl font-bold tabular-nums text-white">
+                    <dd className="shrink-0 text-2xl font-bold tabular-nums text-white">
                       {profile.totalOrders ?? 0}
                     </dd>
                   </div>
-                  <div className="flex items-baseline justify-between border-t border-white/10 pt-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-white/10 pt-4">
                     <dt className="text-white/70">Total belanja</dt>
-                    <dd className="text-xl font-extrabold tabular-nums text-kicker">
+                    <dd className="break-words text-lg font-extrabold tabular-nums text-kicker sm:text-xl">
                       {formatRupiah(profile.totalSpent ?? 0)}
                     </dd>
                   </div>
@@ -463,14 +430,14 @@ function EditProfileModal({
           <button
             type="button"
             onClick={onCancel}
-            className="btn-secondary h-11 px-5 py-0 text-sm"
+            className="btn-secondary h-11 w-full px-5 py-0 text-sm sm:w-auto"
             disabled={isSubmitting}
           >
             Batal
           </button>
           <button
             type="submit"
-            className="btn-primary h-11 px-6 py-0 text-sm disabled:cursor-not-allowed"
+            className="btn-primary h-11 w-full px-6 py-0 text-sm disabled:cursor-not-allowed sm:w-auto"
             disabled={isSubmitting}
           >
             {isSubmitting ? "Menyimpan..." : "Simpan"}

@@ -276,30 +276,20 @@ export default function FloristSettingsShopPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
-      {/* Editorial Dark Masthead */}
-      <section className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Konfigurasi & Profil Studio
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Pengaturan Toko Florist
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Kelola identitas toko publik, logo & banner studio, serta titik alamat penjemputan kurir logistik.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${
-              profile.isActive
-                ? "border-success/30 bg-success/15 text-success"
-                : "border-white/20 bg-white/10 text-white/70"
-            }`}
-          >
-            {profile.isActive ? "Toko Publik Aktif" : "Toko Nonaktif"}
-          </span>
-        </div>
+      {/* Masthead */}
+      <section className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+          Profil &amp; Alamat Toko
+        </h1>
+        <span
+          className={`inline-flex w-fit items-center rounded-full border px-3 py-1 text-xs font-semibold ${
+            profile.isActive
+              ? "border-success/30 bg-success/15 text-success"
+              : "border-white/20 bg-white/10 text-white/70"
+          }`}
+        >
+          {profile.isActive ? "Toko Aktif" : "Toko Nonaktif"}
+        </span>
       </section>
 
       {feedback && (
@@ -324,30 +314,25 @@ export default function FloristSettingsShopPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Kolom Kiri: Profil & Identitas Visual */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="min-w-0 space-y-6 lg:col-span-7">
           {/* Informasi Toko */}
           <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="flex items-center justify-between border-b border-border p-5 sm:p-6">
-              <div>
-                <h2 className="text-base font-bold tracking-tight text-foreground">
-                  Informasi Toko Publik
-                </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Nama dan deskripsi studio yang dilihat oleh customer.
-                </p>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-6">
+              <h2 className="text-base font-bold tracking-tight text-foreground">
+                Informasi Toko Publik
+              </h2>
               {!isEditingShop && (
                 <button
                   type="button"
                   onClick={() => setIsEditingShop(true)}
-                  className="inline-flex min-h-9 items-center rounded-sm border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low"
+                  className="inline-flex min-h-10 items-center rounded-sm border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low sm:min-h-9"
                 >
                   Edit Profil
                 </button>
               )}
             </div>
 
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               {isEditingShop ? (
                 <div className="space-y-4">
                   <div>
@@ -390,18 +375,7 @@ export default function FloristSettingsShopPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={handleSaveShopInfo}
-                      disabled={isSavingShop}
-                      className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-                    >
-                      {isSavingShop && (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      )}
-                      <span>{isSavingShop ? "Menyimpan..." : "Simpan Perubahan"}</span>
-                    </button>
+                  <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:items-center sm:gap-3">
                     <button
                       type="button"
                       onClick={() => {
@@ -412,9 +386,20 @@ export default function FloristSettingsShopPage() {
                         });
                       }}
                       disabled={isSavingShop}
-                      className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                      className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
                     >
                       Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveShopInfo}
+                      disabled={isSavingShop}
+                      className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
+                    >
+                      {isSavingShop && (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      )}
+                      <span>{isSavingShop ? "Menyimpan..." : "Simpan Perubahan"}</span>
                     </button>
                   </div>
                 </div>
@@ -424,7 +409,7 @@ export default function FloristSettingsShopPage() {
                     <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Nama Toko
                     </dt>
-                    <dd className="mt-1 text-base font-bold text-foreground">
+                    <dd className="mt-1 break-words text-base font-bold text-foreground">
                       {profile.shopName}
                     </dd>
                   </div>
@@ -433,21 +418,21 @@ export default function FloristSettingsShopPage() {
                     <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Deskripsi Studio
                     </dt>
-                    <dd className="mt-1 text-sm leading-relaxed text-foreground">
+                    <dd className="mt-1 break-words text-sm leading-relaxed text-foreground">
                       {profile.shopDescription || "Belum ada deskripsi toko."}
                     </dd>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-2">
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                         Email Akun
                       </dt>
-                      <dd className="mt-0.5 text-xs font-medium text-foreground">
+                      <dd className="mt-0.5 break-all text-xs font-medium text-foreground">
                         {user.email}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                         Telepon Kontak
                       </dt>
@@ -463,16 +448,16 @@ export default function FloristSettingsShopPage() {
 
           {/* Logo & Banner Toko */}
           <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="border-b border-border p-5 sm:p-6">
+            <div className="border-b border-border p-4 sm:p-6">
               <h2 className="text-base font-bold tracking-tight text-foreground">
                 Logo &amp; Banner Toko
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Identitas visual halaman toko publik. Format JPG, PNG, WebP, atau GIF maksimal 5 MB.
+                JPG, PNG, WebP, atau GIF (maks. 5 MB).
               </p>
             </div>
 
-            <div className="space-y-6 p-6">
+            <div className="space-y-6 p-4 sm:p-6">
               {mediaMessage && (
                 <p
                   role="status"
@@ -495,13 +480,13 @@ export default function FloristSettingsShopPage() {
                       alt={field === "logo" ? "Logo toko" : "Banner toko"}
                       className={
                         field === "logo"
-                          ? "h-20 w-20 rounded-xl border border-border object-cover"
-                          : "h-36 w-full rounded-xl border border-border object-cover"
+                          ? "h-20 w-20 max-w-full rounded-xl border border-border object-cover"
+                          : "h-36 w-full max-w-full rounded-xl border border-border object-cover"
                       }
                     />
                   )}
                   <div className="flex flex-wrap items-center gap-3">
-                    <label className="inline-flex min-h-9 cursor-pointer items-center rounded-sm border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low">
+                    <label className="inline-flex min-h-10 cursor-pointer items-center rounded-sm border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low">
                       <span>Pilih {field === "logo" ? "Logo" : "Banner"}</span>
                       <input
                         type="file"
@@ -520,7 +505,7 @@ export default function FloristSettingsShopPage() {
                         type="button"
                         onClick={() => void handleMediaSave(field)}
                         disabled={isUploadingMedia}
-                        className="inline-flex min-h-9 items-center gap-2 rounded-sm bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                        className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
                       >
                         {isUploadingMedia && (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -536,27 +521,22 @@ export default function FloristSettingsShopPage() {
         </div>
 
         {/* Kolom Kanan: Alamat Toko & Titik Pickup */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="flex items-center justify-between border-b border-border p-5 sm:p-6">
-              <div>
-                <h2 className="text-base font-bold tracking-tight text-foreground">
-                  Alamat Toko &amp; Titik Pickup
-                </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Lokasi asal penjemputan kurir ekspedisi.
-                </p>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-6">
+              <h2 className="text-base font-bold tracking-tight text-foreground">
+                Alamat Toko &amp; Titik Pickup
+              </h2>
               <button
                 type="button"
                 onClick={() => openAddressModal()}
-                className="inline-flex min-h-9 items-center rounded-sm bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                className="inline-flex min-h-10 items-center rounded-sm bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:min-h-9"
               >
                 Tambah Alamat
               </button>
             </div>
 
-            <div className="p-5 sm:p-6">
+            <div className="p-4 sm:p-6">
               {sortedAddresses.length === 0 ? (
                 <div className="py-10 text-center">
                   <p className="text-sm font-semibold text-foreground">
@@ -580,7 +560,7 @@ export default function FloristSettingsShopPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-sm font-bold text-foreground">
+                            <h3 className="break-words text-sm font-bold text-foreground">
                               {address.label}
                             </h3>
                             {address.isDefault && (
@@ -590,16 +570,16 @@ export default function FloristSettingsShopPage() {
                             )}
                           </div>
 
-                          <p className="mt-2 text-xs font-semibold text-foreground">
+                          <p className="mt-2 break-words text-xs font-semibold text-foreground">
                             {address.recipientName} ·{" "}
                             <span className="tabular-nums text-muted-foreground">
                               {address.phone}
                             </span>
                           </p>
-                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                          <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">
                             {address.fullAddress}
                           </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
+                          <p className="mt-0.5 break-words text-xs text-muted-foreground">
                             {address.city}, {address.province}{" "}
                             {address.postalCode}
                           </p>
@@ -610,7 +590,7 @@ export default function FloristSettingsShopPage() {
                             type="button"
                             onClick={() => openAddressModal(address)}
                             aria-label={`Ubah alamat ${address.label}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-surface text-foreground transition-colors hover:bg-surface-container-low"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border bg-surface text-foreground transition-colors hover:bg-surface-container-low sm:h-8 sm:w-8"
                           >
                             <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -618,7 +598,7 @@ export default function FloristSettingsShopPage() {
                             type="button"
                             onClick={() => setPendingDeleteAddressId(address.id)}
                             aria-label={`Hapus alamat ${address.label}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-error/20 bg-error/5 text-error transition-colors hover:bg-error/10"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-error/20 bg-error/5 text-error transition-colors hover:bg-error/10 sm:h-8 sm:w-8"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -631,7 +611,7 @@ export default function FloristSettingsShopPage() {
                             type="button"
                             onClick={() => handleSetDefault(address.id)}
                             disabled={isChangingDefault}
-                            className="text-xs font-semibold text-primary hover:underline disabled:opacity-50"
+                            className="inline-flex min-h-9 items-center text-xs font-semibold text-primary hover:underline disabled:opacity-50"
                           >
                             Jadikan Alamat Pickup Utama
                           </button>
@@ -651,7 +631,6 @@ export default function FloristSettingsShopPage() {
         onClose={closeAddressModal}
         size="md"
         headerVariant="dark"
-        kicker="Titik Penjemputan"
         title={editingAddress ? "Edit Alamat Toko" : "Tambah Alamat Baru"}
       >
         <div className="space-y-4">
@@ -820,25 +799,25 @@ export default function FloristSettingsShopPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 border-t border-border pt-4">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row sm:justify-end sm:gap-3">
+            <button
+              type="button"
+              onClick={closeAddressModal}
+              disabled={isSavingAddress}
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
+            >
+              Batal
+            </button>
             <button
               type="button"
               onClick={handleSaveAddress}
               disabled={isSavingAddress}
-              className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
             >
               {isSavingAddress && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               )}
               <span>{isSavingAddress ? "Menyimpan..." : "Simpan Alamat"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={closeAddressModal}
-              disabled={isSavingAddress}
-              className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
-            >
-              Batal
             </button>
           </div>
         </div>

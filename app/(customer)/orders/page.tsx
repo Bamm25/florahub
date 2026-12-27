@@ -156,13 +156,15 @@ export default function OrderHistoryPage() {
               </p>
             </div>
 
-            <Link
-              href="/products"
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-kicker underline-offset-4 hover:text-white hover:underline"
-            >
-              <span>Belanja Lagi</span>
-              <span aria-hidden="true">→</span>
-            </Link>
+            {orders.length > 0 && (
+              <Link
+                href="/products"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-kicker underline-offset-4 hover:text-white hover:underline"
+              >
+                <span>Belanja Lagi</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            )}
           </div>
         </div>
       </section>
@@ -179,7 +181,7 @@ export default function OrderHistoryPage() {
           <div
             role="group"
             aria-label="Filter status pesanan"
-            className="flex gap-1.5 overflow-x-auto pb-1 text-xs sm:text-sm"
+            className="flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1 text-xs sm:text-sm"
           >
             {STATUS_FILTERS.map((filter) => {
               const isActive = selectedStatus === filter.id;
@@ -192,7 +194,7 @@ export default function OrderHistoryPage() {
                     setSelectedStatus(filter.id);
                     setCurrentPage(1);
                   }}
-                  className={`min-h-10 whitespace-nowrap rounded-sm border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                  className={`min-h-10 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm ${
                     isActive
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"

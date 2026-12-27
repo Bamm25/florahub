@@ -37,7 +37,7 @@ export default function AddressSelector({
         return (
           <label
             key={address.id}
-            className={`relative flex cursor-pointer items-start justify-between gap-4 rounded-2xl border-2 p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring ${
+            className={`relative flex cursor-pointer items-start justify-between gap-3 rounded-2xl border-2 p-3.5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring sm:gap-4 sm:p-4 ${
               isSelected
                 ? "border-foreground bg-surface-container-low/60"
                 : "border-border bg-card hover:border-foreground/30"
@@ -54,7 +54,7 @@ export default function AddressSelector({
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-foreground">
+                <span className="break-words text-sm font-semibold text-foreground">
                   {address.label}
                 </span>
                 {address.isDefault && (

@@ -65,19 +65,21 @@ export default function CartPage() {
       {/* Full-Bleed Dark Editorial Masthead */}
       <section className="border-b border-white/10 bg-surface-dark py-10 text-white sm:py-14">
         <div className="container-custom">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-            <span className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-kicker">
-              1. Keranjang
-            </span>
-            <span className="text-white/40" aria-hidden="true">
-              →
-            </span>
-            <span className="inline-flex items-center rounded-full border border-white/10 px-3 py-1 text-white/55">
-              2. Checkout
-            </span>
-          </div>
+          {items.length > 0 && (
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-medium">
+              <span className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-kicker">
+                1. Keranjang
+              </span>
+              <span className="text-white/40" aria-hidden="true">
+                →
+              </span>
+              <span className="inline-flex items-center rounded-full border border-white/10 px-3 py-1 text-white/55">
+                2. Checkout
+              </span>
+            </div>
+          )}
 
-          <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
                 Keranjang{" "}
@@ -88,8 +90,8 @@ export default function CartPage() {
               <p className="mt-2 text-base tabular-nums text-white/70">
                 {items.length > 0
                   ? hasMultipleFlorists
-                    ? `${itemCount} produk dari ${distinctFlorists} toko florist.`
-                    : `${itemCount} produk · ${floristGroups[0]?.floristName}.`
+                    ? `${itemCount} produk · ${distinctFlorists} toko`
+                    : `${itemCount} produk · ${floristGroups[0]?.floristName}`
                   : "Keranjang masih kosong."}
               </p>
             </div>
@@ -101,7 +103,7 @@ export default function CartPage() {
                   className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-kicker underline-offset-4 hover:text-white hover:underline"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  Tambah produk
+                  Lanjut Belanja
                 </Link>
                 <button
                   type="button"
@@ -126,24 +128,24 @@ export default function CartPage() {
             <p className="mt-2.5 text-base text-muted-foreground">
               Pilih bunga favorit Anda di katalog.
             </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/products" className="btn-primary">
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
+              <Link href="/products" className="btn-primary w-full px-6 sm:w-auto sm:px-8">
                 Lihat Katalog
                 <span aria-hidden="true">→</span>
               </Link>
-              <Link href="/stores" className="btn-secondary">
+              <Link href="/stores" className="btn-secondary w-full px-6 sm:w-auto sm:px-8">
                 Lihat Toko
               </Link>
             </div>
           </div>
         ) : (
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start xl:gap-14">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10 xl:gap-14">
             {/* Items Column */}
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
               {hasMultipleFlorists && (
                 <div
                   role="alert"
-                  className="rounded-2xl border border-warning/40 bg-warning/10 p-5 text-sm text-foreground sm:p-6"
+                  className="rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm text-foreground sm:p-5"
                 >
                   <div className="flex items-start gap-3">
                     <AlertCircle
@@ -151,24 +153,20 @@ export default function CartPage() {
                       aria-hidden="true"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-base font-bold tracking-tight text-foreground">
-                        Keranjang berisi {distinctFlorists} toko berbeda
+                      <p className="font-semibold text-foreground">
+                        Checkout diproses per 1 toko.
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                        Checkout diproses per 1 toko. Pilih toko yang ingin
-                        dipesan sekarang:
-                      </p>
-                      <div className="mt-4 flex flex-wrap gap-2.5">
+                      <div className="mt-3 flex flex-wrap gap-2">
                         {floristGroups.map((group) => (
                           <button
                             key={group.floristId}
                             type="button"
                             onClick={() => keepOnlyFlorist(group.floristId)}
-                            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                            className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                           >
-                            <span>Pakai {group.floristName}</span>
-                            <span className="tabular-nums text-muted-foreground">
-                              ({group.itemCount} · {formatRupiah(group.subtotal)})
+                            <span className="truncate">Pakai {group.floristName}</span>
+                            <span className="shrink-0 tabular-nums text-muted-foreground">
+                              ({group.itemCount})
                             </span>
                           </button>
                         ))}
@@ -182,8 +180,8 @@ export default function CartPage() {
             </div>
 
             {/* Sticky Receipt Summary Column */}
-            <aside className="lg:sticky lg:top-24">
-              <div className="overflow-hidden rounded-2xl border border-white/10 bg-surface-dark p-6 text-white sm:p-7">
+            <aside className="min-w-0 lg:sticky lg:top-24">
+              <div className="overflow-hidden rounded-2xl border border-white/10 bg-surface-dark p-5 text-white sm:p-7">
                 <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
                   Ringkasan Belanja
                 </h2>
@@ -191,15 +189,15 @@ export default function CartPage() {
                 <dl className="mt-5 space-y-3.5 border-t border-white/10 pt-5 text-sm">
                   {!hasMultipleFlorists && floristGroups[0] ? (
                     <>
-                      <div className="flex items-center justify-between text-white/75">
-                        <dt>Toko</dt>
-                        <dd className="truncate pl-4 font-semibold text-kicker">
+                      <div className="flex items-center justify-between gap-3 text-white/75">
+                        <dt className="shrink-0">Toko</dt>
+                        <dd className="min-w-0 truncate text-right font-semibold text-kicker">
                           {floristGroups[0].floristName}
                         </dd>
                       </div>
-                      <div className="flex items-center justify-between text-white/75">
-                        <dt>Subtotal ({itemCount} produk)</dt>
-                        <dd className="font-semibold tabular-nums text-white">
+                      <div className="flex items-center justify-between gap-3 text-white/75">
+                        <dt className="min-w-0">Subtotal ({itemCount} produk)</dt>
+                        <dd className="shrink-0 font-semibold tabular-nums text-white">
                           {formatRupiah(total)}
                         </dd>
                       </div>
@@ -210,7 +208,7 @@ export default function CartPage() {
                         key={group.floristId}
                         className="flex items-center justify-between gap-3 text-white/75"
                       >
-                        <dt className="truncate">
+                        <dt className="min-w-0 truncate">
                           {group.floristName} ({group.itemCount})
                         </dt>
                         <dd className="shrink-0 font-semibold tabular-nums text-white">
@@ -219,15 +217,15 @@ export default function CartPage() {
                       </div>
                     ))
                   )}
-                  <div className="flex items-center justify-between text-white/75">
-                    <dt>Ongkos kirim</dt>
-                    <dd className="text-xs text-white/60">
+                  <div className="flex items-center justify-between gap-3 text-white/75">
+                    <dt className="shrink-0">Ongkos kirim</dt>
+                    <dd className="text-right text-xs text-white/60">
                       Dihitung saat checkout
                     </dd>
                   </div>
                 </dl>
 
-                <div className="mt-6 flex items-baseline justify-between border-t border-white/10 pt-6">
+                <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-white/10 pt-6">
                   <div>
                     <span className="text-sm font-medium text-white/75">
                       Total
@@ -236,7 +234,7 @@ export default function CartPage() {
                       Belum termasuk ongkir
                     </p>
                   </div>
-                  <p className="text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">
+                  <p className="break-words text-xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">
                     {formatRupiah(total)}
                   </p>
                 </div>
@@ -245,27 +243,19 @@ export default function CartPage() {
                   <button
                     type="button"
                     disabled
-                    className="btn-primary mt-6 w-full cursor-not-allowed text-sm font-semibold opacity-60"
+                    className="btn-primary mt-6 w-full cursor-not-allowed px-5 text-sm font-semibold opacity-60"
                   >
                     Pilih 1 Toko untuk Checkout
                   </button>
                 ) : (
                   <Link
                     href="/checkout"
-                    className="btn-primary mt-6 w-full text-base font-semibold"
+                    className="btn-primary mt-6 w-full px-5 text-base font-semibold"
                   >
                     Checkout
                     <span aria-hidden="true">→</span>
                   </Link>
                 )}
-
-                <Link
-                  href="/products"
-                  className="mt-3 flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-white/75 transition-colors hover:text-white"
-                >
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  Lanjut Belanja
-                </Link>
               </div>
             </aside>
           </div>

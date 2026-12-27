@@ -16,16 +16,16 @@ const navigationSections = [
     ],
   },
   {
-    title: "Pengawasan Platform",
+    title: "Pengawasan",
     items: [
       { name: "Pengguna", href: "/admin/users" },
       { name: "Pesanan & Pasokan", href: "/admin/orders" },
     ],
   },
   {
-    title: "Konfigurasi & Audit",
+    title: "Pengaturan",
     items: [
-      { name: "Promosi & Kupon", href: "/admin/coupons" },
+      { name: "Kupon & Kategori", href: "/admin/coupons" },
       { name: "Audit Log", href: "/admin/audit-logs" },
     ],
   },
@@ -107,28 +107,28 @@ export default function AdminLayout({
       {/* Sidebar Admin */}
       <aside
         id="admin-navigation"
-        className={`fixed inset-y-3 left-3 z-50 flex w-64 flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface-dark text-white [color-scheme:dark] transition-transform duration-200 lg:sticky lg:top-4 lg:my-4 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:shrink-0 lg:self-start lg:translate-x-0 ${
+        className={`fixed inset-y-3 left-3 z-50 flex w-64 max-w-[85dvw] flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface-dark text-white [color-scheme:dark] transition-transform duration-200 lg:sticky lg:top-4 lg:my-4 lg:ml-4 lg:h-[calc(100dvh-2rem)] lg:max-w-none lg:shrink-0 lg:self-start lg:translate-x-0 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-[calc(100%+1.5rem)]"
         }`}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3">
+        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3 sm:px-5">
           <Link
             href="/admin/dashboard"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-2.5 leading-tight"
+            className="flex min-w-0 items-center gap-2 leading-tight sm:gap-2.5"
           >
-            <FloraHubMark className="h-7 w-7" variant="dark" />
-            <span className="text-xl font-bold tracking-tight text-white">
+            <FloraHubMark className="h-7 w-7 shrink-0" variant="dark" />
+            <span className="truncate text-lg font-bold tracking-tight text-white sm:text-xl">
               Flora<span className="font-display font-normal italic text-kicker">Hub</span>
             </span>
-            <span className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-kicker">
+            <span className="shrink-0 rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-kicker">
               Admin
             </span>
           </Link>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="rounded-sm p-2 text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
+            className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-sm text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
             aria-label="Tutup navigasi"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -137,7 +137,7 @@ export default function AdminLayout({
 
         {/* Informasi Akun Admin */}
         <div className="mx-4 mb-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs">
-          <p className="text-white/60">Portal Admin</p>
+          <p className="text-white/55">Akun aktif</p>
           <p className="mt-0.5 truncate text-sm font-semibold text-white">
             {displayAdminName}
           </p>
@@ -165,7 +165,7 @@ export default function AdminLayout({
                       href={item.href}
                       onClick={() => setMobileMenuOpen(false)}
                       aria-current={isActive ? "page" : undefined}
-                      className={`flex items-center rounded-xl px-3.5 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                      className={`flex min-h-10 items-center rounded-xl px-3.5 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                         isActive
                           ? "bg-primary font-semibold text-primary-foreground"
                           : "text-white/75 hover:bg-white/10 hover:text-white"
@@ -195,48 +195,39 @@ export default function AdminLayout({
       {/* Area Konten Utama */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Header Bar Sticky */}
-        <header className="sticky top-0 z-30 flex min-h-18 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6 lg:px-10">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-border bg-surface px-3 sm:min-h-18 sm:gap-3 sm:px-6 lg:px-10">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-xs p-2 text-foreground transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xs text-foreground transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
               aria-label="Buka menu navigasi"
               aria-expanded={mobileMenuOpen}
               aria-controls="admin-navigation"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
-            <div className="flex min-w-0 items-center gap-2 text-sm">
-              <span className="truncate font-semibold text-foreground">
+            <div className="flex min-w-0 items-center gap-1.5 text-sm sm:gap-2">
+              <span className="shrink-0 font-semibold text-foreground">
                 Portal Admin
               </span>
               {activeNavItem && (
                 <>
-                  <span className="text-muted-foreground" aria-hidden="true">
+                  <span className="shrink-0 text-muted-foreground" aria-hidden="true">
                     /
                   </span>
-                  <span className="truncate text-muted-foreground">
+                  <span className="min-w-0 truncate text-muted-foreground">
                     {activeNavItem.name}
                   </span>
                 </>
               )}
             </div>
           </div>
-
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/admin/audit-logs"
-              className="hidden items-center rounded-sm border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:inline-flex"
-            >
-              Audit Log
-            </Link>
-          </div>
         </header>
 
         {/* Konten Halaman */}
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-10">
-          <div className="mx-auto max-w-7xl">{children}</div>
+        <main className="min-w-0 flex-1 p-3.5 sm:p-6 lg:p-10">
+          <div className="mx-auto w-full max-w-7xl min-w-0">{children}</div>
         </main>
       </div>
     </div>

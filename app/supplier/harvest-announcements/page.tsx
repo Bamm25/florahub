@@ -602,30 +602,26 @@ export default function SupplierHarvestAnnouncementsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
       {/* Header Editorial Gelap */}
-      <div className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Publikasi &amp; Pre-Order Panen
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Rencana &amp; Jadwal Panen
+      <div className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+            Jadwal Panen
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Publikasikan jadwal panen kebun dan kelola pesanan pre-order dari
-            toko florist.
+          <p className="mt-1.5 text-sm text-white/65 tabular-nums">
+            {summaryStats.readyToOrder} siap dipesan · {summaryStats.totalPreOrders} pre-order
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
           <button
             type="button"
             disabled={isRefreshing}
             onClick={() => void fetchAnnouncements(true)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-5 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 sm:px-5"
           >
             {isRefreshing && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             )}
-            <span>Segarkan Data</span>
+            <span>Segarkan</span>
           </button>
           <button
             type="button"
@@ -633,44 +629,44 @@ export default function SupplierHarvestAnnouncementsPage() {
               setAddError(null);
               setIsAddModalOpen(true);
             }}
-            className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:px-5"
           >
-            Buat Jadwal Panen
+            Buat Jadwal
           </button>
         </div>
       </div>
 
       {/* Ringkasan KPI 4-sel */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-2xl border border-border bg-surface">
-        <div className="p-5 border-b border-r lg:border-b-0 border-border">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-4">
+        <div className="min-w-0 border-b border-r border-border p-4 sm:p-5 lg:border-b-0">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Total Jadwal
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-foreground">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {summaryStats.total}
           </p>
         </div>
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 border-b border-border p-4 sm:p-5 lg:border-b-0 lg:border-r">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Siap Dipesan
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-primary">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-primary sm:text-3xl">
             {summaryStats.readyToOrder}
           </p>
         </div>
-        <div className="p-5 border-r border-border">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 border-r border-border p-4 sm:p-5">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Total Pre-Order
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-foreground">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {summaryStats.totalPreOrders}
           </p>
         </div>
-        <div className="p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 p-4 sm:p-5">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Kuota Terpesan
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-success">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-success sm:text-3xl">
             {summaryStats.totalReserved.toLocaleString("id-ID")}
           </p>
         </div>
@@ -680,13 +676,13 @@ export default function SupplierHarvestAnnouncementsPage() {
       {actionSuccess && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-success"
+          className="flex items-start justify-between gap-3 rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-success"
         >
-          <span>{actionSuccess}</span>
+          <span className="min-w-0 break-words">{actionSuccess}</span>
           <button
             type="button"
             onClick={() => setActionSuccess(null)}
-            className="text-xs font-semibold underline"
+            className="shrink-0 text-xs font-semibold underline"
           >
             Tutup
           </button>
@@ -696,13 +692,13 @@ export default function SupplierHarvestAnnouncementsPage() {
       {actionError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
+          className="flex items-start justify-between gap-3 rounded-xl border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
         >
-          <span>{actionError}</span>
+          <span className="min-w-0 break-words">{actionError}</span>
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="text-xs font-semibold underline"
+            className="shrink-0 text-xs font-semibold underline"
           >
             Tutup
           </button>
@@ -710,7 +706,7 @@ export default function SupplierHarvestAnnouncementsPage() {
       )}
 
       {/* Bar Pencarian & Filter */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <SearchInput
           value={searchQuery}
           onChange={(value) => {
@@ -718,7 +714,7 @@ export default function SupplierHarvestAnnouncementsPage() {
             setCurrentPage(1);
           }}
           placeholder="Cari bunga, varietas, atau lokasi kebun..."
-          className="max-w-md"
+          className="w-full lg:max-w-md"
         />
         <FilterBar
           filters={filterOptions}
@@ -740,19 +736,8 @@ export default function SupplierHarvestAnnouncementsPage() {
           }
           description={
             searchQuery || activeFilter !== "ALL"
-              ? "Ubah kata kunci pencarian atau pilih filter status lainnya."
-              : "Buat jadwal panen agar toko florist dapat memesan hasil kebun lebih awal."
-          }
-          action={
-            !searchQuery && activeFilter === "ALL"
-              ? {
-                  label: "Buat Pengumuman Panen Pertama",
-                  onClick: () => {
-                    setAddError(null);
-                    setIsAddModalOpen(true);
-                  },
-                }
-              : undefined
+              ? "Ubah kata kunci atau filter status."
+              : "Tambahkan jadwal panen agar florist dapat memesan lebih awal."
           }
         />
       ) : (
@@ -772,9 +757,9 @@ export default function SupplierHarvestAnnouncementsPage() {
               return (
                 <article
                   key={item.id}
-                  className="m-card flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface"
+                  className="m-card flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="relative h-40 w-full overflow-hidden bg-surface-container-low">
                       {item.image ? (
                         <Image
@@ -812,21 +797,21 @@ export default function SupplierHarvestAnnouncementsPage() {
                       </div>
                     </div>
 
-                    <div className="p-6 pb-0">
+                    <div className="p-4 pb-0 sm:p-5 sm:pb-0">
                       <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3 className="text-base font-bold tracking-normal text-foreground">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-base font-bold tracking-normal text-foreground">
                             {item.flowerName}
                           </h3>
-                          <p className="text-xs text-muted-foreground">
-                            Varietas: {item.variety || "Standar"}
+                          <p className="truncate text-xs text-muted-foreground">
+                            {item.variety || "Standar"}
                           </p>
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex shrink-0 items-center gap-1">
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(item)}
-                            className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-surface-container hover:text-foreground"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-container hover:text-foreground"
                             title="Ubah Jadwal Panen"
                             aria-label={`Ubah jadwal ${item.flowerName}`}
                           >
@@ -841,7 +826,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                                 name: item.flowerName,
                               })
                             }
-                            className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
                             title={
                               hasPreOrders
                                 ? "Jadwal dengan pre-order tidak dapat dihapus; nonaktifkan melalui Edit."
@@ -862,10 +847,10 @@ export default function SupplierHarvestAnnouncementsPage() {
                       </div>
 
                       {/* Informasi Tanggal & Lokasi */}
-                      <div className="mt-4 space-y-1.5 border-y border-border py-3 text-xs text-muted-foreground">
-                        <div>
-                          Panen:{" "}
-                          <strong className="text-foreground">
+                      <div className="mt-3.5 space-y-1.5 border-y border-border py-3 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="shrink-0 text-muted-foreground">Panen</span>
+                          <strong className="text-right text-foreground">
                             <time
                               dateTime={item.harvestDate}
                               className="tabular-nums"
@@ -874,48 +859,58 @@ export default function SupplierHarvestAnnouncementsPage() {
                             </time>
                           </strong>
                         </div>
-                        <div className="text-muted-foreground">
-                          Lokasi: {item.location || "Kebun Utama"}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="shrink-0 text-muted-foreground">Lokasi</span>
+                          <span className="min-w-0 truncate text-right text-foreground">
+                            {item.location || "Kebun Utama"}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="shrink-0 text-muted-foreground">Harga</span>
+                          <span className="text-right font-semibold tabular-nums text-foreground">
+                            {formatRupiah(item.pricePerUnit)}/tangkai
+                          </span>
                         </div>
                       </div>
 
                       {/* Metrik Kuota Panen */}
-                      <div className="mt-4 grid grid-cols-2 gap-2 text-center text-xs">
-                        <div className="rounded-xl bg-surface-container-low p-2.5">
-                          <p className="text-muted-foreground">Estimasi Hasil</p>
-                          <p className="mt-1 font-bold tabular-nums text-foreground">
-                            {item.estimatedQuantity.toLocaleString("id-ID")} tangkai
+                      <div className="mt-3.5 grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-surface-container-lowest text-center text-xs">
+                        <div className="min-w-0 px-1.5 py-2.5 sm:px-2">
+                          <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                            Estimasi
+                          </p>
+                          <p className="mt-0.5 break-words font-bold tabular-nums text-foreground">
+                            {item.estimatedQuantity.toLocaleString("id-ID")}
                           </p>
                         </div>
-                        <div className="rounded-xl bg-surface-container-low p-2.5">
-                          <p className="text-muted-foreground">Dipesan Florist</p>
-                          <p className="mt-1 font-bold tabular-nums text-foreground">
-                            {reserved.toLocaleString("id-ID")} tangkai
+                        <div className="min-w-0 px-1.5 py-2.5 sm:px-2">
+                          <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                            Terpesan
+                          </p>
+                          <p className="mt-0.5 break-words font-bold tabular-nums text-foreground">
+                            {reserved.toLocaleString("id-ID")}
                           </p>
                         </div>
-                      </div>
-                      <div className="mt-3 flex items-center justify-between px-1 text-xs text-muted-foreground">
-                        <span>
-                          Sisa kuota:{" "}
-                          <strong className="tabular-nums text-foreground">
-                            {remaining.toLocaleString("id-ID")} tangkai
-                          </strong>
-                        </span>
-                        <span className="font-semibold tabular-nums text-foreground">
-                          {formatRupiah(item.pricePerUnit)} / tangkai
-                        </span>
+                        <div className="min-w-0 px-1.5 py-2.5 sm:px-2">
+                          <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                            Sisa
+                          </p>
+                          <p className="mt-0.5 break-words font-bold tabular-nums text-foreground">
+                            {remaining.toLocaleString("id-ID")}
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
 
                   {/* Aksi Pre-Order & Transfer Sisa Panen */}
-                  <div className="mt-6 space-y-2.5 border-t border-border p-6 pt-4">
+                  <div className="mt-4 space-y-2 border-t border-border p-4 pt-3.5 sm:mt-5 sm:p-5 sm:pt-4">
                     {item.transferredAt ? (
                       <Link
                         href="/supplier/stocks"
-                        className="flex w-full items-center justify-center rounded-sm border border-success/25 bg-success/10 px-3 py-2 text-xs font-semibold tabular-nums text-success transition-colors hover:bg-success/15"
+                        className="flex min-h-10 w-full items-center justify-center rounded-sm border border-success/25 bg-success/10 px-3 py-2 text-center text-xs font-semibold tabular-nums text-success transition-colors hover:bg-success/15"
                       >
-                        Tersimpan ke Stok Biasa (
+                        Lihat di Stok (
                         {(item.transferredToStockQty ?? 0).toLocaleString("id-ID")}{" "}
                         tangkai)
                       </Link>
@@ -929,7 +924,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                               eligibility.remainingQuantity,
                             )
                           }
-                          className="flex w-full items-center justify-center rounded-sm border border-primary/30 bg-primary/10 py-2.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+                          className="flex min-h-10 w-full items-center justify-center rounded-sm border border-primary/30 bg-primary/10 px-3 py-2 text-center text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
                         >
                           Masukkan Sisa ke Stok
                         </button>
@@ -939,9 +934,9 @@ export default function SupplierHarvestAnnouncementsPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenDetail(item.id)}
-                      className="flex w-full items-center justify-center rounded-sm bg-surface-container py-2.5 text-xs font-semibold tabular-nums text-foreground transition-colors hover:bg-surface-container-high"
+                      className="flex min-h-10 w-full items-center justify-center rounded-sm bg-surface-container px-3 py-2 text-center text-xs font-semibold tabular-nums text-foreground transition-colors hover:bg-surface-container-high"
                     >
-                      Lihat Pemesan ({item._count?.preOrders || 0} florist)
+                      Pemesan ({item._count?.preOrders || 0})
                     </button>
                   </div>
                 </article>
@@ -963,8 +958,7 @@ export default function SupplierHarvestAnnouncementsPage() {
         isOpen={isAddModalOpen}
         onClose={() => !isSubmittingAdd && setIsAddModalOpen(false)}
         headerVariant="dark"
-        kicker="Jadwal Panen"
-        title="Buat Jadwal Panen Baru"
+        title="Buat Jadwal Panen"
         size="md"
         footer={
           <>
@@ -972,7 +966,7 @@ export default function SupplierHarvestAnnouncementsPage() {
               type="button"
               disabled={isSubmittingAdd}
               onClick={() => setIsAddModalOpen(false)}
-              className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:flex-initial"
             >
               Batal
             </button>
@@ -980,12 +974,12 @@ export default function SupplierHarvestAnnouncementsPage() {
               type="submit"
               form="add-harvest-form"
               disabled={isSubmittingAdd || isUploadingAddImage}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:flex-initial"
             >
               {isSubmittingAdd && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               )}
-              <span>Publikasikan Jadwal</span>
+              <span>Publikasikan</span>
             </button>
           </>
         }
@@ -1119,7 +1113,7 @@ export default function SupplierHarvestAnnouncementsPage() {
               className="input-field mt-1.5 w-full tabular-nums"
             />
             <p className="mt-1.5 text-xs text-muted-foreground">
-              Minimal 4 hari dari sekarang agar florist sempat melunasi DP.
+              Minimal 4 hari dari hari ini.
             </p>
           </div>
           <div>
@@ -1172,7 +1166,7 @@ export default function SupplierHarvestAnnouncementsPage() {
               Foto Bunga Panen{" "}
               <span className="font-normal text-muted-foreground">(opsional)</span>
             </span>
-            <div className="mt-1.5 flex items-center gap-4">
+            <div className="mt-1.5 flex flex-wrap items-center gap-3 sm:gap-4">
               {addForm.image ? (
                 <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
                   <Image
@@ -1230,7 +1224,6 @@ export default function SupplierHarvestAnnouncementsPage() {
         isOpen={Boolean(editingItem)}
         onClose={() => !isSubmittingEdit && setEditingItem(null)}
         headerVariant="dark"
-        kicker="Jadwal Panen"
         title="Ubah Jadwal Panen"
         subtitle={editingItem ? editingItem.flowerName : undefined}
         size="md"
@@ -1241,7 +1234,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                 type="button"
                 disabled={isSubmittingEdit}
                 onClick={() => setEditingItem(null)}
-                className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:flex-initial"
               >
                 Batal
               </button>
@@ -1249,7 +1242,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                 type="submit"
                 form="edit-harvest-form"
                 disabled={isSubmittingEdit || isUploadingEditImage}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:flex-initial"
               >
                 {isSubmittingEdit && (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1271,9 +1264,8 @@ export default function SupplierHarvestAnnouncementsPage() {
               </div>
             )}
             {editingHasPreOrders && (
-              <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed text-warning">
-                Harga dan tanggal panen terkunci karena sudah ada pre-order
-                masuk.
+              <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
+                Harga dan tanggal terkunci karena sudah ada pre-order.
               </p>
             )}
             <form id="edit-harvest-form" onSubmit={handleUpdateAnnouncement} className="space-y-4">
@@ -1445,7 +1437,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                   Foto Bunga Panen{" "}
                   <span className="font-normal text-muted-foreground">(opsional)</span>
                 </span>
-                <div className="mt-1.5 flex items-center gap-4">
+                <div className="mt-1.5 flex flex-wrap items-center gap-3 sm:gap-4">
                   {editForm.image ? (
                     <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
                       <Image
@@ -1514,13 +1506,12 @@ export default function SupplierHarvestAnnouncementsPage() {
                     htmlFor="edit-harvest-active"
                     className="cursor-pointer text-sm font-medium text-foreground"
                   >
-                    Aktif — buka untuk pre-order florist
+                    Aktif untuk pre-order
                   </label>
                 </div>
                 {editingItem.transferredAt && (
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Jadwal sudah ditutup karena sisa panen telah dipindahkan ke
-                    katalog stok biasa.
+                  <p className="text-xs text-muted-foreground">
+                    Jadwal ditutup karena sisa panen sudah dipindah ke stok.
                   </p>
                 )}
               </div>
@@ -1534,11 +1525,10 @@ export default function SupplierHarvestAnnouncementsPage() {
         isOpen={isDetailModalOpen}
         onClose={() => setIsDetailModalOpen(false)}
         headerVariant="dark"
-        kicker="Pesanan Pre-Order"
-        title="Daftar Pre-Order Florist"
+        title="Daftar Pre-Order"
         subtitle={
           selectedAnnouncement
-            ? `${selectedAnnouncement.flowerName} (${selectedAnnouncement.variety || "Standar"}) • Panen: ${formatDate(selectedAnnouncement.harvestDate)}`
+            ? `${selectedAnnouncement.flowerName} (${selectedAnnouncement.variety || "Standar"}) · ${formatDate(selectedAnnouncement.harvestDate)}`
             : undefined
         }
         size="md"
@@ -1546,7 +1536,7 @@ export default function SupplierHarvestAnnouncementsPage() {
           <button
             type="button"
             onClick={() => setIsDetailModalOpen(false)}
-            className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
           >
             Tutup
           </button>
@@ -1568,7 +1558,7 @@ export default function SupplierHarvestAnnouncementsPage() {
           ) : !selectedAnnouncement?.preOrders ||
             selectedAnnouncement.preOrders.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
-              Belum ada florist yang pre-order untuk jadwal panen ini.
+              Belum ada pre-order untuk jadwal panen ini.
             </div>
           ) : (
             <div className="space-y-3">
@@ -1577,95 +1567,78 @@ export default function SupplierHarvestAnnouncementsPage() {
                 return (
                   <div
                     key={order.id}
-                    className="space-y-3 rounded-xl border border-border bg-surface-container-low/40 p-4 transition-colors hover:border-primary/40"
+                    className="space-y-3 rounded-xl border border-border bg-surface-container-low/40 p-3.5 sm:p-4"
                   >
                     {/* Baris 1: Header Florist & Status Badge */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-semibold text-foreground">
                           {order.florist.name}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Dipesan:{" "}
                           <time dateTime={order.createdAt} className="tabular-nums">
                             {formatDate(order.createdAt)}
                           </time>
                         </p>
                       </div>
-                      {order.biteshipOrderId ? (
-                        <SupplierDeliveryStatus status={order.status} booked={true} />
-                      ) : (
+                      <div className="shrink-0">
                         <StatusBadge
                           status={order.status}
                           variant="preorder"
                           size="sm"
                         />
-                      )}
+                      </div>
                     </div>
 
-                    {/* Baris 2: Kartu Rincian Finansial & Bunga */}
-                    <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-3">
-                      <div className="rounded-lg border border-border bg-surface p-2.5">
-                        <span className="block text-[11px] text-muted-foreground">
-                          Jumlah Bunga
+                    {/* Baris 2: Rincian Kuantitas & Tagihan */}
+                    <div className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                      <div className="flex min-w-0 items-baseline justify-between gap-2 px-3 py-2 sm:block sm:p-2.5">
+                        <span className="shrink-0 text-[11px] text-muted-foreground sm:block">
+                          Jumlah
                         </span>
-                        <span className="text-sm font-bold tabular-nums text-foreground">
+                        <span className="min-w-0 break-words text-right font-bold tabular-nums text-foreground sm:mt-0.5 sm:block sm:text-left">
                           {order.quantity.toLocaleString("id-ID")} tangkai
                         </span>
                       </div>
 
-                      <div className="rounded-lg border border-border bg-surface p-2.5">
-                        <span className="block text-[11px] text-muted-foreground">
-                          Total Tagihan
+                      <div className="flex min-w-0 items-baseline justify-between gap-2 px-3 py-2 sm:block sm:p-2.5">
+                        <span className="shrink-0 text-[11px] text-muted-foreground sm:block">
+                          Total
                         </span>
-                        <span className="text-sm font-bold tabular-nums text-foreground">
+                        <span className="min-w-0 break-words text-right font-bold tabular-nums text-foreground sm:mt-0.5 sm:block sm:text-left">
                           {formatRupiah(order.totalPrice)}
                         </span>
                       </div>
 
-                      <div className="col-span-2 rounded-lg border border-border bg-surface p-2.5 sm:col-span-1">
-                        <span className="block text-[11px] text-muted-foreground">
-                          Skema DP 50%
+                      <div className="flex min-w-0 items-baseline justify-between gap-2 px-3 py-2 sm:block sm:p-2.5">
+                        <span className="shrink-0 text-[11px] text-muted-foreground sm:block">
+                          DP 50%
                         </span>
-                        <div className="mt-0.5 flex items-center justify-between gap-1">
-                          <span className="font-semibold tabular-nums text-foreground">
-                            {formatRupiah(
-                              order.depositAmount ||
-                                Math.round(order.totalPrice * 0.5),
-                            )}
-                          </span>
-                          {order.status === "CONFIRMED" &&
-                            order.depositDeadline && (
-                              <span className="rounded border border-warning/25 bg-warning/10 px-1.5 py-0.5 text-[10px] tabular-nums text-warning">
-                                Batas: {formatDate(order.depositDeadline)}
-                              </span>
-                            )}
-                        </div>
+                        <span className="min-w-0 break-words text-right font-bold tabular-nums text-foreground sm:mt-0.5 sm:block sm:text-left">
+                          {formatRupiah(
+                            order.depositAmount ||
+                              Math.round(order.totalPrice * 0.5),
+                          )}
+                        </span>
                       </div>
                     </div>
 
                     {/* Catatan florist jika ada */}
                     {order.notes && (
-                      <p className="rounded-lg border border-border bg-surface p-2 text-xs italic text-muted-foreground">
-                        Catatan florist: &ldquo;{order.notes}&rdquo;
+                      <p className="break-words rounded-lg border border-border bg-surface px-3 py-2 text-xs italic text-muted-foreground">
+                        &ldquo;{order.notes}&rdquo;
                       </p>
                     )}
 
                     {/* Alasan batal jika ada */}
                     {order.cancelReason && (
-                      <p className="rounded-lg border border-error/25 bg-error/5 p-2 text-xs text-error">
-                        Alasan pembatalan: {order.cancelReason}
-                      </p>
-                    )}
-
-                    {order.status === "DEPOSIT_PAID" && order.finalDeadline && (
-                      <p className="text-xs tabular-nums text-warning">
-                        Batas pelunasan: {formatDate(order.finalDeadline)}
+                      <p className="break-words rounded-lg border border-error/25 bg-error/5 px-3 py-2 text-xs text-error">
+                        Alasan batal: {order.cancelReason}
                       </p>
                     )}
 
                     {/* Baris 3: Area Aksi dan Informasi Pengiriman */}
-                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-2">
+                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-2.5">
                       {order.status === "PENDING" && (
                         <>
                           <button
@@ -1674,7 +1647,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                             onClick={() =>
                               handleUpdatePreOrder(order.id, "CONFIRMED")
                             }
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                            className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:flex-initial"
                           >
                             {isActionLoading && (
                               <Loader2
@@ -1690,7 +1663,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                             onClick={() =>
                               handleUpdatePreOrder(order.id, "CANCELLED")
                             }
-                            className="inline-flex min-h-9 items-center justify-center rounded-sm border border-error/30 bg-error/5 px-3.5 py-1.5 text-xs font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-50"
+                            className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-error/30 bg-error/5 px-3.5 py-2 text-xs font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-50 sm:flex-initial"
                           >
                             Tolak
                           </button>
@@ -1698,8 +1671,8 @@ export default function SupplierHarvestAnnouncementsPage() {
                       )}
 
                       {order.status === "CONFIRMED" && (
-                        <span className="rounded-sm border border-warning/25 bg-warning/10 px-3 py-1.5 text-xs font-medium tabular-nums text-warning">
-                          Menunggu DP 50% • Batas:{" "}
+                        <span className="w-full break-words rounded-sm border border-warning/25 bg-warning/10 px-3 py-1.5 text-center text-xs font-medium tabular-nums text-warning sm:w-auto sm:text-left">
+                          Menunggu DP 50% · Batas{" "}
                           {order.depositDeadline
                             ? formatDate(order.depositDeadline)
                             : "belum ditentukan"}
@@ -1707,8 +1680,8 @@ export default function SupplierHarvestAnnouncementsPage() {
                       )}
 
                       {order.status === "DEPOSIT_PAID" && (
-                        <span className="rounded-sm border border-info/25 bg-info/10 px-3 py-1.5 text-xs font-medium tabular-nums text-info">
-                          DP Diterima • Batas pelunasan:{" "}
+                        <span className="w-full break-words rounded-sm border border-info/25 bg-info/10 px-3 py-1.5 text-center text-xs font-medium tabular-nums text-info sm:w-auto sm:text-left">
+                          DP Diterima · Pelunasan maks.{" "}
                           {order.finalDeadline
                             ? formatDate(order.finalDeadline)
                             : "saat panen"}
@@ -1718,23 +1691,25 @@ export default function SupplierHarvestAnnouncementsPage() {
                       {order.status === "PAID" && !order.biteshipOrderId && (
                         <Link
                           href="/supplier/shipments"
-                          className="inline-flex min-h-9 items-center justify-center rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                          className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
                         >
                           Atur Pengiriman
                         </Link>
                       )}
 
                       {order.biteshipOrderId && (
-                        <div className="flex w-full flex-wrap items-center justify-between gap-2">
-                          <SupplierDeliveryStatus
-                            status={order.status}
-                            booked={true}
-                            courier={order.courier}
-                            trackingNumber={order.trackingNumber}
-                            bookedAt={order.shippedAt}
-                            deliveredAt={order.deliveredAt}
-                          />
-                          <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                          <div className="min-w-0 [&_p]:break-all">
+                            <SupplierDeliveryStatus
+                              status={order.status}
+                              booked={true}
+                              courier={order.courier}
+                              trackingNumber={order.trackingNumber}
+                              bookedAt={order.shippedAt}
+                              deliveredAt={order.deliveredAt}
+                            />
+                          </div>
+                          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                             <button
                               type="button"
                               onClick={() => {
@@ -1742,15 +1717,15 @@ export default function SupplierHarvestAnnouncementsPage() {
                                 setIsDetailModalOpen(false);
                                 setTrackingPreOrder(ord);
                               }}
-                              className="inline-flex min-h-9 items-center justify-center rounded-sm border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
+                              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 sm:flex-initial"
                             >
-                              Lacak Pengiriman
+                              Lacak
                             </button>
                             <a
                               href={`/api/supplier/shipments/${order.id}/label`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex min-h-9 items-center justify-center rounded-sm border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
+                              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container sm:flex-initial"
                             >
                               Label
                             </a>
@@ -1759,12 +1734,9 @@ export default function SupplierHarvestAnnouncementsPage() {
                       )}
 
                       {order.status === "DELIVERED" && !order.biteshipOrderId && (
-                        <div className="rounded-sm border border-success/20 bg-success/10 px-3 py-1.5 text-xs text-success">
-                          <span className="tabular-nums">
-                            Selesai • Diterima Florist pada{" "}
-                            {formatDate(order.deliveredAt || null)}
-                          </span>
-                        </div>
+                        <span className="w-full break-words rounded-sm border border-success/20 bg-success/10 px-3 py-1.5 text-center text-xs tabular-nums text-success sm:w-auto sm:text-left">
+                          Diterima {formatDate(order.deliveredAt || null)}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -1788,12 +1760,12 @@ export default function SupplierHarvestAnnouncementsPage() {
           }
         }}
         title="Tolak Pre-Order Florist"
-        description="Masukkan alasan pembatalan pre-order florist agar florist mendapat penjelasan yang jelas."
+        description="Berikan alasan pembatalan untuk florist."
         confirmLabel="Tolak Pre-Order"
         variant="danger"
         loading={Boolean(actionLoadingId)}
         inputConfig={{
-          label: "Alasan pembatalan (minimal 10 karakter)",
+          label: "Alasan pembatalan (min. 10 karakter)",
           placeholder:
             "Contoh: Hasil panen terdampak hujan lebat sehingga kuota berkurang.",
           minLength: 10,
@@ -1808,7 +1780,7 @@ export default function SupplierHarvestAnnouncementsPage() {
         title="Hapus Jadwal Panen"
         description={
           pendingDeleteAnnouncement
-            ? `Jadwal panen "${pendingDeleteAnnouncement.name}" yang belum dipesan florist akan dihapus permanen.`
+            ? `Jadwal panen "${pendingDeleteAnnouncement.name}" akan dihapus permanen.`
             : ""
         }
         confirmLabel="Hapus Jadwal"
@@ -1821,11 +1793,10 @@ export default function SupplierHarvestAnnouncementsPage() {
         isOpen={Boolean(transferringItem)}
         onClose={() => !isTransferring && setTransferringItem(null)}
         headerVariant="dark"
-        kicker="QC & Gabung Stok"
-        title="Masukkan Sisa Panen ke Stok Biasa"
+        title="Masukkan Sisa ke Stok"
         subtitle={
           transferringItem
-            ? `${transferringItem.flowerName} · Varietas ${transferringItem.variety || "Standar"}`
+            ? `${transferringItem.flowerName} · ${transferringItem.variety || "Standar"}`
             : undefined
         }
         size="md"
@@ -1836,7 +1807,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                 type="button"
                 disabled={isTransferring}
                 onClick={() => setTransferringItem(null)}
-                className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:flex-initial"
               >
                 Batal
               </button>
@@ -1844,7 +1815,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                 type="submit"
                 form="transfer-harvest-form"
                 disabled={isTransferring}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:flex-initial"
               >
                 {isTransferring && (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1867,23 +1838,23 @@ export default function SupplierHarvestAnnouncementsPage() {
             )}
 
             <div className="overflow-hidden rounded-md border border-border bg-surface-container-low">
-              <div className="grid grid-cols-3 divide-x divide-border">
-                <div className="px-3.5 py-3">
-                  <p className="text-xs font-medium text-muted-foreground">
+              <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div className="flex min-w-0 items-baseline justify-between gap-2 px-3.5 py-2.5 sm:block sm:py-3">
+                  <p className="shrink-0 text-xs font-medium text-muted-foreground">
                     Estimasi Panen
                   </p>
-                  <p className="mt-1 text-base font-bold tabular-nums text-foreground">
+                  <p className="text-right text-sm font-bold tabular-nums text-foreground sm:mt-1 sm:text-left sm:text-base">
                     {transferringItem.estimatedQuantity.toLocaleString("id-ID")}{" "}
                     <span className="text-xs font-normal text-muted-foreground">
                       tangkai
                     </span>
                   </p>
                 </div>
-                <div className="px-3.5 py-3">
-                  <p className="text-xs font-medium text-muted-foreground">
+                <div className="flex min-w-0 items-baseline justify-between gap-2 px-3.5 py-2.5 sm:block sm:py-3">
+                  <p className="shrink-0 text-xs font-medium text-muted-foreground">
                     Dipesan Pre-Order
                   </p>
-                  <p className="mt-1 text-base font-bold tabular-nums text-foreground">
+                  <p className="text-right text-sm font-bold tabular-nums text-foreground sm:mt-1 sm:text-left sm:text-base">
                     {(transferringItem.totalReservedQuantity ?? 0).toLocaleString(
                       "id-ID",
                     )}{" "}
@@ -1892,11 +1863,11 @@ export default function SupplierHarvestAnnouncementsPage() {
                     </span>
                   </p>
                 </div>
-                <div className="bg-primary/5 px-3.5 py-3">
-                  <p className="text-xs font-medium text-foreground">
+                <div className="flex min-w-0 items-baseline justify-between gap-2 bg-primary/5 px-3.5 py-2.5 sm:block sm:py-3">
+                  <p className="shrink-0 text-xs font-medium text-foreground">
                     Sisa Tersedia
                   </p>
-                  <p className="mt-1 text-base font-bold tabular-nums text-primary">
+                  <p className="text-right text-sm font-bold tabular-nums text-primary sm:mt-1 sm:text-left sm:text-base">
                     {transferMaxQty.toLocaleString("id-ID")}{" "}
                     <span className="text-xs font-normal text-muted-foreground">
                       tangkai
@@ -1904,9 +1875,9 @@ export default function SupplierHarvestAnnouncementsPage() {
                   </p>
                 </div>
               </div>
-              <p className="border-t border-border px-4 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                Sisa layak jual digabung ke Katalog Stok Biasa agar tersedia di
-                Pasokan Kebun florist, dan jadwal pre-order ini otomatis ditutup.
+              <p className="border-t border-border px-3.5 py-2.5 text-xs text-muted-foreground sm:px-4">
+                Sisa layak jual akan masuk ke Stok Bunga dan jadwal ini otomatis
+                ditutup.
               </p>
             </div>
 
@@ -1915,7 +1886,7 @@ export default function SupplierHarvestAnnouncementsPage() {
               onSubmit={handleTransferToStock}
               className="space-y-4"
             >
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="transfer-qc-qty"

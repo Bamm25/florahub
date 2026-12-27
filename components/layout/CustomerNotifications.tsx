@@ -139,7 +139,7 @@ export default function CustomerNotifications() {
         )}
       </button>
       {open && (
-        <div role="dialog" aria-label="Notifikasi" className="absolute right-0 z-50 mt-2 w-[min(24rem,calc(100dvw-2rem))] overflow-hidden rounded-2xl border border-border bg-card text-foreground">
+        <div role="dialog" aria-label="Notifikasi" className="fixed left-4 right-4 top-16 z-50 overflow-hidden rounded-2xl border border-border bg-card text-foreground sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96">
           <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-surface-container-low/50">
             <h2 className="font-semibold text-sm">Notifikasi</h2>
             {unreadCount > 0 && (

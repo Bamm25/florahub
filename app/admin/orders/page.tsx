@@ -50,7 +50,7 @@ const B2B_PREORDER_STEPS = [
 ] as const;
 
 const b2cStatusFilters = [
-  { id: "ALL", label: "Semua Status" },
+  { id: "ALL", label: "Semua" },
   { id: "PENDING", label: "Menunggu Bayar" },
   { id: "PAID", label: "Dibayar" },
   { id: "PROCESSING", label: "Diproses" },
@@ -61,7 +61,7 @@ const b2cStatusFilters = [
 ];
 
 const directSupplyStatusFilters = [
-  { id: "ALL", label: "Semua Status" },
+  { id: "ALL", label: "Semua" },
   { id: "PENDING", label: "Menunggu" },
   { id: "PAID", label: "Dibayar" },
   { id: "SHIPPED", label: "Dikirim" },
@@ -70,7 +70,7 @@ const directSupplyStatusFilters = [
 ];
 
 const preOrderSupplyStatusFilters = [
-  { id: "ALL", label: "Semua Status" },
+  { id: "ALL", label: "Semua" },
   { id: "PENDING", label: "Menunggu Konfirmasi" },
   { id: "CONFIRMED", label: "Menunggu DP" },
   { id: "DEPOSIT_PAID", label: "DP Dibayar" },
@@ -95,7 +95,7 @@ const statusDisplayMap: Record<string, { label: string; className: string }> = {
     className: "border-primary/25 bg-primary/10 text-primary",
   },
   PAID: {
-    label: "Lunas / Dibayar",
+    label: "Dibayar",
     className: "border-success/25 bg-success/10 text-success",
   },
   PROCESSING: {
@@ -111,7 +111,7 @@ const statusDisplayMap: Record<string, { label: string; className: string }> = {
     className: "border-info/25 bg-info/10 text-info",
   },
   DELIVERED: {
-    label: "Selesai / Diterima",
+    label: "Selesai",
     className: "border-success/25 bg-success/10 text-success",
   },
   CANCELLED: {
@@ -334,25 +334,16 @@ export default function AdminOrdersMonitoringPage() {
   return (
     <div className="space-y-6">
       {/* Header Editorial Gelap */}
-      <header className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Pengawasan Transaksi · Read-Only
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Pesanan B2C &amp; Pasokan B2B
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-            Pantau status transaksi pelanggan, verifikasi pembayaran, resi kurir
-            pengiriman, serta alur stok dan pre-order kebun secara read-only.
-          </p>
-        </div>
+      <header className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-4 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
+        <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Pesanan &amp; Pasokan
+        </h1>
 
         <button
           type="button"
           onClick={reload}
           disabled={loading}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-sm border border-white/20 bg-white/5 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 lg:self-end"
+          className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 min-[380px]:w-auto sm:self-auto"
         >
           {loading && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -364,18 +355,18 @@ export default function AdminOrdersMonitoringPage() {
       {/* Panel Kontrol Filter & Tab */}
       <section
         aria-label="Kontrol tab dan filter pengawasan"
-        className="surface-panel space-y-5"
+        className="surface-panel space-y-4 p-4 sm:p-6"
       >
         <TabNavigation
           tabs={[
             {
               id: "B2C",
-              label: "Pesanan Pelanggan (B2C)",
+              label: "Pesanan B2C",
               badge: activeTab === "B2C" ? b2cAnomalyCount : undefined,
             },
             {
               id: "B2B",
-              label: "Rantai Pasok Kebun (B2B)",
+              label: "Pasokan B2B",
               badge: activeTab === "B2B" ? b2bAnomalyCount : undefined,
             },
           ]}
@@ -385,44 +376,41 @@ export default function AdminOrdersMonitoringPage() {
 
         {activeTab === "B2B" && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Saluran Pasokan:
-            </span>
             <button
               type="button"
               aria-pressed={supplyType === "DIRECT"}
               onClick={() => handleSupplyTypeChange("DIRECT")}
-              className={`inline-flex min-h-10 items-center justify-center rounded-sm px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`inline-flex min-h-10 items-center justify-center rounded-sm px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 supplyType === "DIRECT"
                   ? "bg-primary text-primary-foreground"
                   : "border border-border bg-surface text-muted-foreground hover:bg-surface-container hover:text-foreground"
               }`}
             >
-              Pembelian Stok Langsung
+              Stok Langsung
             </button>
             <button
               type="button"
               aria-pressed={supplyType === "PREORDER"}
               onClick={() => handleSupplyTypeChange("PREORDER")}
-              className={`inline-flex min-h-10 items-center justify-center rounded-sm px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`inline-flex min-h-10 items-center justify-center rounded-sm px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 supplyType === "PREORDER"
                   ? "bg-primary text-primary-foreground"
                   : "border border-border bg-surface text-muted-foreground hover:bg-surface-container hover:text-foreground"
               }`}
             >
-              Pre-Order Panen Kebun
+              Pre-Order Panen
             </button>
           </div>
         )}
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           <SearchInput
             value={query}
             onChange={setQuery}
             placeholder={
               activeTab === "B2C"
-                ? "Cari nomor pesanan, nama, email pelanggan, atau produk..."
-                : "Cari nama bunga, varietas, supplier kebun, toko florist, atau resi..."
+                ? "Cari nomor pesanan, pelanggan, atau produk..."
+                : "Cari bunga, supplier, florist, atau resi..."
             }
           />
           <FilterBar
@@ -443,8 +431,8 @@ export default function AdminOrdersMonitoringPage() {
           <LoadingSpinner
             message={
               activeTab === "B2C"
-                ? "Memuat data pesanan pelanggan B2C..."
-                : "Memuat pergerakan rantai pasok B2B..."
+                ? "Memuat pesanan B2C..."
+                : "Memuat pasokan B2B..."
             }
           />
         </div>
@@ -453,8 +441,8 @@ export default function AdminOrdersMonitoringPage() {
       ) : activeTab === "B2C" ? (
         !b2cData || b2cData.orders.length === 0 ? (
           <EmptyState
-            title="Belum ada pesanan B2C yang sesuai"
-            description="Tidak ditemukan transaksi pesanan pelanggan dengan filter atau kata kunci pencarian saat ini."
+            title="Belum ada pesanan B2C"
+            description="Ubah filter status atau kata kunci pencarian."
           />
         ) : (
           <section className="space-y-4">
@@ -464,9 +452,9 @@ export default function AdminOrdersMonitoringPage() {
                 tabIndex={0}
                 role="region"
                 aria-label="Tabel pengawasan pesanan B2C"
-                className="overflow-x-auto"
+                className="overflow-x-auto overscroll-x-contain"
               >
-                <table className="w-full text-left text-sm">
+                <table className="w-full min-w-[820px] text-left text-sm">
                   <thead className="border-b border-border bg-surface-container-low text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th scope="col" className="px-4 py-3.5">
@@ -476,19 +464,19 @@ export default function AdminOrdersMonitoringPage() {
                         Pelanggan
                       </th>
                       <th scope="col" className="px-4 py-3.5">
-                        Toko Florist &amp; Item
+                        Florist &amp; Item
                       </th>
                       <th scope="col" className="px-4 py-3.5">
                         Pembayaran
                       </th>
                       <th scope="col" className="px-4 py-3.5">
-                        Logistik Pengiriman
+                        Pengiriman
                       </th>
                       <th scope="col" className="px-4 py-3.5">
                         Total
                       </th>
                       <th scope="col" className="px-4 py-3.5 text-right">
-                        Observasi
+                        Detail
                       </th>
                     </tr>
                   </thead>
@@ -499,7 +487,7 @@ export default function AdminOrdersMonitoringPage() {
                         className="transition-colors hover:bg-surface-dim"
                       >
                         <td className="px-4 py-3.5 align-top">
-                          <div className="font-semibold text-foreground">
+                          <div className="break-all font-semibold text-foreground">
                             {order.orderNumber}
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -521,10 +509,10 @@ export default function AdminOrdersMonitoringPage() {
                         </td>
 
                         <td className="px-4 py-3.5 align-top">
-                          <div className="font-medium text-foreground">
+                          <div className="break-words font-medium text-foreground">
                             {order.customer.name}
                           </div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="break-all text-xs text-muted-foreground">
                             {order.customer.maskedEmail}
                           </div>
                           {order.customer.maskedPhone && (
@@ -541,10 +529,10 @@ export default function AdminOrdersMonitoringPage() {
                         </td>
 
                         <td className="px-4 py-3.5 align-top">
-                          <div className="font-medium text-foreground">
+                          <div className="break-words font-medium text-foreground">
                             {order.items[0]?.floristName || "-"}
                           </div>
-                          <div className="mt-0.5 text-xs text-muted-foreground">
+                          <div className="mt-0.5 break-words text-xs text-muted-foreground">
                             <span className="tabular-nums">
                               {order.items.length}
                             </span>{" "}
@@ -565,7 +553,7 @@ export default function AdminOrdersMonitoringPage() {
                             </div>
                           ) : (
                             <span className="text-xs text-muted-foreground">
-                              Belum ada rekaman bayar
+                              Belum dibayar
                             </span>
                           )}
                         </td>
@@ -580,7 +568,7 @@ export default function AdminOrdersMonitoringPage() {
                                   ? ` (${order.shipment.service})`
                                   : ""}
                               </div>
-                              <div className="text-xs tabular-nums text-muted-foreground">
+                              <div className="break-all text-xs tabular-nums text-muted-foreground">
                                 Resi: {order.shipment.trackingNumber || "-"}
                               </div>
                             </div>
@@ -591,7 +579,7 @@ export default function AdminOrdersMonitoringPage() {
                           )}
                         </td>
 
-                        <td className="px-4 py-3.5 align-top">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top">
                           <div className="font-semibold tabular-nums text-foreground">
                             {formatRupiah(order.totalAmount)}
                           </div>
@@ -614,13 +602,13 @@ export default function AdminOrdersMonitoringPage() {
                           )}
                         </td>
 
-                        <td className="px-4 py-3.5 text-right align-top">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
                           <button
                             type="button"
                             onClick={() => setSelectedOrder(order)}
-                            className="inline-flex min-h-9 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                            className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                           >
-                            Lihat Detail
+                            Detail
                           </button>
                         </td>
                       </tr>
@@ -635,17 +623,22 @@ export default function AdminOrdersMonitoringPage() {
               {b2cData.orders.map((order) => (
                 <article key={order.id} className="surface-panel space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold text-foreground">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-all font-semibold text-foreground">
                         {order.orderNumber}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {order.customer.name} ({order.customer.maskedEmail})
+                      <p className="mt-0.5 break-words text-xs text-muted-foreground">
+                        {order.customer.name}{" "}
+                        <span className="break-all">
+                          ({order.customer.maskedEmail})
+                        </span>
                       </p>
                     </div>
-                    {renderStatusBadge(order.status)}
+                    <div className="shrink-0">
+                      {renderStatusBadge(order.status)}
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <time
                       dateTime={order.createdAt}
                       className="text-xs tabular-nums text-muted-foreground"
@@ -657,12 +650,14 @@ export default function AdminOrdersMonitoringPage() {
                     </span>
                   </div>
                   {order.reconciliation.hasAnomaly && (
-                    <div className="flex items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+                    <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
                       <AlertTriangle
-                        className="h-4 w-4 shrink-0"
+                        className="mt-0.5 h-4 w-4 shrink-0"
                         aria-hidden="true"
                       />
-                      <span>{order.reconciliation.anomalyNote}</span>
+                      <span className="min-w-0 break-words">
+                        {order.reconciliation.anomalyNote}
+                      </span>
                     </div>
                   )}
                   <button
@@ -670,7 +665,7 @@ export default function AdminOrdersMonitoringPage() {
                     onClick={() => setSelectedOrder(order)}
                     className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                   >
-                    Lihat Detail Observasi
+                    Detail
                   </button>
                 </article>
               ))}
@@ -679,12 +674,8 @@ export default function AdminOrdersMonitoringPage() {
         )
       ) : !b2bData || b2bData.items.length === 0 ? (
         <EmptyState
-          title="Belum ada data pasokan B2B yang sesuai"
-          description={
-            supplyType === "DIRECT"
-              ? "Tidak ditemukan transaksi pembelian stok bunga langsung pada filter saat ini."
-              : "Tidak ditemukan kontrak pre-order panen kebun pada filter saat ini."
-          }
+          title="Belum ada data pasokan B2B"
+          description="Ubah filter status atau kata kunci pencarian."
         />
       ) : (
         <section className="space-y-4">
@@ -694,31 +685,31 @@ export default function AdminOrdersMonitoringPage() {
               tabIndex={0}
               role="region"
               aria-label="Tabel pengawasan pasokan B2B"
-              className="overflow-x-auto"
+              className="overflow-x-auto overscroll-x-contain"
             >
-              <table className="w-full text-left text-sm">
+              <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="border-b border-border bg-surface-container-low text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-3.5">
-                      Komoditas &amp; Status
+                      Komoditas
                     </th>
                     <th scope="col" className="px-4 py-3.5">
-                      Supplier Kebun
+                      Supplier
                     </th>
                     <th scope="col" className="px-4 py-3.5">
-                      Pembeli Florist
+                      Florist
                     </th>
                     <th scope="col" className="px-4 py-3.5">
-                      Tahap Pembayaran
+                      Pembayaran
                     </th>
                     <th scope="col" className="px-4 py-3.5">
-                      Pengiriman B2B
+                      Pengiriman
                     </th>
                     <th scope="col" className="px-4 py-3.5">
-                      Nilai &amp; Audit
+                      Total
                     </th>
                     <th scope="col" className="px-4 py-3.5 text-right">
-                      Observasi
+                      Detail
                     </th>
                   </tr>
                 </thead>
@@ -729,7 +720,7 @@ export default function AdminOrdersMonitoringPage() {
                       className="transition-colors hover:bg-surface-dim"
                     >
                       <td className="px-4 py-3.5 align-top">
-                        <div className="font-semibold text-foreground">
+                        <div className="break-words font-semibold text-foreground">
                           {item.flowerName}
                         </div>
                         <div className="text-xs text-muted-foreground">
@@ -754,19 +745,19 @@ export default function AdminOrdersMonitoringPage() {
                       </td>
 
                       <td className="px-4 py-3.5 align-top">
-                        <div className="font-medium text-foreground">
+                        <div className="break-words font-medium text-foreground">
                           {item.supplier.name}
                         </div>
-                        <div className="text-xs text-muted-foreground">
+                        <div className="break-all text-xs text-muted-foreground">
                           {item.supplier.maskedEmail}
                         </div>
                       </td>
 
                       <td className="px-4 py-3.5 align-top">
-                        <div className="font-medium text-foreground">
+                        <div className="break-words font-medium text-foreground">
                           {item.florist.name}
                         </div>
-                        <div className="text-xs text-muted-foreground">
+                        <div className="break-all text-xs text-muted-foreground">
                           {item.florist.maskedEmail}
                         </div>
                       </td>
@@ -788,8 +779,8 @@ export default function AdminOrdersMonitoringPage() {
                             </div>
                           )}
                         <div className="mt-0.5 text-xs text-muted-foreground">
-                          Bukti tercatat:{" "}
-                          {item.paymentSummary.hasPaymentProof ? "Ya" : "Tidak"}
+                          Bukti:{" "}
+                          {item.paymentSummary.hasPaymentProof ? "Ada" : "Belum"}
                         </div>
                       </td>
 
@@ -803,7 +794,7 @@ export default function AdminOrdersMonitoringPage() {
                                 ? `(${item.shipment.service})`
                                 : ""}
                             </div>
-                            <div className="tabular-nums text-muted-foreground">
+                            <div className="break-all tabular-nums text-muted-foreground">
                               Resi: {item.shipment.trackingNumber || "-"}
                             </div>
                           </div>
@@ -814,7 +805,7 @@ export default function AdminOrdersMonitoringPage() {
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 align-top">
+                      <td className="whitespace-nowrap px-4 py-3.5 align-top">
                         <div className="font-semibold tabular-nums text-foreground">
                           {formatRupiah(item.totalPrice)}
                         </div>
@@ -837,13 +828,13 @@ export default function AdminOrdersMonitoringPage() {
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 text-right align-top">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
                         <button
                           type="button"
                           onClick={() => setSelectedSupply(item)}
-                          className="inline-flex min-h-9 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                          className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                         >
-                          Lihat Detail
+                          Detail
                         </button>
                       </td>
                     </tr>
@@ -858,17 +849,19 @@ export default function AdminOrdersMonitoringPage() {
             {b2bData.items.map((item) => (
               <article key={item.id} className="surface-panel space-y-3 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold text-foreground">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-semibold text-foreground">
                       {item.flowerName}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="mt-0.5 break-words text-xs text-muted-foreground">
                       {item.supplier.name} → {item.florist.name}
                     </p>
                   </div>
-                  {renderStatusBadge(item.status)}
+                  <div className="shrink-0">
+                    {renderStatusBadge(item.status)}
+                  </div>
                 </div>
-                <div className="flex items-center justify-between text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span className="tabular-nums text-muted-foreground">
                     {item.quantity} {item.unit}
                   </span>
@@ -877,12 +870,14 @@ export default function AdminOrdersMonitoringPage() {
                   </span>
                 </div>
                 {item.reconciliation.hasAnomaly && (
-                  <div className="flex items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+                  <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
                     <AlertTriangle
-                      className="h-4 w-4 shrink-0"
+                      className="mt-0.5 h-4 w-4 shrink-0"
                       aria-hidden="true"
                     />
-                    <span>{item.reconciliation.anomalyNote}</span>
+                    <span className="min-w-0 break-words">
+                      {item.reconciliation.anomalyNote}
+                    </span>
                   </div>
                 )}
                 <button
@@ -890,7 +885,7 @@ export default function AdminOrdersMonitoringPage() {
                   onClick={() => setSelectedSupply(item)}
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                 >
-                  Lihat Detail Observasi
+                  Detail
                 </button>
               </article>
             ))}
@@ -900,7 +895,7 @@ export default function AdminOrdersMonitoringPage() {
 
       {/* Paginasi */}
       {activePagination && activePagination.totalPages > 1 && (
-        <div className="surface-panel flex flex-col items-center justify-between gap-4 sm:flex-row">
+        <div className="surface-panel flex flex-col items-center justify-between gap-3 p-4 text-center sm:flex-row sm:gap-4 sm:p-6 sm:text-left">
           <p className="text-xs tabular-nums text-muted-foreground">
             Menampilkan halaman {activePagination.page} dari{" "}
             {activePagination.totalPages} ({activePagination.total} total data)
@@ -924,11 +919,10 @@ export default function AdminOrdersMonitoringPage() {
         headerVariant="dark"
         bodyClassName="bg-background"
         size="lg"
-        kicker="Observasi Pesanan B2C · Read-Only"
         title={selectedOrder ? selectedOrder.orderNumber : ""}
         subtitle={
           selectedOrder
-            ? `Mode pengawasan baca-saja · Dibuat ${formatDateTime(selectedOrder.createdAt)}`
+            ? `Dibuat ${formatDateTime(selectedOrder.createdAt)}`
             : undefined
         }
         headerContent={
@@ -947,7 +941,7 @@ export default function AdminOrdersMonitoringPage() {
           <button
             type="button"
             onClick={() => setSelectedOrder(null)}
-            className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
           >
             Tutup
           </button>
@@ -969,57 +963,44 @@ export default function AdminOrdersMonitoringPage() {
                   aria-hidden="true"
                 />
               )}
-              <div>
+              <div className="min-w-0">
                 <p className="font-semibold">
                   {selectedOrder.reconciliation.hasAnomaly
-                    ? "Terdeteksi Anomali Rekonsiliasi"
-                    : "Status Pesanan, Pembayaran & Resi Sinkron"}
+                    ? "Anomali Rekonsiliasi"
+                    : "Data Sinkron"}
                 </p>
                 {selectedOrder.reconciliation.anomalyNote && (
-                  <p className="mt-0.5 text-xs">
+                  <p className="mt-0.5 break-words text-xs">
                     {selectedOrder.reconciliation.anomalyNote}
                   </p>
                 )}
-                <p className="mt-1 text-xs opacity-80">
-                  Perubahan status pembayaran dan kurir hanya dipicu oleh sistem
-                  pembayaran, kurir ekspedisi, dan pemilik toko.
-                </p>
               </div>
             </div>
 
             {/* Informasi Pelanggan & Destinasi */}
-            <dl className="grid gap-4 rounded-md border border-border bg-card p-4 sm:grid-cols-2">
-              <div>
+            <dl className="grid grid-cols-1 gap-4 rounded-md border border-border bg-card p-4 sm:grid-cols-2">
+              <div className="min-w-0">
                 <dt className="text-xs font-semibold uppercase text-muted-foreground">
-                  Informasi Pelanggan
+                  Pelanggan
                 </dt>
-                <dd className="mt-1 font-medium text-foreground">
+                <dd className="mt-1 break-words font-medium text-foreground">
                   {selectedOrder.customer.name}
                 </dd>
-                <dd className="text-xs text-muted-foreground">
+                <dd className="break-all text-xs text-muted-foreground">
                   {selectedOrder.customer.maskedEmail}
                 </dd>
                 <dd className="text-xs tabular-nums text-muted-foreground">
-                  {selectedOrder.customer.maskedPhone || "No. HP tidak tersedia"}
+                  {selectedOrder.customer.maskedPhone || "-"}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-xs font-semibold uppercase text-muted-foreground">
-                  Tujuan Pengiriman
+                  Tujuan
                 </dt>
-                <dd className="mt-1 font-medium text-foreground">
+                <dd className="mt-1 break-words font-medium text-foreground">
                   {selectedOrder.destination
                     ? `${selectedOrder.destination.city}, ${selectedOrder.destination.province}`
-                    : "Tidak tersedia"}
-                </dd>
-                <dd className="mt-1 text-xs text-muted-foreground">
-                  Dibuat:{" "}
-                  <time
-                    dateTime={selectedOrder.createdAt}
-                    className="tabular-nums"
-                  >
-                    {formatDateTime(selectedOrder.createdAt)}
-                  </time>
+                    : "-"}
                 </dd>
               </div>
             </dl>
@@ -1027,59 +1008,59 @@ export default function AdminOrdersMonitoringPage() {
             {/* Daftar Produk */}
             <div className="space-y-2 rounded-md border border-border bg-card p-4">
               <p className="text-xs font-semibold uppercase text-muted-foreground">
-                Rincian Produk ({selectedOrder.items.length})
+                Produk ({selectedOrder.items.length})
               </p>
               <div className="divide-y divide-border">
                 {selectedOrder.items.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between gap-2 py-2.5"
+                    className="flex flex-wrap items-start justify-between gap-2 py-2.5 sm:flex-nowrap sm:items-center"
                   >
-                    <div>
-                      <p className="font-medium text-foreground">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-medium text-foreground">
                         {item.productName}
                       </p>
-                      <p className="text-xs tabular-nums text-muted-foreground">
-                        Florist: {item.floristName} · {item.quantity} ×{" "}
+                      <p className="break-words text-xs tabular-nums text-muted-foreground">
+                        {item.floristName} · {item.quantity} ×{" "}
                         {formatRupiah(item.price)}
                       </p>
                     </div>
-                    <p className="font-semibold tabular-nums text-foreground">
+                    <p className="shrink-0 font-semibold tabular-nums text-foreground">
                       {formatRupiah(item.subtotal)}
                     </p>
                   </div>
                 ))}
               </div>
               <dl className="space-y-1 border-t border-border pt-2.5 text-xs tabular-nums">
-                <div className="flex justify-between text-muted-foreground">
+                <div className="flex flex-wrap justify-between gap-2 text-muted-foreground">
                   <dt>Subtotal</dt>
-                  <dd>{formatRupiah(selectedOrder.subtotal)}</dd>
+                  <dd className="shrink-0">{formatRupiah(selectedOrder.subtotal)}</dd>
                 </div>
-                <div className="flex justify-between text-muted-foreground">
+                <div className="flex flex-wrap justify-between gap-2 text-muted-foreground">
                   <dt>Ongkos Kirim</dt>
-                  <dd>{formatRupiah(selectedOrder.shippingCost)}</dd>
+                  <dd className="shrink-0">{formatRupiah(selectedOrder.shippingCost)}</dd>
                 </div>
-                <div className="flex justify-between text-muted-foreground">
+                <div className="flex flex-wrap justify-between gap-2 text-muted-foreground">
                   <dt>Diskon Kupon</dt>
-                  <dd>-{formatRupiah(selectedOrder.discount)}</dd>
+                  <dd className="shrink-0">-{formatRupiah(selectedOrder.discount)}</dd>
                 </div>
-                <div className="flex justify-between pt-1.5 text-sm font-bold text-foreground">
-                  <dt>Total Pesanan</dt>
-                  <dd>{formatRupiah(selectedOrder.totalAmount)}</dd>
+                <div className="flex flex-wrap justify-between gap-2 pt-1.5 text-sm font-bold text-foreground">
+                  <dt>Total</dt>
+                  <dd className="shrink-0">{formatRupiah(selectedOrder.totalAmount)}</dd>
                 </div>
               </dl>
             </div>
 
             {/* Pembayaran & Pengiriman */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2 rounded-md border border-border bg-card p-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0 space-y-2 rounded-md border border-border bg-card p-4">
                 <p className="text-xs font-semibold uppercase text-muted-foreground">
-                  Informasi Pembayaran
+                  Pembayaran
                 </p>
                 {selectedOrder.payment ? (
                   <div className="space-y-1 text-xs">
                     <div>{renderStatusBadge(selectedOrder.payment.status)}</div>
-                    <p className="text-foreground">
+                    <p className="break-words text-foreground">
                       Metode: {selectedOrder.payment.method}
                     </p>
                     <p className="text-muted-foreground">
@@ -1097,24 +1078,22 @@ export default function AdminOrdersMonitoringPage() {
                     </p>
                   </div>
                 ) : (
-                  <p className="text-xs text-muted-foreground">
-                    Belum ada rekaman pembayaran.
-                  </p>
+                  <p className="text-xs text-muted-foreground">Belum dibayar.</p>
                 )}
               </div>
 
-              <div className="space-y-2 rounded-md border border-border bg-card p-4">
+              <div className="min-w-0 space-y-2 rounded-md border border-border bg-card p-4">
                 <p className="text-xs font-semibold uppercase text-muted-foreground">
-                  Logistik Pengiriman
+                  Pengiriman
                 </p>
                 {selectedOrder.shipment ? (
                   <div className="space-y-1 text-xs">
                     <div>{renderStatusBadge(selectedOrder.shipment.status)}</div>
-                    <p className="uppercase text-foreground">
+                    <p className="break-words uppercase text-foreground">
                       {selectedOrder.shipment.courier}{" "}
                       {selectedOrder.shipment.service || ""}
                     </p>
-                    <p className="tabular-nums text-muted-foreground">
+                    <p className="break-all tabular-nums text-muted-foreground">
                       Resi: {selectedOrder.shipment.trackingNumber || "-"}
                     </p>
                     <p className="text-muted-foreground">
@@ -1126,7 +1105,7 @@ export default function AdminOrdersMonitoringPage() {
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Belum ada data pengiriman.
+                    Belum dijadwalkan.
                   </p>
                 )}
               </div>
@@ -1142,7 +1121,6 @@ export default function AdminOrdersMonitoringPage() {
         headerVariant="dark"
         bodyClassName="bg-background"
         size="lg"
-        kicker="Observasi Pasokan B2B · Read-Only"
         title={selectedSupply ? selectedSupply.flowerName : ""}
         subtitle={
           selectedSupply
@@ -1165,7 +1143,7 @@ export default function AdminOrdersMonitoringPage() {
           <button
             type="button"
             onClick={() => setSelectedSupply(null)}
-            className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
           >
             Tutup
           </button>
@@ -1186,40 +1164,40 @@ export default function AdminOrdersMonitoringPage() {
                   aria-hidden="true"
                 />
               )}
-              <div>
+              <div className="min-w-0">
                 <p className="font-semibold">
                   {selectedSupply.reconciliation.hasAnomaly
-                    ? "Terdeteksi Anomali Rekonsiliasi B2B"
-                    : "Tahapan Pembayaran & Pengiriman B2B Sinkron"}
+                    ? "Anomali Rekonsiliasi"
+                    : "Data Sinkron"}
                 </p>
                 {selectedSupply.reconciliation.anomalyNote && (
-                  <p className="mt-0.5 text-xs">
+                  <p className="mt-0.5 break-words text-xs">
                     {selectedSupply.reconciliation.anomalyNote}
                   </p>
                 )}
               </div>
             </div>
 
-            <dl className="grid gap-4 rounded-md border border-border bg-card p-4 sm:grid-cols-2">
-              <div>
+            <dl className="grid grid-cols-1 gap-4 rounded-md border border-border bg-card p-4 sm:grid-cols-2">
+              <div className="min-w-0">
                 <dt className="text-xs font-semibold uppercase text-muted-foreground">
-                  Supplier Kebun
+                  Supplier
                 </dt>
-                <dd className="mt-1 font-medium text-foreground">
+                <dd className="mt-1 break-words font-medium text-foreground">
                   {selectedSupply.supplier.name}
                 </dd>
-                <dd className="text-xs text-muted-foreground">
+                <dd className="break-all text-xs text-muted-foreground">
                   {selectedSupply.supplier.maskedEmail}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-xs font-semibold uppercase text-muted-foreground">
-                  Florist Pembeli
+                  Florist
                 </dt>
-                <dd className="mt-1 font-medium text-foreground">
+                <dd className="mt-1 break-words font-medium text-foreground">
                   {selectedSupply.florist.name}
                 </dd>
-                <dd className="text-xs text-muted-foreground">
+                <dd className="break-all text-xs text-muted-foreground">
                   {selectedSupply.florist.maskedEmail}
                 </dd>
               </div>
@@ -1227,27 +1205,27 @@ export default function AdminOrdersMonitoringPage() {
 
             <dl className="space-y-2 rounded-md border border-border bg-card p-4 text-xs">
               <div className="pb-1 font-semibold uppercase text-muted-foreground">
-                Rincian Komoditas &amp; Nilai
+                Komoditas &amp; Nilai
               </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Jenis Saluran</dt>
-                <dd className="font-medium text-foreground">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <dt className="min-w-0 text-muted-foreground">Saluran</dt>
+                <dd className="shrink-0 font-medium text-foreground">
                   {selectedSupply.type === "DIRECT"
-                    ? "Pembelian Stok Langsung"
-                    : "Pre-Order Panen Kebun"}
+                    ? "Stok Langsung"
+                    : "Pre-Order Panen"}
                 </dd>
               </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Volume &amp; Harga</dt>
-                <dd className="font-medium tabular-nums text-foreground">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <dt className="min-w-0 text-muted-foreground">Volume &amp; Harga</dt>
+                <dd className="shrink-0 font-medium tabular-nums text-foreground">
                   {selectedSupply.quantity} {selectedSupply.unit} ×{" "}
                   {formatRupiah(selectedSupply.pricePerUnit)}
                 </dd>
               </div>
               {selectedSupply.harvestDate && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">Target Panen</dt>
-                  <dd className="font-medium text-foreground">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <dt className="min-w-0 text-muted-foreground">Target Panen</dt>
+                  <dd className="shrink-0 font-medium text-foreground">
                     <time
                       dateTime={selectedSupply.harvestDate}
                       className="tabular-nums"
@@ -1257,51 +1235,51 @@ export default function AdminOrdersMonitoringPage() {
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between gap-3 border-t border-border pt-2.5 text-sm font-bold text-foreground">
-                <dt>Total Nilai Kontrak</dt>
-                <dd className="tabular-nums">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border pt-2.5 text-sm font-bold text-foreground">
+                <dt className="min-w-0">Total</dt>
+                <dd className="shrink-0 tabular-nums">
                   {formatRupiah(selectedSupply.totalPrice)}
                 </dd>
               </div>
               {selectedSupply.quotedShippingCost != null && (
-                <div className="flex justify-between gap-3 text-muted-foreground">
-                  <dt>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-muted-foreground">
+                  <dt className="min-w-0 break-words">
                     Ongkir Dibayar Florist
                     {selectedSupply.selectedCourier &&
                     selectedSupply.selectedService
                       ? ` (${selectedSupply.selectedCourier.toUpperCase()} · ${selectedSupply.selectedService.toUpperCase()})`
                       : ""}
                   </dt>
-                  <dd className="font-medium tabular-nums text-foreground">
+                  <dd className="shrink-0 font-medium tabular-nums text-foreground">
                     {formatRupiah(selectedSupply.quotedShippingCost)}
                   </dd>
                 </div>
               )}
               {selectedSupply.shippingCost != null && (
-                <div className="flex justify-between gap-3 text-muted-foreground">
-                  <dt>Ongkir Aktual Kurir</dt>
-                  <dd className="font-medium tabular-nums text-foreground">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-muted-foreground">
+                  <dt className="min-w-0 break-words">Ongkir Aktual Kurir</dt>
+                  <dd className="shrink-0 font-medium tabular-nums text-foreground">
                     {formatRupiah(selectedSupply.shippingCost)}
                   </dd>
                 </div>
               )}
             </dl>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5 rounded-md border border-border bg-card p-4 text-xs">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1.5 rounded-md border border-border bg-card p-4 text-xs">
                 <p className="font-semibold uppercase text-muted-foreground">
-                  Tahapan Pembayaran
+                  Pembayaran
                 </p>
                 <div>{renderStatusBadge(selectedSupply.status)}</div>
                 {selectedSupply.paymentSummary.depositAmount !== null && (
-                  <p className="tabular-nums text-foreground">
+                  <p className="break-words tabular-nums text-foreground">
                     DP:{" "}
                     {formatRupiah(selectedSupply.paymentSummary.depositAmount)}{" "}
                     ({formatDateTime(selectedSupply.paymentSummary.depositPaidAt)})
                   </p>
                 )}
                 {selectedSupply.paymentSummary.remainingAmount !== null && (
-                  <p className="tabular-nums text-foreground">
+                  <p className="break-words tabular-nums text-foreground">
                     Sisa:{" "}
                     {formatRupiah(
                       selectedSupply.paymentSummary.remainingAmount,
@@ -1310,33 +1288,33 @@ export default function AdminOrdersMonitoringPage() {
                   </p>
                 )}
                 <p className="text-muted-foreground">
-                  Bukti Pembayaran:{" "}
+                  Bukti:{" "}
                   {selectedSupply.paymentSummary.hasPaymentProof
                     ? "Tercatat"
                     : "Belum ada"}
                 </p>
               </div>
 
-              <div className="space-y-1.5 rounded-md border border-border bg-card p-4 text-xs">
+              <div className="min-w-0 space-y-1.5 rounded-md border border-border bg-card p-4 text-xs">
                 <p className="font-semibold uppercase text-muted-foreground">
-                  Logistik Pengiriman B2B
+                  Pengiriman
                 </p>
                 {selectedSupply.selectedCourier && (
-                  <p className="uppercase text-muted-foreground">
+                  <p className="break-words uppercase text-muted-foreground">
                     Pilihan Florist: {selectedSupply.selectedCourier}
                     {selectedSupply.selectedService
                       ? ` (${selectedSupply.selectedService})`
                       : ""}
                   </p>
                 )}
-                <p className="uppercase text-foreground">
+                <p className="break-words uppercase text-foreground">
                   Kurir: {selectedSupply.shipment.courier || "-"}{" "}
                   {selectedSupply.shipment.service
                     ? `(${selectedSupply.shipment.service})`
                     : ""}
                 </p>
-                <p className="tabular-nums text-muted-foreground">
-                  Nomor Resi: {selectedSupply.shipment.trackingNumber || "-"}
+                <p className="break-all tabular-nums text-muted-foreground">
+                  Resi: {selectedSupply.shipment.trackingNumber || "-"}
                 </p>
                 <p className="tabular-nums text-muted-foreground">
                   Dikirim: {formatDateTime(selectedSupply.shipment.shippedAt)}

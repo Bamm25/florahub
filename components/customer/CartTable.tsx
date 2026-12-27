@@ -135,7 +135,7 @@ export default function CartTable() {
   const hasMultipleFlorists = floristGroups.length > 1;
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       {floristGroups.map((group, idx) => (
         <section
           key={group.floristId}
@@ -145,16 +145,16 @@ export default function CartTable() {
           }`}
         >
           {/* Header Toko Florist */}
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-container-low/70 px-5 py-4 sm:px-6">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-container-low/70 px-4 py-3.5 sm:px-6 sm:py-4">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               {hasMultipleFlorists && (
-                <span className="rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
+                <span className="shrink-0 rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
                   Toko {idx + 1}/{floristGroups.length}
                 </span>
               )}
               <Link
                 href={`/stores/${group.floristId}`}
-                className="text-sm font-bold text-foreground transition-colors hover:text-primary sm:text-base"
+                className="break-words text-sm font-bold text-foreground transition-colors hover:text-primary sm:text-base"
               >
                 {group.floristName}
               </Link>
@@ -163,35 +163,26 @@ export default function CartTable() {
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {hasMultipleFlorists ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => removeItemsByFlorist(group.floristId)}
-                    className="inline-flex min-h-9 items-center rounded-xl border border-border bg-card px-3 text-xs font-semibold text-muted-foreground transition-colors hover:border-error/40 hover:bg-error/10 hover:text-error"
-                  >
-                    Hapus Toko
-                    <span className="sr-only"> {group.floristName}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => keepOnlyFlorist(group.floristId)}
-                    className="btn-primary h-9 px-3.5 py-0 text-xs font-semibold"
-                  >
-                    Pilih Toko Ini
-                    <span className="sr-only"> ({group.floristName})</span>
-                  </button>
-                </>
-              ) : (
-                <Link
-                  href={`/stores/${group.floristId}`}
-                  className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
+            {hasMultipleFlorists && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => removeItemsByFlorist(group.floristId)}
+                  className="inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-3 text-xs font-semibold text-muted-foreground transition-colors hover:border-error/40 hover:bg-error/10 hover:text-error"
                 >
-                  Kunjungi Toko →
-                </Link>
-              )}
-            </div>
+                  Hapus Toko
+                  <span className="sr-only"> {group.floristName}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => keepOnlyFlorist(group.floristId)}
+                  className="btn-primary h-10 px-3.5 py-0 text-xs font-semibold"
+                >
+                  Pilih Toko Ini
+                  <span className="sr-only"> ({group.floristName})</span>
+                </button>
+              </div>
+            )}
           </header>
 
           {/* Daftar Produk dalam Toko Ini */}
@@ -204,11 +195,11 @@ export default function CartTable() {
               return (
                 <article
                   key={item.productId}
-                  className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+                  className="flex flex-col gap-4 p-4 sm:p-6 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-5"
                 >
                   {/* Media + Info Produk */}
-                  <div className="flex min-w-0 flex-1 items-start gap-4">
-                    <div className="relative aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container sm:w-24">
+                  <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:gap-4">
+                    <div className="relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container sm:w-24">
                       {item.image ? (
                         <Image
                           src={item.image}
@@ -233,7 +224,7 @@ export default function CartTable() {
                         </div>
                       )}
 
-                      <h2 className="text-base font-bold leading-snug text-foreground sm:text-lg">
+                      <h2 className="break-words text-base font-bold leading-snug text-foreground sm:text-lg">
                         {item.slug ? (
                           <Link
                             href={`/products/${item.slug}`}
@@ -246,19 +237,19 @@ export default function CartTable() {
                         )}
                       </h2>
 
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-sm tabular-nums text-muted-foreground">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-sm tabular-nums text-muted-foreground sm:mt-2">
                         <span className="font-medium text-foreground">
                           {formatRupiah(item.price)}
                         </span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>Stok {item.stock}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Kontrol Kuantitas, Subtotal Baris, & Hapus */}
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border/80 pt-4 sm:justify-end sm:border-t-0 sm:pt-0">
-                    <div className="flex items-center rounded-xl border border-border bg-surface p-0.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-3.5 @2xl:shrink-0 @2xl:flex-nowrap @2xl:justify-end @2xl:gap-4 @2xl:border-t-0 @2xl:pt-0">
+                    <div className="flex shrink-0 items-center rounded-xl border border-border bg-surface p-0.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -288,7 +279,7 @@ export default function CartTable() {
                             );
                           }
                         }}
-                        className="h-11 w-14 border-x border-border/60 bg-transparent text-center text-sm font-semibold tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                        className="h-11 w-11 border-x border-border/60 bg-transparent text-center text-sm font-semibold tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:w-14"
                       />
                       <button
                         type="button"
@@ -306,12 +297,12 @@ export default function CartTable() {
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="ml-auto flex items-center gap-2 sm:gap-3 @2xl:ml-0">
                       <div className="text-right">
-                        <p className="text-xs text-muted-foreground sm:hidden">
+                        <p className="text-xs text-muted-foreground @2xl:hidden">
                           Subtotal
                         </p>
-                        <p className="text-base font-bold tabular-nums text-foreground sm:min-w-[115px] sm:text-lg">
+                        <p className="text-base font-bold tabular-nums text-foreground sm:text-lg @2xl:min-w-[115px]">
                           {formatRupiah(item.price * item.quantity)}
                         </p>
                       </div>
@@ -319,7 +310,7 @@ export default function CartTable() {
                       <button
                         type="button"
                         onClick={() => removeItem(item.productId)}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-transparent text-muted-foreground transition-colors hover:border-error/20 hover:bg-error/10 hover:text-error"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-transparent text-muted-foreground transition-colors hover:border-error/20 hover:bg-error/10 hover:text-error"
                         aria-label={`Hapus ${item.name} dari keranjang`}
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />

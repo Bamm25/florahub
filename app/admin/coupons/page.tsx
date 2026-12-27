@@ -45,9 +45,9 @@ const categoryFilters = [
 ];
 
 const couponTypeLabels: Record<AdminCouponType, string> = {
-  PERCENTAGE: "Persentase (%)",
-  FIXED: "Potongan Tetap (Rp)",
-  FREE_SHIPPING: "Gratis Ongkir (Rp)",
+  PERCENTAGE: "Persentase",
+  FIXED: "Potongan Tetap",
+  FREE_SHIPPING: "Gratis Ongkir",
 };
 
 function toDateTimeLocal(iso?: string): string {
@@ -513,26 +513,17 @@ export default function AdminCouponsAndCategoriesPage() {
   return (
     <div className="space-y-6">
       {/* Header Editorial Gelap */}
-      <header className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Promosi &amp; Taksonomi Katalog
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Kupon &amp; Kategori Bunga
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-            Atur kode diskon platform dan struktur kategori katalog dengan
-            perlindungan penuh terhadap riwayat pesanan dan produk eksisting.
-          </p>
-        </div>
+      <header className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-4 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
+        <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Kupon &amp; Kategori
+        </h1>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col gap-2.5 min-[380px]:flex-row min-[380px]:flex-wrap min-[380px]:items-center">
           <button
             type="button"
             onClick={reload}
             disabled={loading}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 min-[380px]:w-auto"
           >
             {loading && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -546,7 +537,7 @@ export default function AdminCouponsAndCategoriesPage() {
                 ? openCreateCouponModal
                 : openCreateCategoryModal
             }
-            className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 min-[380px]:w-auto"
           >
             {activeTab === "COUPONS" ? "Tambah Kupon" : "Tambah Kategori"}
           </button>
@@ -557,13 +548,13 @@ export default function AdminCouponsAndCategoriesPage() {
       {notice && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-md border border-success/25 bg-success/10 px-4 py-3 text-sm font-medium text-success"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-success/25 bg-success/10 px-4 py-3 text-sm font-medium text-success"
         >
-          <span>{notice}</span>
+          <span className="min-w-0 break-words">{notice}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-xs font-semibold underline"
+            className="shrink-0 text-xs font-semibold underline"
           >
             Tutup
           </button>
@@ -573,12 +564,12 @@ export default function AdminCouponsAndCategoriesPage() {
       {/* Panel Kontrol Tab, Search, & Filter */}
       <section
         aria-label="Kontrol pencarian dan filter kupon atau kategori"
-        className="surface-panel space-y-5"
+        className="surface-panel space-y-4 p-4 sm:p-6"
       >
         <TabNavigation
           tabs={[
-            { id: "COUPONS", label: "Kupon Promosi" },
-            { id: "CATEGORIES", label: "Kategori Katalog Bunga" },
+            { id: "COUPONS", label: "Kupon" },
+            { id: "CATEGORIES", label: "Kategori" },
           ]}
           activeTab={activeTab}
           onChange={(nextTabId) => {
@@ -595,14 +586,14 @@ export default function AdminCouponsAndCategoriesPage() {
           }}
         />
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           <SearchInput
             value={query}
             onChange={setQuery}
             placeholder={
               activeTab === "COUPONS"
-                ? "Cari kode kupon atau nama promosi..."
-                : "Cari nama atau slug kategori bunga..."
+                ? "Cari kode atau nama kupon..."
+                : "Cari nama atau slug kategori..."
             }
           />
           <FilterBar
@@ -623,8 +614,8 @@ export default function AdminCouponsAndCategoriesPage() {
           <LoadingSpinner
             message={
               activeTab === "COUPONS"
-                ? "Memuat daftar kupon promosi..."
-                : "Memuat daftar kategori bunga..."
+                ? "Memuat daftar kupon..."
+                : "Memuat daftar kategori..."
             }
           />
         </div>
@@ -633,12 +624,8 @@ export default function AdminCouponsAndCategoriesPage() {
       ) : activeTab === "COUPONS" ? (
         !couponsData || couponsData.coupons.length === 0 ? (
           <EmptyState
-            title="Belum ada kupon promosi yang sesuai"
-            description="Buat kupon diskon baru atau ubah filter pencarian untuk melihat kampanye promosi lain."
-            action={{
-              label: "Tambah Kupon Pertama",
-              onClick: openCreateCouponModal,
-            }}
+            title="Belum ada kupon yang sesuai"
+            description="Ubah filter pencarian atau tambahkan kupon baru dari tombol di atas."
           />
         ) : (
           <section className="space-y-4">
@@ -648,22 +635,22 @@ export default function AdminCouponsAndCategoriesPage() {
                 tabIndex={0}
                 role="region"
                 aria-label="Tabel daftar kupon promosi"
-                className="overflow-x-auto"
+                className="overflow-x-auto overscroll-x-contain"
               >
-                <table className="w-full text-left text-sm">
+                <table className="w-full min-w-[780px] text-left text-sm">
                   <thead className="border-b border-border bg-surface-container-low text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th scope="col" className="px-4 py-3.5">
-                        Kode &amp; Nama
+                        Kupon
                       </th>
                       <th scope="col" className="px-4 py-3.5">
-                        Tipe &amp; Potongan
+                        Potongan
                       </th>
                       <th scope="col" className="px-4 py-3.5">
                         Pemakaian
                       </th>
                       <th scope="col" className="px-4 py-3.5">
-                        Masa Berlaku
+                        Berlaku
                       </th>
                       <th scope="col" className="px-4 py-3.5">
                         Status
@@ -684,10 +671,10 @@ export default function AdminCouponsAndCategoriesPage() {
                           className="transition-colors hover:bg-surface-dim"
                         >
                           <td className="px-4 py-3.5 align-top">
-                            <div className="inline-flex items-center gap-1.5 rounded-xs bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-bold text-primary">
+                            <div className="inline-flex items-center gap-1.5 break-all rounded-xs bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-bold text-primary">
                               {coupon.code}
                             </div>
-                            <div className="mt-1 font-medium text-foreground">
+                            <div className="mt-1 break-words font-medium text-foreground">
                               {coupon.name}
                             </div>
                             {coupon.description && (
@@ -697,7 +684,7 @@ export default function AdminCouponsAndCategoriesPage() {
                             )}
                           </td>
 
-                          <td className="px-4 py-3.5 align-top">
+                          <td className="whitespace-nowrap px-4 py-3.5 align-top">
                             <div className="font-semibold tabular-nums text-foreground">
                               {coupon.type === "PERCENTAGE"
                                 ? `${coupon.value}%`
@@ -713,7 +700,7 @@ export default function AdminCouponsAndCategoriesPage() {
                             )}
                           </td>
 
-                          <td className="px-4 py-3.5 align-top">
+                          <td className="whitespace-nowrap px-4 py-3.5 align-top">
                             <div className="font-semibold tabular-nums text-foreground">
                               {usageTotal}
                               {coupon.usageLimit !== null
@@ -725,7 +712,7 @@ export default function AdminCouponsAndCategoriesPage() {
                             </div>
                           </td>
 
-                          <td className="px-4 py-3.5 align-top text-xs text-muted-foreground">
+                          <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-muted-foreground">
                             <div>
                               Mulai:{" "}
                               <time
@@ -746,7 +733,7 @@ export default function AdminCouponsAndCategoriesPage() {
                             </div>
                           </td>
 
-                          <td className="px-4 py-3.5 align-top">
+                          <td className="whitespace-nowrap px-4 py-3.5 align-top">
                             {!coupon.isActive ? (
                               <span className="inline-flex rounded-full border border-error/25 bg-error/10 px-2.5 py-0.5 text-xs font-medium text-error">
                                 Nonaktif
@@ -762,12 +749,12 @@ export default function AdminCouponsAndCategoriesPage() {
                             )}
                           </td>
 
-                          <td className="px-4 py-3.5 text-right align-top">
+                          <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
                             <div className="inline-flex items-center gap-2">
                               <button
                                 type="button"
                                 onClick={() => openEditCouponModal(coupon)}
-                                className="inline-flex min-h-9 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                                className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                               >
                                 Ubah
                               </button>
@@ -778,7 +765,7 @@ export default function AdminCouponsAndCategoriesPage() {
                                   setDeletingCoupon(coupon);
                                 }}
                                 disabled={usageTotal > 0 && !coupon.isActive}
-                                className="inline-flex min-h-9 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-error transition-colors hover:border-error/40 hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-40"
+                                className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-error transition-colors hover:border-error/40 hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 {usageTotal > 0 ? "Arsipkan" : "Hapus"}
                               </button>
@@ -796,31 +783,36 @@ export default function AdminCouponsAndCategoriesPage() {
             <div className="space-y-3 md:hidden">
               {couponsData.coupons.map((coupon) => {
                 const usageTotal = getCouponUsageCount(coupon);
+                const isExpired = new Date(coupon.validUntil) < new Date();
                 return (
                   <article
                     key={coupon.id}
                     className="surface-panel space-y-3 p-4"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="inline-flex rounded-xs bg-primary/10 px-2 py-0.5 font-mono text-xs font-bold text-primary">
+                      <div className="min-w-0 flex-1">
+                        <span className="inline-flex max-w-full break-all rounded-xs bg-primary/10 px-2 py-0.5 font-mono text-xs font-bold text-primary">
                           {coupon.code}
                         </span>
-                        <h3 className="mt-1 font-semibold text-foreground">
+                        <h3 className="mt-1 break-words font-semibold text-foreground">
                           {coupon.name}
                         </h3>
                       </div>
-                      <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                          coupon.isActive
-                            ? "border-success/25 bg-success/10 text-success"
-                            : "border-error/25 bg-error/10 text-error"
-                        }`}
-                      >
-                        {coupon.isActive ? "Aktif" : "Nonaktif"}
-                      </span>
+                      {!coupon.isActive ? (
+                        <span className="inline-flex shrink-0 rounded-full border border-error/25 bg-error/10 px-2.5 py-0.5 text-xs font-medium text-error">
+                          Nonaktif
+                        </span>
+                      ) : isExpired ? (
+                        <span className="inline-flex shrink-0 rounded-full border border-warning/25 bg-warning/10 px-2.5 py-0.5 text-xs font-medium text-warning">
+                          Kedaluwarsa
+                        </span>
+                      ) : (
+                        <span className="inline-flex shrink-0 rounded-full border border-success/25 bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
+                          Aktif
+                        </span>
+                      )}
                     </div>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span>
                         Potongan:{" "}
                         <strong className="tabular-nums text-foreground">
@@ -833,7 +825,7 @@ export default function AdminCouponsAndCategoriesPage() {
                         Terpakai: {usageTotal}x
                       </span>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => openEditCouponModal(coupon)}
@@ -848,7 +840,7 @@ export default function AdminCouponsAndCategoriesPage() {
                           setDeletingCoupon(coupon);
                         }}
                         disabled={usageTotal > 0 && !coupon.isActive}
-                        className="inline-flex min-h-10 items-center justify-center rounded-sm border border-error/30 bg-error/10 px-4 py-2 text-xs font-semibold text-error transition-colors hover:bg-error/15 disabled:opacity-40"
+                        className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-error/30 bg-error/10 px-4 py-2 text-xs font-semibold text-error transition-colors hover:bg-error/15 disabled:opacity-40 min-[360px]:flex-initial"
                       >
                         {usageTotal > 0 ? "Arsipkan" : "Hapus"}
                       </button>
@@ -861,12 +853,8 @@ export default function AdminCouponsAndCategoriesPage() {
         )
       ) : !categoriesData || categoriesData.items.length === 0 ? (
         <EmptyState
-          title="Belum ada kategori bunga yang sesuai"
-          description="Tambahkan kategori katalog baru atau sesuaikan kata kunci pencarian Anda."
-          action={{
-            label: "Tambah Kategori Baru",
-            onClick: openCreateCategoryModal,
-          }}
+          title="Belum ada kategori yang sesuai"
+          description="Ubah kata kunci pencarian atau tambahkan kategori baru dari tombol di atas."
         />
       ) : (
         <section className="space-y-4">
@@ -876,19 +864,19 @@ export default function AdminCouponsAndCategoriesPage() {
               tabIndex={0}
               role="region"
               aria-label="Tabel daftar kategori bunga"
-              className="overflow-x-auto"
+              className="overflow-x-auto overscroll-x-contain"
             >
-              <table className="w-full text-left text-sm">
+              <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="border-b border-border bg-surface-container-low text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-3.5">
                       Kategori
                     </th>
                     <th scope="col" className="px-4 py-3.5">
-                      Slug URL
+                      Slug
                     </th>
                     <th scope="col" className="px-4 py-3.5">
-                      Jumlah Produk
+                      Produk
                     </th>
                     <th scope="col" className="px-4 py-3.5">
                       Status
@@ -907,7 +895,7 @@ export default function AdminCouponsAndCategoriesPage() {
                         className="transition-colors hover:bg-surface-dim"
                       >
                         <td className="px-4 py-3.5 align-top">
-                          <div className="font-semibold text-foreground">
+                          <div className="break-words font-semibold text-foreground">
                             {cat.name}
                           </div>
                           {cat.description && (
@@ -918,16 +906,16 @@ export default function AdminCouponsAndCategoriesPage() {
                         </td>
 
                         <td className="px-4 py-3.5 align-top">
-                          <span className="inline-flex items-center rounded-xs bg-surface-container px-2.5 py-0.5 font-mono text-xs text-muted-foreground">
+                          <span className="inline-flex items-center break-all rounded-xs bg-surface-container px-2.5 py-0.5 font-mono text-xs text-muted-foreground">
                             /{cat.slug}
                           </span>
                         </td>
 
-                        <td className="px-4 py-3.5 align-top font-semibold tabular-nums text-foreground">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top font-semibold tabular-nums text-foreground">
                           {productCount} produk
                         </td>
 
-                        <td className="px-4 py-3.5 align-top">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top">
                           <span
                             className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                               cat.isActive
@@ -939,12 +927,12 @@ export default function AdminCouponsAndCategoriesPage() {
                           </span>
                         </td>
 
-                        <td className="px-4 py-3.5 text-right align-top">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
                           <div className="inline-flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => openEditCategoryModal(cat)}
-                              className="inline-flex min-h-9 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                              className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                             >
                               Ubah
                             </button>
@@ -954,7 +942,7 @@ export default function AdminCouponsAndCategoriesPage() {
                                 setDeleteError(null);
                                 setDeletingCategory(cat);
                               }}
-                              className={`inline-flex min-h-9 items-center justify-center rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                              className={`inline-flex min-h-10 items-center justify-center rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors ${
                                 productCount > 0
                                   ? "border-warning/30 bg-warning/10 text-warning hover:bg-warning/20"
                                   : "border-border bg-surface-container-low text-error hover:border-error/40 hover:bg-error/10"
@@ -983,16 +971,16 @@ export default function AdminCouponsAndCategoriesPage() {
               return (
                 <article key={cat.id} className="surface-panel space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="font-semibold text-foreground">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="break-words font-semibold text-foreground">
                         {cat.name}
                       </h3>
-                      <p className="font-mono text-xs tabular-nums text-muted-foreground">
+                      <p className="break-all font-mono text-xs tabular-nums text-muted-foreground">
                         /{cat.slug} · {productCount} produk
                       </p>
                     </div>
                     <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                      className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                         cat.isActive
                           ? "border-success/25 bg-success/10 text-success"
                           : "border-error/25 bg-error/10 text-error"
@@ -1001,7 +989,7 @@ export default function AdminCouponsAndCategoriesPage() {
                       {cat.isActive ? "Aktif" : "Nonaktif"}
                     </span>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => openEditCategoryModal(cat)}
@@ -1015,7 +1003,7 @@ export default function AdminCouponsAndCategoriesPage() {
                         setDeleteError(null);
                         setDeletingCategory(cat);
                       }}
-                      className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-surface-container-low px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-error/40 hover:text-error"
+                      className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-surface-container-low px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-error/40 hover:text-error min-[360px]:flex-initial"
                     >
                       {productCount > 0
                         ? cat.isActive
@@ -1033,7 +1021,7 @@ export default function AdminCouponsAndCategoriesPage() {
 
       {/* Paginasi */}
       {activePagination && activePagination.totalPages > 1 && (
-        <div className="surface-panel flex flex-col items-center justify-between gap-4 sm:flex-row">
+        <div className="surface-panel flex flex-col items-center justify-between gap-3 p-4 text-center sm:flex-row sm:gap-4 sm:p-6 sm:text-left">
           <p className="text-xs tabular-nums text-muted-foreground">
             Menampilkan halaman {activePagination.page} dari{" "}
             {activePagination.totalPages} ({activePagination.total} total data)
@@ -1055,21 +1043,17 @@ export default function AdminCouponsAndCategoriesPage() {
         isOpen={couponModalOpen}
         onClose={() => !couponSaving && setCouponModalOpen(false)}
         headerVariant="dark"
-        kicker="Kupon Promosi"
         title={
-          editingCoupon
-            ? `Edit Kupon ${editingCoupon.code}`
-            : "Buat Kupon Promosi Baru"
+          editingCoupon ? `Edit Kupon ${editingCoupon.code}` : "Tambah Kupon"
         }
-        subtitle="Atur nilai potongan, kuota, dan periode berlaku. Perubahan dicatat dalam audit log."
         size="md"
         footer={
-          <>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
             <button
               type="button"
               disabled={couponSaving}
               onClick={() => setCouponModalOpen(false)}
-              className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
             >
               Batal
             </button>
@@ -1077,11 +1061,11 @@ export default function AdminCouponsAndCategoriesPage() {
               type="submit"
               form="admin-coupon-form"
               disabled={couponSaving}
-              className="inline-flex min-h-10 items-center justify-center rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
             >
               {couponSaving ? "Menyimpan..." : "Simpan Kupon"}
             </button>
-          </>
+          </div>
         }
       >
         <form
@@ -1098,8 +1082,8 @@ export default function AdminCouponsAndCategoriesPage() {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
               <label
                 htmlFor="coupon-code"
                 className="block text-sm font-medium text-foreground"
@@ -1126,7 +1110,7 @@ export default function AdminCouponsAndCategoriesPage() {
               )}
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="coupon-name"
                 className="block text-sm font-medium text-foreground"
@@ -1168,8 +1152,8 @@ export default function AdminCouponsAndCategoriesPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
               <label
                 htmlFor="coupon-type"
                 className="block text-sm font-medium text-foreground"
@@ -1193,7 +1177,7 @@ export default function AdminCouponsAndCategoriesPage() {
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="coupon-value"
                 className="block text-sm font-medium text-foreground"
@@ -1233,8 +1217,8 @@ export default function AdminCouponsAndCategoriesPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
               <label
                 htmlFor="coupon-min-purchase"
                 className="block text-sm font-medium text-foreground"
@@ -1258,7 +1242,7 @@ export default function AdminCouponsAndCategoriesPage() {
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="coupon-max-discount"
                 className="block text-sm font-medium text-foreground"
@@ -1283,8 +1267,8 @@ export default function AdminCouponsAndCategoriesPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
               <label
                 htmlFor="coupon-usage-limit"
                 className="block text-sm font-medium text-foreground"
@@ -1303,7 +1287,7 @@ export default function AdminCouponsAndCategoriesPage() {
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="coupon-usage-per-user"
                 className="block text-sm font-medium text-foreground"
@@ -1326,8 +1310,8 @@ export default function AdminCouponsAndCategoriesPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
               <label
                 htmlFor="coupon-valid-from"
                 className="block text-sm font-medium text-foreground"
@@ -1343,11 +1327,11 @@ export default function AdminCouponsAndCategoriesPage() {
                 required
                 value={couponValidFrom}
                 onChange={(e) => setCouponValidFrom(e.target.value)}
-                className="input-field mt-1.5 w-full tabular-nums"
+                className="input-field mt-1.5 min-w-0 w-full max-w-full tabular-nums"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="coupon-valid-until"
                 className="block text-sm font-medium text-foreground"
@@ -1363,19 +1347,19 @@ export default function AdminCouponsAndCategoriesPage() {
                 required
                 value={couponValidUntil}
                 onChange={(e) => setCouponValidUntil(e.target.value)}
-                className="input-field mt-1.5 w-full tabular-nums"
+                className="input-field mt-1.5 min-w-0 w-full max-w-full tabular-nums"
               />
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-sm font-medium text-foreground">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2.5 pt-1 text-sm font-medium text-foreground">
             <input
               type="checkbox"
               checked={couponIsActive}
               onChange={(e) => setCouponIsActive(e.target.checked)}
-              className="h-4 w-4 rounded border-border accent-primary"
+              className="h-4 w-4 shrink-0 rounded border-border accent-primary"
             />
-            <span>Kupon aktif dan dapat digunakan saat checkout</span>
+            <span>Aktifkan kupon</span>
           </label>
         </form>
       </Modal>
@@ -1385,21 +1369,19 @@ export default function AdminCouponsAndCategoriesPage() {
         isOpen={categoryModalOpen}
         onClose={() => !categorySaving && setCategoryModalOpen(false)}
         headerVariant="dark"
-        kicker="Taksonomi Katalog"
         title={
           editingCategory
             ? `Edit Kategori ${editingCategory.name}`
-            : "Tambah Kategori Bunga Baru"
+            : "Tambah Kategori"
         }
-        subtitle="Kelola kategori katalog produk florist beserta status aktifnya."
         size="md"
         footer={
-          <>
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
             <button
               type="button"
               disabled={categorySaving}
               onClick={() => setCategoryModalOpen(false)}
-              className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
             >
               Batal
             </button>
@@ -1407,11 +1389,11 @@ export default function AdminCouponsAndCategoriesPage() {
               type="submit"
               form="admin-category-form"
               disabled={categorySaving}
-              className="inline-flex min-h-10 items-center justify-center rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
             >
               {categorySaving ? "Menyimpan..." : "Simpan Kategori"}
             </button>
-          </>
+          </div>
         }
       >
         <form
@@ -1499,14 +1481,14 @@ export default function AdminCouponsAndCategoriesPage() {
             />
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-sm font-medium text-foreground">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2.5 pt-1 text-sm font-medium text-foreground">
             <input
               type="checkbox"
               checked={categoryIsActive}
               onChange={(e) => setCategoryIsActive(e.target.checked)}
-              className="h-4 w-4 rounded border-border accent-primary"
+              className="h-4 w-4 shrink-0 rounded border-border accent-primary"
             />
-            <span>Kategori aktif di etalase platform</span>
+            <span>Aktifkan kategori</span>
           </label>
         </form>
       </Modal>
@@ -1524,12 +1506,12 @@ export default function AdminCouponsAndCategoriesPage() {
         }
         footer={
           deletingCoupon ? (
-            <>
+            <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
               <button
                 type="button"
                 disabled={deletingBusy}
                 onClick={() => setDeletingCoupon(null)}
-                className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
               >
                 Batal
               </button>
@@ -1537,7 +1519,7 @@ export default function AdminCouponsAndCategoriesPage() {
                 type="button"
                 disabled={deletingBusy}
                 onClick={() => void confirmDeleteCoupon()}
-                className={`inline-flex min-h-10 items-center justify-center rounded-sm px-5 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                className={`inline-flex min-h-10 w-full items-center justify-center rounded-sm px-5 py-2 text-sm font-semibold transition-colors disabled:opacity-50 sm:w-auto ${
                   getCouponUsageCount(deletingCoupon) > 0
                     ? "bg-primary text-primary-foreground hover:bg-primary/90"
                     : "bg-error text-error-foreground hover:bg-error/90"
@@ -1546,18 +1528,18 @@ export default function AdminCouponsAndCategoriesPage() {
                 {deletingBusy
                   ? "Memproses..."
                   : getCouponUsageCount(deletingCoupon) > 0
-                    ? "Nonaktifkan / Arsipkan"
-                    : "Hapus Permanen"}
+                    ? "Arsipkan"
+                    : "Hapus"}
               </button>
-            </>
+            </div>
           ) : undefined
         }
       >
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-muted-foreground">
             {deletingCoupon && getCouponUsageCount(deletingCoupon) > 0
-              ? `Kupon ini telah dipakai ${getCouponUsageCount(deletingCoupon)} kali. Demi menjaga riwayat diskon pesanan historis, kupon akan dinonaktifkan (diarsipkan), bukan dihapus permanen.`
-              : "Kupon ini belum pernah dipakai dan akan dihapus secara permanen dari basis data."}
+              ? `Kupon sudah dipakai ${getCouponUsageCount(deletingCoupon)}x sehingga akan dinonaktifkan agar riwayat pesanan tetap utuh.`
+              : "Kupon belum pernah dipakai dan akan dihapus permanen."}
           </p>
 
           {deleteError && (
@@ -1584,12 +1566,12 @@ export default function AdminCouponsAndCategoriesPage() {
         }
         footer={
           deletingCategory ? (
-            <>
+            <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
               <button
                 type="button"
                 disabled={deletingBusy}
                 onClick={() => setDeletingCategory(null)}
-                className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
               >
                 Batal
               </button>
@@ -1601,7 +1583,7 @@ export default function AdminCouponsAndCategoriesPage() {
                     (deletingCategory._count?.products ?? 0) > 0,
                   )
                 }
-                className={`inline-flex min-h-10 items-center justify-center rounded-sm px-5 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                className={`inline-flex min-h-10 w-full items-center justify-center rounded-sm px-5 py-2 text-sm font-semibold transition-colors disabled:opacity-50 sm:w-auto ${
                   (deletingCategory._count?.products ?? 0) > 0
                     ? "bg-primary text-primary-foreground hover:bg-primary/90"
                     : "bg-error text-error-foreground hover:bg-error/90"
@@ -1611,19 +1593,19 @@ export default function AdminCouponsAndCategoriesPage() {
                   ? "Memproses..."
                   : (deletingCategory._count?.products ?? 0) > 0
                     ? deletingCategory.isActive
-                      ? "Nonaktifkan Kategori"
-                      : "Aktifkan Kategori"
-                    : "Hapus Permanen"}
+                      ? "Nonaktifkan"
+                      : "Aktifkan"
+                    : "Hapus"}
               </button>
-            </>
+            </div>
           ) : undefined
         }
       >
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-muted-foreground">
             {deletingCategory && (deletingCategory._count?.products ?? 0) > 0
-              ? `Kategori ini memiliki ${deletingCategory._count?.products} produk terkait sehingga penghapusan fisik dilarang. Anda dapat mengubah status aktifnya.`
-              : "Kategori ini belum memiliki produk terkait dan akan dihapus permanen."}
+              ? `Kategori masih dipakai ${deletingCategory._count?.products} produk; ubah status aktifnya sebagai ganti hapus.`
+              : "Kategori tidak memiliki produk terkait dan akan dihapus permanen."}
           </p>
 
           {deleteError && (

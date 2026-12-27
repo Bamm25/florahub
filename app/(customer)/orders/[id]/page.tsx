@@ -336,21 +336,33 @@ export default function OrderDetailPage({
         className="border-b border-white/10 bg-surface-dark py-8 text-white sm:py-12"
       >
         <div className="container-custom">
-          <nav
-            aria-label="Navigasi"
-            className="flex flex-wrap items-center gap-2 text-xs text-white/60"
-          >
-            <Link href="/orders" className="transition-colors hover:text-white">
-              Pesanan
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="font-mono text-white/90">
-              #{order.orderNumber}
-            </span>
+          <nav aria-label="Breadcrumbs">
+            <ol className="flex flex-wrap items-center gap-2 text-xs text-white/60">
+              <li>
+                <Link
+                  href="/orders"
+                  className="underline-offset-4 transition-colors hover:text-white hover:underline"
+                >
+                  Pesanan
+                </Link>
+              </li>
+              <li aria-hidden="true" className="text-white/35">
+                /
+              </li>
+              <li>
+                <Link
+                  href={`/orders/${order.id}`}
+                  aria-current="page"
+                  className="break-all font-mono font-semibold text-white/90"
+                >
+                  #{order.orderNumber}
+                </Link>
+              </li>
+            </ol>
           </nav>
 
           <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div>
+            <div className="min-w-0">
               <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold">
                 <span
                   className={`h-2 w-2 rounded-full ${statusMeta.dot}`}
@@ -361,7 +373,7 @@ export default function OrderDetailPage({
 
               <h1
                 id="order-status-heading"
-                className="mt-3 font-mono text-2xl font-bold tracking-tight text-white sm:text-3xl"
+                className="mt-3 break-all font-mono text-xl font-bold tracking-tight text-white sm:text-3xl"
               >
                 #{order.orderNumber}
               </h1>
@@ -453,7 +465,7 @@ export default function OrderDetailPage({
           {showProgressTrack && (
             <ol
               aria-label="Progres pesanan"
-              className="mt-8 grid grid-cols-5 gap-2 border-t border-white/10 pt-6"
+              className="mt-8 grid grid-cols-5 gap-1.5 border-t border-white/10 pt-6 sm:gap-3"
             >
               {ORDER_STEPS.map((label, idx) => {
                 const isDone = idx < currentStepIndex;
@@ -462,7 +474,7 @@ export default function OrderDetailPage({
                   <li
                     key={label}
                     aria-current={isCurrent ? "step" : undefined}
-                    className="flex flex-col gap-2"
+                    className="flex min-w-0 flex-col gap-1.5 sm:gap-2"
                   >
                     <div className="flex items-center gap-2">
                       <span
@@ -489,7 +501,7 @@ export default function OrderDetailPage({
                       )}
                     </div>
                     <span
-                      className={`text-xs font-medium ${
+                      className={`break-words text-[11px] font-medium leading-tight sm:text-xs ${
                         isCurrent
                           ? "text-kicker"
                           : isDone
@@ -512,17 +524,17 @@ export default function OrderDetailPage({
           {deliveryFeedback && (
             <div
               role={deliveryFeedback.type === "error" ? "alert" : "status"}
-              className={`mb-6 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+              className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
                 deliveryFeedback.type === "error"
                   ? "border-error/30 bg-error/10 text-error"
                   : "border-primary/30 bg-primary/10 text-foreground"
               }`}
             >
-              <span>{deliveryFeedback.message}</span>
+              <span className="min-w-0 flex-1">{deliveryFeedback.message}</span>
               <button
                 type="button"
                 onClick={() => setDeliveryFeedback(null)}
-                className="text-xs font-semibold underline"
+                className="min-h-9 shrink-0 px-1 text-xs font-semibold underline"
               >
                 Tutup
               </button>
@@ -532,13 +544,13 @@ export default function OrderDetailPage({
           {paymentFeedback && (
             <div
               role="alert"
-              className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+              className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
             >
-              <span>{paymentFeedback}</span>
+              <span className="min-w-0 flex-1">{paymentFeedback}</span>
               <button
                 type="button"
                 onClick={() => setPaymentFeedback(null)}
-                className="text-xs font-semibold underline"
+                className="min-h-9 shrink-0 px-1 text-xs font-semibold underline"
               >
                 Tutup
               </button>
@@ -548,11 +560,11 @@ export default function OrderDetailPage({
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:gap-12">
           {/* Kolom Kiri */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             {/* Rincian Produk */}
             <section
               aria-labelledby="items-heading"
-              className="rounded-2xl border border-border bg-card p-6"
+              className="rounded-2xl border border-border bg-card p-4 sm:p-6"
             >
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-3">
                 <h2
@@ -561,27 +573,19 @@ export default function OrderDetailPage({
                 >
                   Rincian Produk
                 </h2>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  {order.florist && (
-                    <Link
-                      href={`/stores/${order.florist.id}`}
-                      className="font-medium text-foreground hover:text-primary hover:underline"
-                    >
-                      {order.florist.shopName}
-                    </Link>
-                  )}
-                  <span className="tabular-nums">{order.items.length} item</span>
-                </div>
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {order.items.length} item
+                </span>
               </div>
 
               <ul className="divide-y divide-border">
                 {order.items.map((item) => (
                   <li
                     key={item.id}
-                    className="flex items-center gap-4 py-3.5 first:pt-0 last:pb-0"
+                    className="flex items-start gap-3 py-3.5 first:pt-0 last:pb-0 sm:items-center sm:gap-4"
                   >
                     {item.product.image ? (
-                      <div className="relative aspect-[4/5] h-20 w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
+                      <div className="relative aspect-[4/5] h-18 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low sm:h-20 sm:w-16">
                         <Image
                           src={item.product.image}
                           alt={item.product.name}
@@ -592,7 +596,7 @@ export default function OrderDetailPage({
                       </div>
                     ) : (
                       <div
-                        className="flex aspect-[4/5] h-20 w-16 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-container-low text-xs text-muted-foreground"
+                        className="flex aspect-[4/5] h-18 w-14 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-container-low text-xs text-muted-foreground sm:h-20 sm:w-16"
                         aria-hidden="true"
                       >
                         Foto
@@ -603,12 +607,12 @@ export default function OrderDetailPage({
                       {item.product.slug ? (
                         <Link
                           href={`/products/${item.product.slug}`}
-                          className="block truncate text-sm font-medium text-foreground hover:text-primary hover:underline"
+                          className="line-clamp-2 break-words text-sm font-medium text-foreground hover:text-primary hover:underline"
                         >
                           {item.product.name}
                         </Link>
                       ) : (
-                        <p className="truncate text-sm font-medium text-foreground">
+                        <p className="line-clamp-2 break-words text-sm font-medium text-foreground">
                           {item.product.name}
                         </p>
                       )}
@@ -618,14 +622,14 @@ export default function OrderDetailPage({
                       {order.status === "DELIVERED" && item.product.slug && (
                         <Link
                           href={`/products/${item.product.slug}`}
-                          className="mt-1.5 inline-flex items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                          className="mt-1.5 inline-flex min-h-9 items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
                         >
                           Tulis Ulasan
                           <span className="sr-only"> untuk {item.product.name}</span>
                         </Link>
                       )}
                     </div>
-                    <p className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+                    <p className="shrink-0 text-xs font-semibold tabular-nums text-foreground sm:text-sm">
                       {formatRupiah(item.subtotal)}
                     </p>
                   </li>
@@ -637,7 +641,7 @@ export default function OrderDetailPage({
             {order.notes?.trim() && (
               <section
                 aria-labelledby="notes-heading"
-                className="rounded-2xl border border-border bg-card p-6"
+                className="rounded-2xl border border-border bg-card p-4 sm:p-6"
               >
                 <h2
                   id="notes-heading"
@@ -655,7 +659,7 @@ export default function OrderDetailPage({
             {order.address && (
               <section
                 aria-labelledby="address-heading"
-                className="rounded-2xl border border-border bg-card p-6"
+                className="rounded-2xl border border-border bg-card p-4 sm:p-6"
               >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <h2
@@ -668,17 +672,17 @@ export default function OrderDetailPage({
                     {order.address.label}
                   </span>
                 </div>
-                <p className="text-sm font-medium text-foreground">
+                <p className="break-words text-sm font-medium text-foreground">
                   {order.address.recipientName}
                   <span className="mx-1.5 text-muted-foreground">·</span>
                   <span className="font-normal tabular-nums text-muted-foreground">
                     {order.address.phone}
                   </span>
                 </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 break-words text-sm leading-relaxed text-muted-foreground">
                   {order.address.fullAddress}
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-sm text-muted-foreground">
                   {order.address.city}, {order.address.province}{" "}
                   {order.address.postalCode}
                 </p>
@@ -689,27 +693,21 @@ export default function OrderDetailPage({
             {activeShipment ? (
               <section
                 aria-labelledby="shipment-heading"
-                className="rounded-2xl border border-border bg-card p-6"
+                className="rounded-2xl border border-border bg-card p-4 sm:p-6"
               >
-                <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
+                <div className="mb-4 border-b border-border pb-3">
                   <h2
                     id="shipment-heading"
                     className="text-base font-semibold text-foreground"
                   >
                     Pengiriman
                   </h2>
-                  <Link
-                    href={`/orders/${order.id}/tracking`}
-                    className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
-                  >
-                    Lacak →
-                  </Link>
                 </div>
 
                 <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">Kurir</dt>
-                    <dd className="mt-0.5 font-medium uppercase text-foreground">
+                    <dd className="mt-0.5 break-words font-medium uppercase text-foreground">
                       {activeShipment.courier}
                       {activeShipment.service
                         ? ` (${activeShipment.service})`
@@ -717,7 +715,7 @@ export default function OrderDetailPage({
                     </dd>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">Status</dt>
                     <dd className="mt-0.5 font-medium text-foreground">
                       {formatShipmentStatus(activeShipment.status)}
@@ -725,12 +723,12 @@ export default function OrderDetailPage({
                   </div>
 
                   {activeShipment.trackingNumber && (
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs text-muted-foreground">
                         No. Resi
                       </dt>
                       <dd className="mt-0.5 flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-foreground">
+                        <span className="break-all font-mono text-xs font-semibold text-foreground">
                           {activeShipment.trackingNumber}
                         </span>
                         <button
@@ -741,7 +739,7 @@ export default function OrderDetailPage({
                             )
                           }
                           aria-label={`Salin nomor resi ${activeShipment.trackingNumber}`}
-                          className="inline-flex min-h-7 items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low"
+                          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md border border-border px-2.5 py-0.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low"
                         >
                           <Copy className="h-3 w-3" aria-hidden="true" />
                           <span>Salin</span>
@@ -759,7 +757,7 @@ export default function OrderDetailPage({
                   )}
 
                   {activeShipment.estimatedDays && (
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs text-muted-foreground">
                         Estimasi
                       </dt>
@@ -774,7 +772,7 @@ export default function OrderDetailPage({
               order.shippingCourier.toLowerCase() !== "default" ? (
               <section
                 aria-labelledby="shipment-heading"
-                className="rounded-2xl border border-border bg-card p-6"
+                className="rounded-2xl border border-border bg-card p-4 sm:p-6"
               >
                 <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
                   <h2
@@ -808,10 +806,10 @@ export default function OrderDetailPage({
           </div>
 
           {/* Kolom Kanan: Ringkasan Pembayaran Gelap Sticky */}
-          <aside className="lg:sticky lg:top-24">
+          <aside className="min-w-0 lg:sticky lg:top-24">
             <section
               aria-labelledby="summary-heading"
-              className="overflow-hidden rounded-2xl border border-white/10 bg-surface-dark p-6 text-white sm:p-7"
+              className="overflow-hidden rounded-2xl border border-white/10 bg-surface-dark p-5 text-white sm:p-7"
             >
               <h2
                 id="summary-heading"
@@ -821,41 +819,29 @@ export default function OrderDetailPage({
               </h2>
 
               <dl className="mt-5 space-y-3 border-t border-white/10 pt-5 text-sm">
-                <div className="flex justify-between text-white/75">
+                <div className="flex justify-between gap-3 text-white/75">
                   <dt>Subtotal</dt>
-                  <dd className="font-semibold tabular-nums text-white">
+                  <dd className="shrink-0 font-semibold tabular-nums text-white">
                     {formatRupiah(order.subtotal)}
                   </dd>
                 </div>
-                <div className="flex justify-between text-white/75">
+                <div className="flex justify-between gap-3 text-white/75">
                   <dt>Ongkos kirim</dt>
-                  <dd className="font-semibold tabular-nums text-white">
+                  <dd className="shrink-0 font-semibold tabular-nums text-white">
                     {formatRupiah(order.shippingCost)}
                   </dd>
                 </div>
-                {order.shippingCourier &&
-                  order.shippingCourier.toLowerCase() !== "default" && (
-                    <div className="flex justify-between text-white/75">
-                      <dt>Kurir pilihan</dt>
-                      <dd className="font-semibold uppercase text-white">
-                        {order.shippingCourier}
-                        {order.shippingService
-                          ? ` · ${order.shippingService}`
-                          : ""}
-                      </dd>
-                    </div>
-                  )}
                 {order.discount > 0 && (
-                  <div className="flex justify-between text-success">
+                  <div className="flex justify-between gap-3 text-success">
                     <dt>Diskon</dt>
-                    <dd className="font-semibold tabular-nums">
+                    <dd className="shrink-0 font-semibold tabular-nums">
                       -{formatRupiah(order.discount)}
                     </dd>
                   </div>
                 )}
-                <div className="flex items-baseline justify-between border-t border-white/10 pt-4 text-base">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-white/10 pt-4 text-base">
                   <dt className="font-medium text-white/75">Total</dt>
-                  <dd className="text-2xl font-extrabold tabular-nums text-white">
+                  <dd className="break-words text-xl font-extrabold tabular-nums text-white sm:text-2xl">
                     {formatRupiah(order.totalAmount)}
                   </dd>
                 </div>
@@ -875,62 +861,13 @@ export default function OrderDetailPage({
                 </div>
               )}
 
-              {order.status === "PENDING" && (
-                <div className="mt-6 space-y-2.5">
-                  <button
-                    type="button"
-                    onClick={handlePayNow}
-                    disabled={isPaying}
-                    className="btn-primary w-full text-sm font-semibold tabular-nums disabled:opacity-50"
-                  >
-                    {isPaying ? (
-                      <span>Menyiapkan...</span>
-                    ) : (
-                      <span>Bayar · {formatRupiah(order.totalAmount)}</span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCancelError(null);
-                      setShowCancelModal(true);
-                    }}
-                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-white/15 px-4 text-xs font-semibold text-white/80 transition-colors hover:border-error/40 hover:bg-error/10 hover:text-error"
-                  >
-                    Batalkan Pesanan
-                  </button>
-                </div>
-              )}
-
-              {canConfirmDelivery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeliveryFeedback(null);
-                    setShowConfirmDelivery(true);
-                  }}
-                  className="btn-primary mt-6 w-full text-sm font-semibold"
-                >
-                  Pesanan Diterima
-                </button>
-              )}
-
-              {canTrackShipment && (
-                <Link
-                  href={`/orders/${order.id}/tracking`}
-                  className={`${canConfirmDelivery ? "mt-2.5" : "mt-6"} inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-white px-5 text-sm font-semibold text-surface-dark transition-colors hover:bg-white/90`}
-                >
-                  Lacak Pengiriman
-                </Link>
-              )}
-
               <div className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-white/60">
-                Ada kendala dengan pesanan ini?{" "}
+                Butuh bantuan?{" "}
                 <a
                   href={buildOrderSupportMailto(order.orderNumber)}
                   className="font-semibold text-kicker underline-offset-4 hover:text-white hover:underline"
                 >
-                  Hubungi Bantuan &amp; Pengaduan
+                  Hubungi Bantuan
                 </a>
               </div>
             </section>
@@ -951,7 +888,7 @@ export default function OrderDetailPage({
               autoFocus
               onClick={() => setShowCancelModal(false)}
               disabled={isCancelling}
-              className="btn-secondary h-10 flex-1 py-0 text-sm disabled:opacity-50"
+              className="btn-secondary h-11 min-w-[120px] flex-1 px-4 py-0 text-sm disabled:opacity-50"
             >
               Kembali
             </button>
@@ -959,7 +896,7 @@ export default function OrderDetailPage({
               type="button"
               onClick={handleConfirmCancel}
               disabled={isCancelling}
-              className="h-10 flex-1 rounded-xl bg-error px-4 text-sm font-semibold text-white transition-colors hover:bg-error/90 disabled:opacity-50"
+              className="h-11 min-w-[120px] flex-1 rounded-xl bg-error px-4 text-sm font-semibold text-white transition-colors hover:bg-error/90 disabled:opacity-50"
             >
               {isCancelling ? "Membatalkan..." : "Ya, Batalkan"}
             </button>

@@ -136,9 +136,7 @@ export default function PreOrderModal({
       onClose={onClose}
       size="md"
       headerVariant="dark"
-      kicker="Pengajuan Kuota"
       title="Buat Pre-Order Panen"
-      subtitle="Ajukan alokasi bunga potong sebelum tanggal panen tiba"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {showSuccess && (
@@ -181,35 +179,35 @@ export default function PreOrderModal({
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-border">
-            <div>
+          <div className="grid grid-cols-2 gap-3 border-t border-border pt-3 sm:grid-cols-4">
+            <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Harga/Unit</p>
-              <p className="text-sm font-semibold text-foreground tabular-nums">
+              <p className="break-words text-sm font-semibold tabular-nums text-foreground">
                 {formatRupiah(announcement.pricePerUnit)}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Tgl Panen</p>
-              <p className="text-sm font-semibold text-foreground">
+              <p className="break-words text-sm font-semibold text-foreground">
                 {formatDate(announcement.harvestDate)}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Total Kuota</p>
-              <p className="text-sm font-semibold text-foreground tabular-nums">
+              <p className="text-sm font-semibold tabular-nums text-foreground">
                 {announcement.estimatedQuantity}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Sisa Tersedia</p>
-              <p className="text-sm font-semibold text-primary tabular-nums">{available}</p>
+              <p className="text-sm font-semibold tabular-nums text-primary">{available}</p>
             </div>
           </div>
         </div>
 
         <div>
           <label htmlFor="preorder-quantity" className="block text-sm font-medium text-foreground mb-2">
-            Quantity <span className="text-error">*</span>
+            Jumlah (tangkai) <span className="text-error">*</span>
           </label>
           <input
             id="preorder-quantity"
@@ -219,7 +217,7 @@ export default function PreOrderModal({
               setFormData({ ...formData, quantity: e.target.value })
             }
             className={`input-field ${formErrors.quantity ? "border-error" : ""}`}
-            placeholder="Jumlah yang ingin di-preorder"
+            placeholder="Jumlah tangkai yang diajukan"
             min="1"
             aria-invalid={Boolean(formErrors.quantity) || undefined}
           />

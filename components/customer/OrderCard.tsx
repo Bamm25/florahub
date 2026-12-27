@@ -23,11 +23,10 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
   const visibleItems = items.slice(0, 2);
   const remainingItems = items.slice(2);
   const showTrackingLink =
-    order.status === "PAID" ||
-    order.status === "PROCESSING" ||
-    order.status === "READY_TO_SHIP" ||
     order.status === "SHIPPED" ||
-    order.status === "DELIVERED";
+    (order.status !== "PENDING" &&
+      order.status !== "CANCELLED" &&
+      Boolean(order.shipment?.trackingNumber));
   const showShipmentTag =
     Boolean(order.shipment?.courier) &&
     order.status !== "PENDING" &&
@@ -43,8 +42,8 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
   return (
     <article className="@container overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-foreground/25">
       {/* Header: studio florist, nomor pesanan, tanggal, & status */}
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
-        <div className="min-w-0">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="min-w-0 flex-1">
           {order.florist?.shopName && (
             <p className="mb-1 truncate text-xs font-medium text-muted-foreground">
               {order.florist.shopName}
@@ -61,7 +60,7 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
         </div>
 
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${statusConfig.bgColor} ${statusConfig.color}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${statusConfig.bgColor} ${statusConfig.color}`}
         >
           <span
             className={`h-1.5 w-1.5 rounded-full ${statusConfig.dot}`}
@@ -73,7 +72,7 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
 
       {/* Body: daftar produk portrait & info kurir ringkas */}
       {(items.length > 0 || showShipmentTag) && (
-        <div className="flex flex-col gap-4 px-5 py-4 @md:flex-row @md:items-center @md:justify-between @md:gap-6">
+        <div className="flex flex-col gap-4 px-4 py-3.5 sm:px-5 sm:py-4 @md:flex-row @md:items-center @md:justify-between @md:gap-6">
           {items.length > 0 && (
             <div className="min-w-0 flex-1 space-y-3">
               {visibleItems.map((item, idx) => (
@@ -117,7 +116,7 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
           )}
 
           {showShipmentTag && order.shipment && (
-            <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-border bg-surface-container-low px-3 py-2 text-xs text-foreground @md:self-center">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 self-start rounded-xl border border-border bg-surface-container-low px-3 py-2 text-xs text-foreground @md:shrink-0 @md:self-center">
               <span className="font-semibold uppercase">
                 {order.shipment.courier}
               </span>
@@ -126,7 +125,7 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
                   <span className="text-muted-foreground" aria-hidden="true">
                     ·
                   </span>
-                  <span className="font-mono text-muted-foreground">
+                  <span className="break-all font-mono text-muted-foreground">
                     {order.shipment.trackingNumber}
                   </span>
                 </>
@@ -137,8 +136,8 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
       )}
 
       {/* Footer: total & kontrol navigasi */}
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-container-low/60 px-5 py-3.5">
-        <div>
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-container-low/60 px-4 py-3.5 sm:px-5">
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">
             Total · {order.itemCount} item
           </p>

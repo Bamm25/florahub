@@ -88,10 +88,10 @@ export default function StarProductsShowcase({
     rest.length === 1
       ? "grid-cols-1"
       : rest.length === 2
-        ? "grid-cols-1 @sm:grid-cols-2"
+        ? "grid-cols-1 @xl:grid-cols-2"
         : rest.length === 3
-          ? "grid-cols-1 @sm:grid-cols-2 @lg:grid-cols-3"
-          : "grid-cols-1 @sm:grid-cols-2 @xl:grid-cols-4";
+          ? "grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3"
+          : "grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4";
 
   return (
     <div>
@@ -132,8 +132,8 @@ export default function StarProductsShowcase({
           )}
         </Link>
 
-        <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5 lg:p-10">
-          <div>
+        <div className="flex min-w-0 flex-col justify-between p-5 sm:p-8 lg:col-span-5 lg:p-10">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
               {lead.category?.name && (
                 <span className="rounded-full border border-border bg-surface-container-low px-3 py-1 font-medium text-foreground">
@@ -142,16 +142,16 @@ export default function StarProductsShowcase({
               )}
               <Link
                 href={`/stores/${lead.floristId}`}
-                className="inline-flex min-h-8 items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-primary"
+                className="inline-flex min-h-8 max-w-full items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-primary"
               >
-                <span>{leadShopName}</span>
+                <span className="truncate">{leadShopName}</span>
                 {leadCity && (
-                  <span className="text-muted-foreground/70">• {leadCity}</span>
+                  <span className="shrink-0 text-muted-foreground/70">• {leadCity}</span>
                 )}
               </Link>
             </div>
 
-            <h3 className="mt-4 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h3 className="mt-4 break-words text-xl font-bold tracking-tight text-foreground sm:text-3xl">
               <Link
                 href={`/products/${lead.slug}`}
                 className="transition-colors hover:text-primary"
@@ -188,13 +188,13 @@ export default function StarProductsShowcase({
             )}
           </div>
 
-          <div className="mt-8 border-t border-border pt-6">
-            <div className="flex items-baseline justify-between gap-4">
-              <p className="text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
+          <div className="mt-6 border-t border-border pt-5 sm:mt-8 sm:pt-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="break-words text-xl font-bold tabular-nums text-foreground sm:text-3xl">
                 {formatRupiah(lead.price)}
               </p>
               <span
-                className={`text-xs font-semibold tabular-nums ${
+                className={`shrink-0 text-xs font-semibold tabular-nums ${
                   leadOutOfStock ? "text-error" : "text-success"
                 }`}
               >
@@ -202,12 +202,12 @@ export default function StarProductsShowcase({
               </span>
             </div>
 
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <button
                 type="button"
                 onClick={() => handleAddToCart(lead)}
                 disabled={leadOutOfStock}
-                className="btn-primary flex-1 min-w-[180px]"
+                className="btn-primary w-full px-5 sm:min-w-[180px] sm:flex-1"
               >
                 {leadOutOfStock ? (
                   "Stok habis"
@@ -222,7 +222,7 @@ export default function StarProductsShowcase({
               </button>
               <Link
                 href={`/products/${lead.slug}`}
-                className="btn-tertiary h-14 px-6"
+                className="btn-tertiary h-14 w-full px-6 sm:w-auto"
               >
                 Lihat detail
               </Link>
@@ -286,18 +286,18 @@ export default function StarProductsShowcase({
                     )}
                   </Link>
 
-                  <div className="flex flex-1 flex-col p-5">
+                  <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
                     <Link
                       href={`/stores/${product.floristId}`}
-                      className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+                      className="inline-flex max-w-full items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
                     >
                       <span className="truncate">{shopName}</span>
                       {city && (
-                        <span className="text-muted-foreground/70">• {city}</span>
+                        <span className="shrink-0 text-muted-foreground/70">• {city}</span>
                       )}
                     </Link>
 
-                    <h3 className="mt-2 line-clamp-2 text-base font-bold leading-snug text-foreground sm:text-lg">
+                    <h3 className="mt-2 line-clamp-2 break-words text-base font-bold leading-snug text-foreground sm:text-lg">
                       <Link
                         href={`/products/${product.slug}`}
                         className="transition-colors hover:text-primary"
@@ -332,18 +332,10 @@ export default function StarProductsShowcase({
                     )}
                   </div>
 
-                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/80 px-5 py-4">
-                    <div className="min-w-0">
-                      <p className="truncate text-base font-bold tabular-nums text-foreground sm:text-lg">
-                        {formatRupiah(product.price)}
-                      </p>
-                      <Link
-                        href={`/products/${product.slug}`}
-                        className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                      >
-                        Detail <span aria-hidden="true">→</span>
-                      </Link>
-                    </div>
+                  <div className="mt-auto flex items-center justify-between gap-2.5 border-t border-border/80 px-4 py-3.5 sm:px-5 sm:py-4">
+                    <p className="min-w-0 truncate text-base font-bold tabular-nums text-foreground sm:text-lg">
+                      {formatRupiah(product.price)}
+                    </p>
 
                     <button
                       type="button"

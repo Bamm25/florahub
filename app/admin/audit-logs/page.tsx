@@ -18,94 +18,127 @@ import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 const actionFilters = [
-  { id: "ALL", label: "Semua Aksi" },
-  { id: "CREATE", label: "CREATE" },
-  { id: "UPDATE", label: "UPDATE" },
-  { id: "DELETE", label: "DELETE" },
-  { id: "READ", label: "READ" },
-  { id: "PAYMENT", label: "PAYMENT" },
-  { id: "LOGIN", label: "LOGIN" },
-  { id: "AUTH_FAILURE", label: "AUTH_FAILURE" },
-  { id: "NOT_FOUND", label: "NOT_FOUND" },
-  { id: "RATE_LIMITED", label: "RATE_LIMITED" },
-  { id: "SERVER_ERROR", label: "SERVER_ERROR" },
-  { id: "SECURITY_ALERT", label: "SECURITY_ALERT" },
+  { id: "ALL", label: "Semua" },
+  { id: "CREATE", label: "Create" },
+  { id: "UPDATE", label: "Update" },
+  { id: "DELETE", label: "Delete" },
+  { id: "READ", label: "Read" },
+  { id: "PAYMENT", label: "Payment" },
+  { id: "LOGIN", label: "Login" },
+  { id: "AUTH_FAILURE", label: "Auth Failure" },
+  { id: "NOT_FOUND", label: "Not Found" },
+  { id: "RATE_LIMITED", label: "Rate Limited" },
+  { id: "SERVER_ERROR", label: "Server Error" },
+  { id: "SECURITY_ALERT", label: "Security Alert" },
 ];
 
 const entityOptions = [
-  { id: "ALL", label: "Semua Entitas" },
+  { id: "ALL", label: "Semua" },
   { id: "User", label: "User" },
   { id: "Order", label: "Order" },
   { id: "Payment", label: "Payment" },
   { id: "Product", label: "Product" },
   { id: "Coupon", label: "Coupon" },
-  { id: "FlowerCategory", label: "FlowerCategory" },
+  { id: "FlowerCategory", label: "Category" },
   { id: "Stock", label: "Stock" },
-  { id: "StockTransaction", label: "StockTransaction" },
-  { id: "HarvestAnnouncement", label: "Jadwal Panen" },
-  { id: "HarvestPreOrder", label: "Pre-Order Panen" },
+  { id: "StockTransaction", label: "Stock Transaction" },
+  { id: "HarvestAnnouncement", label: "Harvest Plan" },
+  { id: "HarvestPreOrder", label: "Pre-Order" },
   { id: "Shipment", label: "Shipment" },
-  { id: "AuditLog", label: "AuditLog" },
+  { id: "AuditLog", label: "Audit Log" },
   { id: "Endpoint", label: "Endpoint" },
 ];
+
+const extraEntityLabels: Record<string, string> = {
+  Dashboard: "Dashboard",
+  Notification: "Notification",
+  Address: "Address",
+  FloristInventory: "Florist Inventory",
+  FloristProfile: "Florist Profile",
+  ProductComponent: "Product Component",
+  ProductReview: "Product Review",
+  RawMaterial: "Raw Material",
+  Upload: "Upload",
+};
+
+const entityLabelMap: Record<string, string> = {
+  ...Object.fromEntries(
+    entityOptions
+      .filter((item) => item.id !== "ALL")
+      .map((item) => [item.id, item.label]),
+  ),
+  ...extraEntityLabels,
+};
+
+function formatEntityLabel(entity: string): string {
+  if (entityLabelMap[entity]) return entityLabelMap[entity];
+  return entity
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/_/g, " ")
+    .trim();
+}
 
 const actionBadgeMap: Record<
   AdminAuditAction,
   { label: string; className: string }
 > = {
   CREATE: {
-    label: "CREATE",
+    label: "Create",
     className: "border-success/25 bg-success/10 text-success",
   },
   UPDATE: {
-    label: "UPDATE",
+    label: "Update",
     className: "border-primary/25 bg-primary/10 text-primary",
   },
   DELETE: {
-    label: "DELETE",
+    label: "Delete",
     className: "border-error/25 bg-error/10 text-error",
   },
   PAYMENT: {
-    label: "PAYMENT",
+    label: "Payment",
     className: "border-success/25 bg-success/10 text-success",
   },
   LOGIN: {
-    label: "LOGIN",
+    label: "Login",
     className: "border-info/25 bg-info/10 text-info",
   },
   LOGOUT: {
-    label: "LOGOUT",
+    label: "Logout",
     className: "border-border bg-surface-container text-muted-foreground",
   },
   READ: {
-    label: "READ",
+    label: "Read",
     className: "border-info/25 bg-info/10 text-info",
   },
   FAILED_LOGIN: {
-    label: "FAILED_LOGIN",
+    label: "Failed Login",
     className: "border-error/25 bg-error/10 text-error",
   },
   AUTH_FAILURE: {
-    label: "AUTH_FAILURE",
+    label: "Auth Failure",
     className: "border-error/25 bg-error/10 text-error",
   },
   RATE_LIMITED: {
-    label: "RATE_LIMITED",
+    label: "Rate Limited",
     className: "border-warning/25 bg-warning/10 text-warning",
   },
   NOT_FOUND: {
-    label: "NOT_FOUND",
+    label: "Not Found",
     className: "border-border bg-surface-container text-muted-foreground",
   },
   SERVER_ERROR: {
-    label: "SERVER_ERROR",
+    label: "Server Error",
     className: "border-error/25 bg-error/10 text-error",
   },
   SECURITY_ALERT: {
-    label: "SECURITY_ALERT",
+    label: "Security Alert",
     className: "border-error/25 bg-error/10 text-error",
   },
 };
+
+function formatActionLabel(action: AdminAuditAction): string {
+  return actionBadgeMap[action]?.label ?? action;
+}
 
 function renderActionBadge(action: AdminAuditAction) {
   const cfg = actionBadgeMap[action] ?? {
@@ -114,7 +147,7 @@ function renderActionBadge(action: AdminAuditAction) {
   };
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${cfg.className}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${cfg.className}`}
     >
       {cfg.label}
     </span>
@@ -238,25 +271,16 @@ export default function AdminAuditLogsPage() {
   return (
     <div className="space-y-6">
       {/* Header Editorial Gelap */}
-      <header className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Audit Trail &amp; Keamanan
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Log Audit Aktivitas Sistem
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-            Telusuri riwayat mutasi sensitif lintas aktor secara read-only
-            dengan proteksi penyamaran data pribadi dan kredensial.
-          </p>
-        </div>
+      <header className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-4 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
+        <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Audit Log
+        </h1>
 
         <button
           type="button"
           onClick={reload}
           disabled={loading || isDateRangeInvalid}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-sm border border-white/20 bg-white/5 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 lg:self-end"
+          className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 min-[380px]:w-auto sm:self-auto"
         >
           {loading && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -268,18 +292,92 @@ export default function AdminAuditLogsPage() {
       {/* Panel Filter */}
       <section
         aria-label="Filter dan pencarian audit log"
-        className="surface-panel space-y-5"
+        className="surface-panel space-y-4 p-4 sm:p-6"
       >
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder="Cari ID entitas, path API, jenis entitas, nama aktor, atau email..."
-        />
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
+          <div className="min-w-0">
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Cari ID entitas, endpoint, aktor, atau email..."
+            />
+          </div>
 
-        <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Filter Aksi
-          </p>
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end xl:grid-cols-[minmax(0,11rem)_minmax(0,11rem)_auto]">
+            <div className="min-w-0">
+              <label
+                htmlFor="audit-date-from"
+                className="block text-xs font-medium text-muted-foreground"
+              >
+                Dari
+              </label>
+              <input
+                id="audit-date-from"
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  if (e.target.value === dateFrom) return;
+                  setDateFrom(e.target.value);
+                  setPage(1);
+                  if (!e.target.value || !dateTo || e.target.value <= dateTo) {
+                    setLoading(true);
+                  }
+                }}
+                className="input-field mt-1 min-w-0 w-full max-w-full tabular-nums"
+              />
+            </div>
+
+            <div className="min-w-0">
+              <label
+                htmlFor="audit-date-to"
+                className="block text-xs font-medium text-muted-foreground"
+              >
+                Sampai
+              </label>
+              <input
+                id="audit-date-to"
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  if (e.target.value === dateTo) return;
+                  setDateTo(e.target.value);
+                  setPage(1);
+                  if (!dateFrom || !e.target.value || dateFrom <= e.target.value) {
+                    setLoading(true);
+                  }
+                }}
+                className="input-field mt-1 min-w-0 w-full max-w-full tabular-nums"
+              />
+            </div>
+
+            {(dateFrom || dateTo) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  setDateFrom("");
+                  setDateTo("");
+                  setPage(1);
+                }}
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low min-[420px]:col-span-2 sm:col-span-1 sm:w-auto"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {isDateRangeInvalid && (
+          <div
+            role="alert"
+            className="rounded-md border border-error/30 bg-error/5 px-3.5 py-2.5 text-sm font-medium text-error"
+          >
+            Tanggal mulai tidak boleh melebihi tanggal akhir.
+          </div>
+        )}
+
+        <div className="space-y-2 border-t border-border pt-3.5">
+          <p className="text-xs font-semibold text-muted-foreground">Aksi</p>
           <FilterBar
             filters={actionFilters.map((f) => ({
               ...f,
@@ -295,11 +393,9 @@ export default function AdminAuditLogsPage() {
           />
         </div>
 
-        <div className="space-y-3 border-t border-border pt-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Filter Entitas
-          </p>
-          <div className="flex flex-wrap gap-2">
+        <div className="space-y-2 border-t border-border pt-3.5">
+          <p className="text-xs font-semibold text-muted-foreground">Entitas</p>
+          <div className="flex flex-wrap gap-1.5">
             {entityOptions.map((item) => (
               <button
                 key={item.id}
@@ -311,9 +407,9 @@ export default function AdminAuditLogsPage() {
                   setEntityFilter(item.id);
                   setPage(1);
                 }}
-                className={`min-h-9 rounded-sm px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`min-h-9 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-8 ${
                   entityFilter === item.id
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-primary font-semibold text-primary-foreground"
                     : "border border-border bg-surface-container-low text-muted-foreground hover:bg-surface-container hover:text-foreground"
                 }`}
               >
@@ -322,86 +418,12 @@ export default function AdminAuditLogsPage() {
             ))}
           </div>
         </div>
-
-        <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-3 sm:items-end">
-          <div>
-            <label
-              htmlFor="audit-date-from"
-              className="block text-sm font-medium text-foreground"
-            >
-              Dari Tanggal
-            </label>
-            <input
-              id="audit-date-from"
-              type="date"
-              value={dateFrom}
-              onChange={(e) => {
-                if (e.target.value === dateFrom) return;
-                setDateFrom(e.target.value);
-                setPage(1);
-                if (!e.target.value || !dateTo || e.target.value <= dateTo) {
-                  setLoading(true);
-                }
-              }}
-              className="input-field mt-1.5 w-full tabular-nums"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="audit-date-to"
-              className="block text-sm font-medium text-foreground"
-            >
-              Sampai Tanggal
-            </label>
-            <input
-              id="audit-date-to"
-              type="date"
-              value={dateTo}
-              onChange={(e) => {
-                if (e.target.value === dateTo) return;
-                setDateTo(e.target.value);
-                setPage(1);
-                if (!dateFrom || !e.target.value || dateFrom <= e.target.value) {
-                  setLoading(true);
-                }
-              }}
-              className="input-field mt-1.5 w-full tabular-nums"
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            {(dateFrom || dateTo) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setLoading(true);
-                  setDateFrom("");
-                  setDateTo("");
-                  setPage(1);
-                }}
-                className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
-              >
-                Reset Tanggal
-              </button>
-            )}
-          </div>
-        </div>
-
-        {isDateRangeInvalid && (
-          <div
-            role="alert"
-            className="rounded-md border border-error/30 bg-error/5 px-3.5 py-2.5 text-sm font-medium text-error"
-          >
-            Tanggal mulai tidak boleh melebihi tanggal akhir.
-          </div>
-        )}
       </section>
 
       {/* Konten Utama */}
       {isDateRangeInvalid ? null : loading ? (
         <div className="surface-panel py-14">
-          <LoadingSpinner message="Memuat rekaman log audit sistem..." />
+          <LoadingSpinner message="Memuat log audit..." />
         </div>
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />
@@ -409,8 +431,8 @@ export default function AdminAuditLogsPage() {
         <EmptyState
           title={
             actionFilter !== "ALL"
-              ? `Belum ada rekaman aksi ${actionFilter}`
-              : "Belum ada rekaman audit log yang sesuai"
+              ? `Belum ada rekaman ${actionFilter}`
+              : "Tidak ada log yang sesuai"
           }
           description={
             actionFilter !== "ALL" ||
@@ -418,8 +440,8 @@ export default function AdminAuditLogsPage() {
             Boolean(dateFrom) ||
             Boolean(dateTo) ||
             Boolean(query)
-              ? "Tidak ditemukan aktivitas audit dengan filter aksi, entitas, atau rentang tanggal saat ini."
-              : "Aktivitas sensitif lintas pengguna dan transaksi akan tercatat otomatis di sini."
+              ? "Ubah filter aksi, entitas, atau rentang tanggal."
+              : "Aktivitas sistem akan tercatat otomatis di sini."
           }
           action={
             actionFilter !== "ALL" ||
@@ -428,7 +450,7 @@ export default function AdminAuditLogsPage() {
             Boolean(dateTo) ||
             Boolean(query)
               ? {
-                  label: "Reset Semua Filter",
+                  label: "Reset Filter",
                   onClick: () => {
                     setLoading(true);
                     setActionFilter("ALL");
@@ -451,9 +473,9 @@ export default function AdminAuditLogsPage() {
               tabIndex={0}
               role="region"
               aria-label="Tabel log audit sistem"
-              className="overflow-x-auto"
+              className="overflow-x-auto overscroll-x-contain"
             >
-              <table className="w-full text-left text-sm">
+              <table className="w-full min-w-[800px] text-left text-sm">
                 <thead className="border-b border-border bg-surface-container-low text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-4 py-3.5">
@@ -466,13 +488,13 @@ export default function AdminAuditLogsPage() {
                       Aksi
                     </th>
                     <th scope="col" className="px-4 py-3.5">
-                      Entitas &amp; ID
+                      Entitas
                     </th>
                     <th scope="col" className="px-4 py-3.5">
-                      Ringkasan Perubahan
+                      Ringkasan
                     </th>
                     <th scope="col" className="px-4 py-3.5 text-right">
-                      Inspeksi
+                      Detail
                     </th>
                   </tr>
                 </thead>
@@ -501,10 +523,10 @@ export default function AdminAuditLogsPage() {
                       <td className="px-4 py-3.5 align-top">
                         {log.actor ? (
                           <div>
-                            <div className="font-medium text-foreground">
+                            <div className="break-words font-medium text-foreground">
                               {log.actor.name}
                             </div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="break-all text-xs text-muted-foreground">
                               {log.actorRole || log.actor.role} · {log.actor.maskedEmail}
                             </div>
                           </div>
@@ -517,7 +539,7 @@ export default function AdminAuditLogsPage() {
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 align-top">
+                      <td className="whitespace-nowrap px-4 py-3.5 align-top">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {renderActionBadge(log.action)}
                           {typeof log.statusCode === "number" && (
@@ -528,15 +550,15 @@ export default function AdminAuditLogsPage() {
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 align-top">
-                        <div className="font-semibold text-foreground">
-                          {log.entity}
+                      <td className="max-w-[260px] px-4 py-3.5 align-top">
+                        <div className="break-words font-semibold text-foreground">
+                          {formatEntityLabel(log.entity)}
                         </div>
-                        <div className="font-mono text-xs text-muted-foreground">
+                        <div className="break-all font-mono text-xs text-muted-foreground">
                           {log.entityId ?? "—"}
                         </div>
                         {log.path && (
-                          <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                          <div className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
                             {log.method ? `${log.method} ` : ""}
                             {log.path}
                           </div>
@@ -549,13 +571,13 @@ export default function AdminAuditLogsPage() {
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 text-right align-top">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
                         <button
                           type="button"
                           onClick={() => setSelectedLog(log)}
-                          className="inline-flex min-h-9 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                          className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                         >
-                          Lihat Perubahan
+                          Detail
                         </button>
                       </td>
                     </tr>
@@ -570,28 +592,40 @@ export default function AdminAuditLogsPage() {
             {data.logs.map((log) => (
               <article key={log.id} className="surface-panel space-y-2.5 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold text-foreground">
-                      {log.entity}
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-semibold text-foreground">
+                      {formatEntityLabel(log.entity)}
                     </p>
-                    <p className="font-mono text-xs text-muted-foreground">
+                    <p className="break-all font-mono text-xs text-muted-foreground">
                       {log.entityId ?? "—"}
                     </p>
                     {log.path && (
-                      <p className="font-mono text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
                         {log.method ? `${log.method} ` : ""}
                         {log.path}
                       </p>
                     )}
                   </div>
-                  {renderActionBadge(log.action)}
+                  <div className="shrink-0">
+                    {renderActionBadge(log.action)}
+                  </div>
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  {log.actor
-                    ? `${log.actor.name} (${log.actorRole || log.actor.role})`
-                    : log.actorRole === "ANONYMOUS"
-                      ? "Anonim"
-                      : log.actorRole || "Sistem / Otomatis"}{" "}
+                <div className="break-words text-xs text-muted-foreground">
+                  {log.actor ? (
+                    <>
+                      {log.actor.name} ({log.actorRole || log.actor.role})
+                      {log.actor.maskedEmail && (
+                        <span className="break-all">
+                          {" "}
+                          · {log.actor.maskedEmail}
+                        </span>
+                      )}
+                    </>
+                  ) : log.actorRole === "ANONYMOUS" ? (
+                    "Anonim"
+                  ) : (
+                    log.actorRole || "Sistem / Otomatis"
+                  )}{" "}
                   ·{" "}
                   <time dateTime={log.createdAt} className="tabular-nums">
                     {formatDateTime(log.createdAt)}
@@ -602,7 +636,7 @@ export default function AdminAuditLogsPage() {
                   onClick={() => setSelectedLog(log)}
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                 >
-                  Lihat Perubahan
+                  Detail
                 </button>
               </article>
             ))}
@@ -612,7 +646,7 @@ export default function AdminAuditLogsPage() {
 
       {/* Paginasi */}
       {!isDateRangeInvalid && data && data.pagination.totalPages > 1 && (
-        <div className="surface-panel flex flex-col items-center justify-between gap-4 sm:flex-row">
+        <div className="surface-panel flex flex-col items-center justify-between gap-3 p-4 text-center sm:flex-row sm:gap-4 sm:p-6 sm:text-left">
           <p className="text-xs tabular-nums text-muted-foreground">
             Menampilkan halaman {data.pagination.page} dari{" "}
             {data.pagination.totalPages} ({data.pagination.total} total rekaman)
@@ -636,16 +670,16 @@ export default function AdminAuditLogsPage() {
         headerVariant="dark"
         bodyClassName="bg-background"
         size="lg"
-        kicker="Rekaman Audit"
         title={
-          selectedLog ? `${selectedLog.entity} · ${selectedLog.action}` : ""
+          selectedLog
+            ? `${formatEntityLabel(selectedLog.entity)} · ${formatActionLabel(selectedLog.action)}`
+            : ""
         }
-        subtitle="Rekaman perubahan bersifat permanen (read-only). Informasi sensitif disamarkan otomatis."
         footer={
           <button
             type="button"
             onClick={() => setSelectedLog(null)}
-            className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
           >
             Tutup
           </button>
@@ -653,17 +687,17 @@ export default function AdminAuditLogsPage() {
       >
         {selectedLog && (
           <div className="space-y-4 text-sm">
-            <dl className="grid gap-4 rounded-md border border-border bg-card p-4 sm:grid-cols-2">
-              <div>
+            <dl className="grid grid-cols-1 gap-4 rounded-md border border-border bg-card p-4 sm:grid-cols-2">
+              <div className="min-w-0">
                 <dt className="text-xs font-semibold uppercase text-muted-foreground">
-                  Aktor Pelaksana
+                  Aktor
                 </dt>
                 {selectedLog.actor ? (
                   <>
-                    <dd className="mt-1 font-medium text-foreground">
+                    <dd className="mt-1 break-words font-medium text-foreground">
                       {selectedLog.actor.name} ({selectedLog.actorRole || selectedLog.actor.role})
                     </dd>
-                    <dd className="text-xs text-muted-foreground">
+                    <dd className="break-all text-xs text-muted-foreground">
                       {selectedLog.actor.maskedEmail}
                     </dd>
                   </>
@@ -671,21 +705,24 @@ export default function AdminAuditLogsPage() {
                   <dd className="mt-1 text-xs text-muted-foreground">
                     {selectedLog.actorRole === "ANONYMOUS"
                       ? "Anonim"
-                      : selectedLog.actorRole || "Sistem / Otomatis"}
+                      : selectedLog.actorRole || "Sistem"}
                   </dd>
                 )}
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <dt className="text-xs font-semibold uppercase text-muted-foreground">
-                  Metadata Teknis
+                  Metadata
                 </dt>
-                <dd className="mt-1 font-mono text-xs text-foreground">
-                  ID Entitas: {selectedLog.entityId ?? "—"}
+                <dd className="mt-1 break-all font-mono text-xs text-muted-foreground">
+                  Kode: {selectedLog.entity} · {selectedLog.action}
+                </dd>
+                <dd className="break-all font-mono text-xs text-foreground">
+                  ID: {selectedLog.entityId ?? "—"}
                 </dd>
                 {selectedLog.path && (
-                  <dd className="font-mono text-xs text-muted-foreground">
-                    Endpoint: {selectedLog.method ? `${selectedLog.method} ` : ""}
+                  <dd className="break-all font-mono text-xs text-muted-foreground">
+                    {selectedLog.method ? `${selectedLog.method} ` : ""}
                     {selectedLog.path}
                     {typeof selectedLog.statusCode === "number"
                       ? ` (${selectedLog.statusCode})`
@@ -698,7 +735,6 @@ export default function AdminAuditLogsPage() {
                   </dd>
                 )}
                 <dd className="text-xs text-muted-foreground">
-                  Waktu:{" "}
                   <time
                     dateTime={selectedLog.createdAt}
                     className="tabular-nums"
@@ -706,32 +742,32 @@ export default function AdminAuditLogsPage() {
                     {formatDateTime(selectedLog.createdAt)}
                   </time>
                 </dd>
-                <dd className="font-mono text-xs text-muted-foreground">
+                <dd className="break-all font-mono text-xs text-muted-foreground">
                   IP: {selectedLog.maskedIpAddress || "-"}
                 </dd>
               </div>
             </dl>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1.5">
                 <p className="text-xs font-semibold uppercase text-muted-foreground">
-                  Nilai Sebelum (oldValue)
+                  Sebelum
                 </p>
-                <pre className="max-h-72 overflow-auto rounded-md border border-border bg-card p-3.5 font-mono text-xs text-foreground">
+                <pre className="max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap break-all rounded-md border border-border bg-card p-3.5 font-mono text-xs text-foreground">
                   {selectedLog.oldValue
                     ? JSON.stringify(selectedLog.oldValue, null, 2)
-                    : "Tidak ada nilai sebelumnya"}
+                    : "—"}
                 </pre>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <p className="text-xs font-semibold uppercase text-muted-foreground">
-                  Nilai Sesudah (newValue)
+                  Sesudah
                 </p>
-                <pre className="max-h-72 overflow-auto rounded-md border border-border bg-card p-3.5 font-mono text-xs text-foreground">
+                <pre className="max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap break-all rounded-md border border-border bg-card p-3.5 font-mono text-xs text-foreground">
                   {selectedLog.newValue
                     ? JSON.stringify(selectedLog.newValue, null, 2)
-                    : "Tidak ada nilai baru"}
+                    : "—"}
                 </pre>
               </div>
             </div>

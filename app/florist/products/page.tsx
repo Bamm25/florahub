@@ -359,29 +359,18 @@ export default function FloristProductsPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
-      {/* Header Halaman */}
-      <section className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Katalog & Perakitan
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Kelola Produk Toko
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Atur katalog buket bunga, susun formula bahan baku (BOM), dan lakukan perakitan stok produk siap jual.
-          </p>
-        </div>
-
-        <div className="flex w-full items-center gap-3 sm:w-auto">
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
-          >
-            Tambah Produk Baru
-          </button>
-        </div>
+      {/* Masthead */}
+      <section className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+          Produk Toko
+        </h1>
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
+        >
+          Tambah Produk
+        </button>
       </section>
 
       {actionSuccess && (
@@ -435,7 +424,6 @@ export default function FloristProductsPage() {
           setCurrentPage(1);
         }}
         categories={categories}
-        onCreateClick={openCreateModal}
       />
 
       <ProductList

@@ -110,13 +110,7 @@ export default function ProductModal({
       isOpen={isOpen}
       onClose={onClose}
       headerVariant="dark"
-      kicker={mode === "create" ? "Katalog Studio" : "Pembaruan Katalog"}
       title={mode === "create" ? "Tambah Produk Baru" : "Edit Produk"}
-      subtitle={
-        mode === "create"
-          ? "Lengkapi rincian rangkaian bunga yang akan ditampilkan di katalog toko"
-          : "Perbarui informasi produk katalog toko"
-      }
       size="md"
     >
       <form onSubmit={onSubmit} className="space-y-4">
@@ -209,7 +203,7 @@ export default function ProductModal({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 border border-dashed border-border hover:border-foreground/30 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-sm border border-dashed border-border px-4 py-3 transition-colors hover:border-foreground/30 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="text-sm font-medium text-muted-foreground">
                 {isUploading ? "Mengunggah gambar..." : "Pilih & Unggah Gambar"}
@@ -231,9 +225,10 @@ export default function ProductModal({
               <button
                 type="button"
                 onClick={handleRemoveImage}
-                className="absolute top-2 right-2 bg-error text-white p-2 rounded-xl hover:bg-error/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                aria-label="Hapus gambar produk"
+                className="absolute top-2 right-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-error text-white transition-colors hover:bg-error/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           )}
@@ -262,20 +257,15 @@ export default function ProductModal({
           </p>
         </div>
 
-        <div>
-          <FormField
-            label="Berat (gram)"
-            name="weight"
-            type="number"
-            value={formData.weight}
-            onChange={(value) => onChange("weight", value)}
-            placeholder="500"
-            min={0}
-          />
-          <p className="mt-1 text-xs text-muted-foreground">
-            Untuk perhitungan ongkir (opsional)
-          </p>
-        </div>
+        <FormField
+          label="Berat (gram, opsional)"
+          name="weight"
+          type="number"
+          value={formData.weight}
+          onChange={(value) => onChange("weight", value)}
+          placeholder="500"
+          min={0}
+        />
 
         <FormField
           label="Tags"
@@ -305,7 +295,7 @@ export default function ProductModal({
                 Produk Aktif
               </p>
               <p className="text-xs text-muted-foreground">
-                Tampilkan produk ini di katalog publik toko
+                Tampilkan di katalog publik
               </p>
             </div>
           </label>

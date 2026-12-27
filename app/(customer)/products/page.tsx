@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, X } from "lucide-react";
 import ProductGrid from "@/components/customer/ProductGrid";
@@ -199,46 +198,19 @@ function ProductsPageContent() {
   return (
     <main className="min-h-dvh bg-background">
       {/* Full-Bleed Dark Editorial Header */}
-      <section className="border-b border-white/10 bg-surface-dark py-12 text-white sm:py-16">
-        <div className="container-custom grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)] lg:items-end lg:gap-12">
-          <div>
-            <p className="mb-3 text-xs font-medium tracking-[0.04em] text-kicker">
-              Katalog
-            </p>
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-              Temukan rangkaian{" "}
-              <span className="font-display font-normal italic text-kicker">
-                yang pas
-              </span>
-            </h1>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-white/70">
-              Pilihan bunga segar dari berbagai toko florist lokal.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-5">
-            <div className="grid grid-cols-2 gap-4 border-b border-white/12 pb-4">
-              <div>
-                <p className="text-xs text-white/60">Produk</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-white">
-                  {isLoading ? "…" : totalProducts}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-white/60">Kategori</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-white">
-                  {categories.length > 0 ? categories.length : "—"}
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/stores"
-              className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-kicker transition-colors hover:text-white"
-            >
-              Lihat daftar toko
-              <span aria-hidden="true">→</span>
-            </Link>
-          </div>
+      <section className="border-b border-white/10 bg-surface-dark py-10 text-white sm:py-14">
+        <div className="container-custom">
+          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+            Katalog{" "}
+            <span className="font-display font-normal italic text-kicker">
+              Bunga
+            </span>
+          </h1>
+          <p className="mt-2.5 text-sm tabular-nums text-white/70 sm:text-base">
+            {isLoading
+              ? "Memuat pilihan florist lokal..."
+              : `${totalProducts} rangkaian dari florist lokal`}
+          </p>
         </div>
       </section>
 
@@ -249,7 +221,7 @@ function ProductsPageContent() {
             <div
               role="group"
               aria-label="Filter kategori bunga"
-              className="flex items-center gap-2 overflow-x-auto pb-1"
+              className="flex items-center gap-2 overflow-x-auto overscroll-x-contain pb-1"
             >
               <button
                 type="button"
@@ -284,19 +256,19 @@ function ProductsPageContent() {
             </div>
           )}
 
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_220px]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_auto_220px]">
             <SearchInput
               value={searchQuery}
               onChange={handleSearchChange}
               placeholder="Cari bunga atau buket..."
-              className="w-full"
+              className="w-full sm:col-span-2 lg:col-span-1"
             />
 
             <button
               type="button"
               onClick={handleToggleInStock}
               aria-pressed={inStockOnly}
-              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors ${
+              className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors lg:w-auto ${
                 inStockOnly
                   ? "border-primary bg-primary/10 text-primary"
                   : "border-border bg-card text-foreground hover:border-outline"
@@ -307,7 +279,7 @@ function ProductsPageContent() {
             </button>
 
             <Select value={sortBy} onValueChange={handleSortChange}>
-              <SelectTrigger aria-label="Urutkan produk" className="min-h-11">
+              <SelectTrigger aria-label="Urutkan produk" className="min-h-11 w-full">
                 <span className="truncate text-sm">
                   Urutkan:{" "}
                   {SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label ||
@@ -335,10 +307,12 @@ function ProductsPageContent() {
               <button
                 type="button"
                 onClick={() => clearFilter("search")}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 sm:text-sm"
+                className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 sm:text-sm"
               >
-                Pencarian: &ldquo;{searchQuery}&rdquo;
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="max-w-[180px] truncate sm:max-w-[260px]">
+                  Pencarian: &ldquo;{searchQuery}&rdquo;
+                </span>
+                <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </button>
             )}
             {selectedCategory !== "all" && (
@@ -365,7 +339,7 @@ function ProductsPageContent() {
             <button
               type="button"
               onClick={clearAllFilters}
-              className="ml-2 text-sm font-medium text-error hover:underline"
+              className="inline-flex min-h-9 items-center px-2 text-sm font-medium text-error hover:underline"
             >
               Hapus Semua
             </button>
@@ -451,7 +425,7 @@ export default function ProductsPage() {
           <section className="border-b border-white/10 bg-surface-dark py-12 sm:py-16">
             <div className="container-custom">
               <div className="mb-3 h-4 w-36 animate-pulse rounded bg-white/10" />
-              <div className="mb-3 h-11 w-72 animate-pulse rounded-xl bg-white/10" />
+              <div className="mb-3 h-11 w-72 max-w-full animate-pulse rounded-xl bg-white/10" />
               <div className="h-5 w-96 max-w-full animate-pulse rounded-xl bg-white/10" />
             </div>
           </section>

@@ -26,11 +26,12 @@ export default function ShipmentFilters({
   onSearchChange,
 }: ShipmentFiltersProps) {
   return (
-    <>
+    <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-center lg:flex-1 lg:justify-end">
       <select
         value={statusFilter}
         onChange={(e) => onStatusChange(e.target.value)}
-        aria-label="Filter status pengiriman" className="input-field w-full sm:w-48"
+        aria-label="Filter status pengiriman"
+        className="input-field min-h-10 w-full shrink-0 sm:w-48"
       >
         {statusOptions.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -42,9 +43,9 @@ export default function ShipmentFilters({
       <SearchInput
         value={searchQuery}
         onChange={onSearchChange}
-        placeholder="Cari order, courier, resi, atau customer..."
-        className="flex-1"
+        placeholder="Cari no. pesanan, kurir, resi, atau customer..."
+        className="w-full min-w-0 flex-1 lg:max-w-md"
       />
-    </>
+    </div>
   );
 }

@@ -158,75 +158,63 @@ export default function SupplierSalesPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
       {/* Header Editorial Gelap */}
-      <div className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Riwayat Pasokan
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Penjualan Stok Bunga
+      <div className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+            Penjualan Stok
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Pantau pembelian stok langsung dari florist, status pembayaran, dan
-            pengirimannya.
+          <p className="mt-1.5 text-sm text-white/65 tabular-nums">
+            {summaryStats.total} transaksi · {summaryStats.readyCount} siap kirim
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={isRefreshing}
-            onClick={() => void fetchSales(true)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-5 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
-          >
-            {isRefreshing && (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            )}
-            <span>Segarkan Data</span>
-          </button>
-          <Link
-            href="/supplier/shipments"
-            className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Kelola Pengiriman
-          </Link>
-        </div>
+        <button
+          type="button"
+          disabled={isRefreshing}
+          onClick={() => void fetchSales(true)}
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-5 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 sm:w-auto"
+        >
+          {isRefreshing && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>Segarkan</span>
+        </button>
       </div>
 
       {/* Ringkasan KPI 4-sel */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-2xl border border-border bg-surface">
-        <div className="p-5 border-b border-r lg:border-b-0 border-border">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-4">
+        <div className="min-w-0 border-b border-r border-border p-4 sm:p-5 lg:border-b-0">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Total Transaksi
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-foreground">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {summaryStats.total}
           </p>
         </div>
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 border-b border-border p-4 sm:p-5 lg:border-b-0 lg:border-r">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Siap Kirim
           </p>
           <p
-            className={`mt-2 text-3xl font-bold tabular-nums ${
+            className={`mt-2 break-words text-2xl font-bold tabular-nums sm:text-3xl ${
               summaryStats.readyCount > 0 ? "text-warning" : "text-foreground"
             }`}
           >
             {summaryStats.readyCount}
           </p>
         </div>
-        <div className="p-5 border-r border-border">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 border-r border-border p-4 sm:p-5">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Dalam Pengiriman
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-primary">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-primary sm:text-3xl">
             {summaryStats.shippedCount}
           </p>
         </div>
-        <div className="p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 p-4 sm:p-5">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Selesai
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-success">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-success sm:text-3xl">
             {summaryStats.deliveredCount}
           </p>
         </div>
@@ -242,10 +230,10 @@ export default function SupplierSalesPage() {
               setCurrentPage(1);
             }}
             placeholder="Cari nomor order, florist, atau bunga..."
-            className="max-w-md"
+            className="w-full sm:max-w-md"
           />
           {filteredSales.length > 0 && (
-            <p className="text-xs tabular-nums text-muted-foreground">
+            <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
               Menampilkan {(safePage - 1) * ITEMS_PER_PAGE + 1}-
               {Math.min(safePage * ITEMS_PER_PAGE, filteredSales.length)} dari{" "}
               {filteredSales.length} transaksi
@@ -272,33 +260,153 @@ export default function SupplierSalesPage() {
           }
           description={
             searchQuery || activeFilter !== "ALL"
-              ? "Coba ubah kata kunci pencarian atau pilih filter status lainnya."
-              : "Saat florist memesan bahan baku dari katalog stok Anda, transaksinya akan tercatat di sini."
+              ? "Ubah kata kunci atau filter status."
+              : "Transaksi pembelian stok dari florist akan tampil di sini."
           }
         />
       ) : (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="overflow-x-auto">
+          {/* Kartu Penjualan Mobile (< md) */}
+          <div className="space-y-3 md:hidden">
+            {paginatedSales.map((sale) => {
+              const unit = sale.stock.unit || "tangkai";
+              return (
+                <article
+                  key={sale.id}
+                  className="space-y-3 rounded-2xl border border-border bg-surface p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-bold text-foreground">
+                        #{sale.id.slice(-8).toUpperCase()}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        <time dateTime={sale.createdAt} className="tabular-nums">
+                          {formatDate(sale.createdAt)}
+                        </time>
+                      </p>
+                    </div>
+                    <div className="min-w-0 [&_p]:break-all">
+                      {sale.biteshipOrderId ? (
+                        <SupplierDeliveryStatus
+                          status={sale.status}
+                          booked
+                        />
+                      ) : (
+                        <StatusBadge
+                          status={sale.status}
+                          variant="shipment"
+                          size="sm"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 border-t border-border pt-3">
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-container-low">
+                      {sale.stock.image ? (
+                        <Image
+                          src={sale.stock.image}
+                          alt={sale.stock.name}
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center font-display text-xs font-semibold italic text-primary/50">
+                          {sale.stock.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold text-foreground">
+                        {sale.stock.name}
+                      </p>
+                      <p className="text-xs tabular-nums text-muted-foreground">
+                        {sale.quantity.toLocaleString("id-ID")} {unit} (
+                        {formatRupiah(sale.pricePerUnit)} / {unit})
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 rounded-xl bg-surface-container-lowest p-3 text-xs">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                      <span className="shrink-0 text-muted-foreground">Florist</span>
+                      <span className="min-w-0 break-words text-right font-semibold text-foreground">
+                        {sale.florist.name}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                      <span className="shrink-0 text-muted-foreground">Email</span>
+                      <span className="min-w-0 break-all text-right text-muted-foreground">
+                        {sale.florist.email}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 border-t border-border pt-1.5">
+                      <span className="shrink-0 text-muted-foreground">Total Tagihan</span>
+                      <span className="text-sm font-bold tabular-nums text-foreground">
+                        {formatRupiah(sale.totalPrice)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                    {sale.status === "PAID" && !sale.biteshipOrderId && (
+                      <Link
+                        href="/supplier/shipments"
+                        className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                      >
+                        Atur Pengiriman
+                      </Link>
+                    )}
+                    {sale.biteshipOrderId && (
+                      <button
+                        type="button"
+                        onClick={() => setTrackingSale(sale)}
+                        className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-primary/20 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+                      >
+                        Lacak
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleOpenModal(sale)}
+                      className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-surface px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
+                    >
+                      Rincian
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Tabel Penjualan Desktop (>= md) */}
+          <div className="hidden overflow-hidden rounded-2xl border border-border bg-surface md:block">
+            <div
+              role="region"
+              aria-label="Tabel penjualan stok"
+              className="overflow-x-auto overscroll-x-contain"
+            >
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-surface-container-lowest text-xs font-medium uppercase text-muted-foreground">
                   <tr>
-                    <th scope="col" className="px-6 py-4">
+                    <th scope="col" className="px-4 py-3.5 lg:px-6 lg:py-4">
                       ID &amp; Tanggal
                     </th>
-                    <th scope="col" className="px-6 py-4">
+                    <th scope="col" className="px-4 py-3.5 lg:px-6 lg:py-4">
                       Florist
                     </th>
-                    <th scope="col" className="px-6 py-4">
+                    <th scope="col" className="px-4 py-3.5 lg:px-6 lg:py-4">
                       Bunga Dipesan
                     </th>
-                    <th scope="col" className="px-6 py-4">
+                    <th scope="col" className="px-4 py-3.5 lg:px-6 lg:py-4">
                       Total Tagihan
                     </th>
-                    <th scope="col" className="px-6 py-4">
+                    <th scope="col" className="px-4 py-3.5 lg:px-6 lg:py-4">
                       Status
                     </th>
-                    <th scope="col" className="px-6 py-4 text-right">
+                    <th scope="col" className="px-4 py-3.5 text-right lg:px-6 lg:py-4">
                       Aksi
                     </th>
                   </tr>
@@ -311,7 +419,7 @@ export default function SupplierSalesPage() {
                         key={sale.id}
                         className="hover:bg-surface-container-lowest/50"
                       >
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3.5 lg:px-6 lg:py-4">
                           <p className="font-mono text-xs font-bold text-foreground">
                             #{sale.id.slice(-8).toUpperCase()}
                           </p>
@@ -321,7 +429,7 @@ export default function SupplierSalesPage() {
                             </time>
                           </p>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3.5 lg:px-6 lg:py-4">
                           <p className="font-semibold text-foreground">
                             {sale.florist.name}
                           </p>
@@ -329,7 +437,7 @@ export default function SupplierSalesPage() {
                             {sale.florist.email}
                           </p>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3.5 lg:px-6 lg:py-4">
                           <div className="flex items-center gap-3">
                             <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-container-low">
                               {sale.stock.image ? (
@@ -357,10 +465,10 @@ export default function SupplierSalesPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap font-bold tabular-nums text-foreground">
+                        <td className="whitespace-nowrap px-4 py-3.5 font-bold tabular-nums text-foreground lg:px-6 lg:py-4">
                           {formatRupiah(sale.totalPrice)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3.5 lg:px-6 lg:py-4">
                           {sale.biteshipOrderId ? (
                             <SupplierDeliveryStatus
                               status={sale.status}
@@ -374,13 +482,13 @@ export default function SupplierSalesPage() {
                             />
                           )}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right lg:px-6 lg:py-4">
                           <div className="flex items-center justify-end gap-2">
                             {sale.status === "PAID" &&
                               !sale.biteshipOrderId && (
                                 <Link
                                   href="/supplier/shipments"
-                                  className="inline-flex min-h-8 items-center justify-center rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                                  className="inline-flex min-h-9 items-center justify-center rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                                 >
                                   Atur Pengiriman
                                 </Link>
@@ -389,15 +497,15 @@ export default function SupplierSalesPage() {
                               <button
                                 type="button"
                                 onClick={() => setTrackingSale(sale)}
-                                className="inline-flex min-h-8 items-center justify-center rounded-sm border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+                                className="inline-flex min-h-9 items-center justify-center rounded-sm border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
                               >
-                                Lacak Pengiriman
+                                Lacak
                               </button>
                             )}
                             <button
                               type="button"
                               onClick={() => handleOpenModal(sale)}
-                              className="inline-flex min-h-8 items-center justify-center rounded-sm border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
+                              className="inline-flex min-h-9 items-center justify-center rounded-sm border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
                             >
                               Rincian
                             </button>
@@ -426,16 +534,15 @@ export default function SupplierSalesPage() {
         onClose={() => setIsModalOpen(false)}
         size="sm"
         headerVariant="dark"
-        kicker="Transaksi Pasokan"
-        title="Rincian Transaksi Penjualan"
+        title="Rincian Penjualan"
         subtitle={
-          selectedSale ? `ID: #${selectedSale.id.slice(-8).toUpperCase()}` : undefined
+          selectedSale ? `#${selectedSale.id.slice(-8).toUpperCase()}` : undefined
         }
         footer={
           <button
             type="button"
             onClick={() => setIsModalOpen(false)}
-            className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
           >
             Tutup
           </button>
@@ -444,10 +551,10 @@ export default function SupplierSalesPage() {
         {selectedSale && (
           <div className="space-y-4 text-sm">
             {/* Rincian Pemesan & Bunga */}
-            <div className="rounded-xl bg-surface-container-low p-4 space-y-2.5 text-xs">
-              {selectedSale.stock.image && (
-                <div className="flex items-center gap-3 pb-2.5 border-b border-border">
-                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="space-y-2.5 rounded-xl bg-surface-container-low p-4 text-xs">
+              <div className="flex items-center gap-3 border-b border-border pb-2.5">
+                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-border bg-surface">
+                  {selectedSale.stock.image ? (
                     <Image
                       src={selectedSale.stock.image}
                       alt={selectedSale.stock.name}
@@ -455,48 +562,51 @@ export default function SupplierSalesPage() {
                       unoptimized
                       className="object-cover"
                     />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-foreground">
-                      {selectedSale.stock.name}
-                    </p>
-                    <p className="text-muted-foreground">
-                      Varietas: {selectedSale.stock.variety || "Standar"}
-                    </p>
-                  </div>
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center font-display text-xs font-semibold italic text-primary/50">
+                      {selectedSale.stock.name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
                 </div>
-              )}
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">Florist Pemesan:</span>
-                <span className="text-right font-semibold text-foreground">
-                  {selectedSale.florist.name} ({selectedSale.florist.email})
+                <div className="min-w-0">
+                  <p className="break-words font-bold text-foreground">
+                    {selectedSale.stock.name}
+                  </p>
+                  <p className="break-words text-muted-foreground">
+                    {selectedSale.stock.variety || "Standar"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <span className="shrink-0 text-muted-foreground">Florist</span>
+                <span className="min-w-0 break-words text-right font-semibold text-foreground">
+                  {selectedSale.florist.name}
                 </span>
               </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">Bunga Dipesan:</span>
-                <span className="text-right font-semibold text-foreground">
-                  {selectedSale.stock.name} (
-                  {selectedSale.stock.variety || "Standar"})
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <span className="shrink-0 text-muted-foreground">Email</span>
+                <span className="min-w-0 break-all text-right text-foreground">
+                  {selectedSale.florist.email}
                 </span>
               </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">Kuantitas:</span>
-                <span className="font-semibold text-foreground tabular-nums">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <span className="shrink-0 text-muted-foreground">Jumlah</span>
+                <span className="min-w-0 text-right font-semibold tabular-nums text-foreground">
                   {selectedSale.quantity.toLocaleString("id-ID")}{" "}
                   {selectedSale.stock.unit || "tangkai"}
                 </span>
               </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-muted-foreground">Waktu Pemesanan:</span>
-                <span className="text-foreground tabular-nums">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <span className="shrink-0 text-muted-foreground">Waktu</span>
+                <span className="min-w-0 text-right tabular-nums text-foreground">
                   <time dateTime={selectedSale.createdAt}>
                     {formatDateTime(selectedSale.createdAt)}
                   </time>
                 </span>
               </div>
-              <div className="flex justify-between border-t border-border pt-2.5 text-sm font-bold text-foreground">
-                <span>Total Tagihan:</span>
-                <span className="text-foreground tabular-nums">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-border pt-2.5 text-sm font-bold text-foreground">
+                <span className="shrink-0">Total</span>
+                <span className="min-w-0 break-words text-right tabular-nums text-foreground">
                   {formatRupiah(selectedSale.totalPrice)}
                 </span>
               </div>
@@ -504,21 +614,22 @@ export default function SupplierSalesPage() {
 
             {selectedSale.status === "PENDING" && (
               <p className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
-                Menunggu pembayaran dari florist. Pesanan baru dapat dikirim
-                setelah pembayaran terkonfirmasi lunas.
+                Menunggu pembayaran florist sebelum pengiriman dapat diproses.
               </p>
             )}
 
             {selectedSale.biteshipOrderId && (
-              <div className="rounded-xl border border-border bg-surface-container-low p-4 space-y-3">
-                <SupplierDeliveryStatus
-                  status={selectedSale.status}
-                  booked={true}
-                  courier={selectedSale.courier}
-                  trackingNumber={selectedSale.trackingNumber}
-                  bookedAt={selectedSale.shippedAt}
-                  deliveredAt={selectedSale.deliveredAt}
-                />
+              <div className="space-y-3 rounded-xl border border-border bg-surface-container-low p-4">
+                <div className="min-w-0 [&_p]:break-all">
+                  <SupplierDeliveryStatus
+                    status={selectedSale.status}
+                    booked={true}
+                    courier={selectedSale.courier}
+                    trackingNumber={selectedSale.trackingNumber}
+                    bookedAt={selectedSale.shippedAt}
+                    deliveredAt={selectedSale.deliveredAt}
+                  />
+                </div>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <button
                     type="button"
@@ -527,7 +638,7 @@ export default function SupplierSalesPage() {
                       setIsModalOpen(false);
                       setTrackingSale(saleToTrack);
                     }}
-                    className="flex-1 inline-flex min-h-10 items-center justify-center rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                   >
                     Lacak Pengiriman
                   </button>
@@ -545,17 +656,13 @@ export default function SupplierSalesPage() {
 
             {/* Arahkan ke menu Pengiriman saat status Lunas (PAID) */}
             {selectedSale.status === "PAID" && !selectedSale.biteshipOrderId && (
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2.5 text-xs text-foreground">
-                <p className="font-semibold text-primary">
-                  Pesanan Lunas — Siap Dikirim
-                </p>
-                <p className="text-muted-foreground leading-relaxed">
-                  Buka halaman Pengiriman untuk memilih layanan kurir, melihat
-                  ongkos kirim, dan menerbitkan resi pengiriman.
+              <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+                <p className="font-medium text-foreground">
+                  Pesanan lunas dan siap dibuatkan resi.
                 </p>
                 <Link
                   href="/supplier/shipments"
-                  className="inline-flex min-h-9 items-center justify-center rounded-sm bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                  className="inline-flex min-h-10 w-full shrink-0 items-center justify-center rounded-sm bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
                 >
                   Atur Pengiriman
                 </Link>

@@ -26,14 +26,14 @@ export default function ProductStats({ products }: ProductStatsProps) {
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-2xl border border-border bg-card">
-      {stats.map((s) => (
+    <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-4">
+      {stats.map((s, idx) => (
         <div
           key={s.label}
-          className="border-b border-border p-5 sm:p-6 lg:border-b-0 lg:border-r last:border-r-0"
+          className={`min-w-0 p-4 sm:p-6 ${idx < 2 ? "border-b border-border lg:border-b-0" : ""} ${idx % 2 === 0 ? "border-r border-border" : ""} ${idx === 1 ? "lg:border-r lg:border-border" : ""}`}
         >
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{s.label}</p>
-          <p className={`mt-2 text-2xl sm:text-3xl font-bold tabular-nums ${s.accent}`}>
+          <p className="break-words text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">{s.label}</p>
+          <p className={`mt-2 text-xl font-bold tabular-nums sm:text-3xl ${s.accent}`}>
             {s.value.toLocaleString("id-ID")}
           </p>
         </div>

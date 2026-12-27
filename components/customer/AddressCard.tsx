@@ -33,43 +33,43 @@ export function AddressCard({
         address.isDefault ? "border-foreground/40" : "border-border"
       }`}
     >
-      <div className="flex-1 px-5 py-5">
+      <div className="min-w-0 flex-1 px-4 py-4 sm:px-5 sm:py-5">
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="break-words text-base font-semibold text-foreground">
             {address.label}
           </h2>
           {address.isDefault && (
-            <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+            <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
               Utama
             </span>
           )}
         </header>
 
-        <p className="text-sm font-medium text-foreground">
+        <p className="break-words text-sm font-medium text-foreground">
           {address.recipientName}
           <span className="mx-1.5 text-muted-foreground">·</span>
           <span className="font-normal tabular-nums text-muted-foreground">
             {address.phone}
           </span>
         </p>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 break-words text-sm leading-relaxed text-muted-foreground">
           {address.fullAddress}
         </p>
-        <p className="text-sm text-muted-foreground">
+        <p className="break-words text-sm text-muted-foreground">
           {address.city}, {address.province}{" "}
           <span className="tabular-nums">{address.postalCode}</span>
         </p>
       </div>
 
       {(onEdit || onDelete || (!address.isDefault && onSetDefault)) && (
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-3">
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 sm:px-5">
           <div>
             {!address.isDefault && onSetDefault && (
               <button
                 type="button"
                 onClick={() => onSetDefault(address.id)}
                 disabled={isSettingDefault || isDeleting}
-                className="min-h-10 rounded-lg px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-lg px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
               >
                 {isSettingDefault ? (
                   "Menyimpan..."
@@ -83,13 +83,13 @@ export function AddressCard({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             {onDelete && (
               <button
                 type="button"
                 onClick={() => onDelete(address.id)}
                 disabled={isDeleting || isSettingDefault}
-                className="min-h-10 rounded-lg px-3 text-sm font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-lg px-3 text-sm font-medium text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
               >
                 {isDeleting ? (
                   "Menghapus..."
@@ -105,7 +105,7 @@ export function AddressCard({
               <button
                 type="button"
                 onClick={() => onEdit(address)}
-                className="min-h-10 rounded-lg border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low"
+                className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low sm:min-h-10"
               >
                 Ubah
                 <span className="sr-only"> alamat {address.label}</span>

@@ -294,38 +294,30 @@ export default function FloristSupplierStocksPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
-      {/* Header Halaman */}
-      <section className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Katalog Pasokan Langsung (Ready Stock)
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Beli Bunga dari Petani
+      {/* Masthead */}
+      <section className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+            Pasokan Kebun
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Pesan stok kebun, selesaikan pembayaran secara daring, lalu pantau pengiriman kurir hingga bunga masuk ke inventaris studio Anda.
+          <p className="mt-1.5 text-xs tabular-nums text-white/65">
+            {totalCount} jenis bunga siap pesan dari petani mitra
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold tabular-nums text-white/85">
-            Tersedia: <strong>{totalCount} Macam Bunga</strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              void fetchStocks();
-              void fetchPurchases();
-            }}
-            disabled={isLoading || isLoadingPurchases}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-          >
-            {(isLoading || isLoadingPurchases) && (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            )}
-            <span>Perbarui Data</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            void fetchStocks();
+            void fetchPurchases();
+          }}
+          disabled={isLoading || isLoadingPurchases}
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
+        >
+          {(isLoading || isLoadingPurchases) && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          )}
+          <span>Perbarui Data</span>
+        </button>
       </section>
 
       {/* Toolbar Tab & Pencarian */}
@@ -446,11 +438,11 @@ export default function FloristSupplierStocksPage() {
             {paginatedPurchases.map((order) => (
               <article
                 key={order.id}
-                className="flex flex-col justify-between space-y-3 rounded-2xl border border-border bg-surface p-5 text-sm"
+                className="flex min-w-0 flex-col justify-between space-y-3 rounded-2xl border border-border bg-surface p-4 text-sm sm:p-5"
               >
                 <div className="space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-3">
                       {order.stock.image ? (
                         <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
                           <Image
@@ -463,13 +455,13 @@ export default function FloristSupplierStocksPage() {
                         </div>
                       ) : null}
                       <div className="min-w-0">
-                        <p className="font-bold text-foreground">
+                        <p className="break-words font-bold text-foreground">
                           {order.stock.name} ·{" "}
                           <span className="tabular-nums">
                             {order.quantity} {order.stock.unit || "tangkai"}
                           </span>
                         </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
+                        <p className="mt-0.5 break-words text-xs text-muted-foreground">
                           {order.stock.supplier?.name} ·{" "}
                           <span className="font-mono">
                             #{order.id.slice(-8).toUpperCase()}
@@ -477,48 +469,50 @@ export default function FloristSupplierStocksPage() {
                         </p>
                       </div>
                     </div>
-                    {order.biteshipOrderId ? (
-                      <SupplierDeliveryStatus
-                        status={order.status}
-                        booked
-                        courier={order.courier}
-                        trackingNumber={order.trackingNumber}
-                        bookedAt={order.shippedAt}
-                        deliveredAt={order.deliveredAt}
-                      />
-                    ) : (
-                      <StatusBadge
-                        status={order.status}
-                        variant="shipment"
-                        size="sm"
-                      />
-                    )}
+                    <div className="shrink-0">
+                      {order.biteshipOrderId ? (
+                        <SupplierDeliveryStatus
+                          status={order.status}
+                          booked
+                          courier={order.courier}
+                          trackingNumber={order.trackingNumber}
+                          bookedAt={order.shippedAt}
+                          deliveredAt={order.deliveredAt}
+                        />
+                      ) : (
+                        <StatusBadge
+                          status={order.status}
+                          variant="shipment"
+                          size="sm"
+                        />
+                      )}
+                    </div>
                   </div>
 
                   <div className="space-y-1.5 border-t border-border pt-2.5 text-xs">
                     {order.quotedShippingCost != null &&
                       order.quotedShippingCost > 0 && (
                         <>
-                          <div className="flex justify-between text-muted-foreground">
+                          <div className="flex justify-between gap-2 text-muted-foreground">
                             <span>Subtotal Bunga</span>
-                            <span className="tabular-nums text-foreground">
+                            <span className="shrink-0 tabular-nums text-foreground">
                               {formatRupiah(order.totalPrice)}
                             </span>
                           </div>
-                          <div className="flex justify-between text-muted-foreground">
-                            <span>
+                          <div className="flex justify-between gap-2 text-muted-foreground">
+                            <span className="min-w-0 break-words">
                               Ongkir
                               {order.selectedCourier && order.selectedService
                                 ? ` (${order.selectedCourier.toUpperCase()} · ${order.selectedService.toUpperCase()})`
                                 : ""}
                             </span>
-                            <span className="tabular-nums text-foreground">
+                            <span className="shrink-0 tabular-nums text-foreground">
                               {formatRupiah(order.quotedShippingCost)}
                             </span>
                           </div>
                         </>
                       )}
-                    <div className="flex items-baseline justify-between">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="tabular-nums text-muted-foreground">
                         Dipesan{" "}
                         <time dateTime={order.createdAt}>
@@ -535,16 +529,16 @@ export default function FloristSupplierStocksPage() {
                 </div>
 
                 {order.status === "PENDING" && (
-                  <div className="space-y-2 pt-2 border-t border-border">
+                  <div className="space-y-2 border-t border-border pt-2">
                     <p className="text-xs text-warning">
-                      Belum dibayar atau menunggu verifikasi pembayaran.
+                      Menunggu pembayaran.
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         disabled={payingId === order.id}
                         onClick={() => openPayment(order.id)}
-                        className="rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                        className="inline-flex min-h-10 items-center justify-center rounded-sm bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:min-h-8"
                       >
                         {payingId === order.id ? "Menyiapkan pembayaran..." : "Bayar Sekarang"}
                       </button>
@@ -552,7 +546,7 @@ export default function FloristSupplierStocksPage() {
                         type="button"
                         disabled={checkingId === order.id}
                         onClick={() => handleCheckStatus(order.id)}
-                        className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-container transition-colors disabled:opacity-50"
+                        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container disabled:opacity-50 sm:min-h-8"
                       >
                         {checkingId === order.id && (
                           <Loader2 className="h-3 w-3 animate-spin text-primary" aria-hidden="true" />
@@ -564,9 +558,9 @@ export default function FloristSupplierStocksPage() {
                 )}
 
                 {order.status === "PAID" && !order.biteshipOrderId && (
-                  <div className="pt-2 border-t border-border">
+                  <div className="border-t border-border pt-2">
                     <p className="text-xs font-medium text-primary">
-                      Lunas 100% terverifikasi • Menunggu supplier menyiapkan pengiriman kurir.
+                      Lunas · Menunggu pengiriman supplier.
                     </p>
                   </div>
                 )}
@@ -579,7 +573,7 @@ export default function FloristSupplierStocksPage() {
                       <button
                         type="button"
                         onClick={() => setTrackingPurchase(order)}
-                        className="inline-flex min-h-8 items-center justify-center rounded-sm border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
+                        className="inline-flex min-h-10 items-center justify-center rounded-sm border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 sm:min-h-8"
                       >
                         Lacak Posisi Bunga
                       </button>
@@ -587,7 +581,7 @@ export default function FloristSupplierStocksPage() {
                         href={`/api/supplier/shipments/${order.id}/label`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-8 items-center justify-center rounded-sm border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+                        className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:min-h-8"
                         title="Cetak Label Pengiriman AWB"
                       >
                         Label
@@ -598,7 +592,7 @@ export default function FloristSupplierStocksPage() {
                           type="button"
                           disabled={receivingId === order.id}
                           onClick={() => handleReceivePurchase(order)}
-                          className="inline-flex items-center gap-1.5 rounded-sm bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:min-h-8"
                         >
                           {receivingId === order.id && (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -611,8 +605,8 @@ export default function FloristSupplierStocksPage() {
                 )}
 
                 {order.status === "DELIVERED" && (
-                  <p className="text-xs font-medium text-foreground pt-1">
-                    Bunga telah diterima • Stok masuk ke inventaris bahan baku florist.
+                  <p className="pt-1 text-xs font-medium text-foreground">
+                    Diterima · Stok telah masuk inventori.
                   </p>
                 )}
                 {order.status === "CANCELLED" && (
@@ -673,11 +667,6 @@ export default function FloristSupplierStocksPage() {
                           {stock.name.slice(0, 2).toUpperCase()}
                         </div>
                       )}
-                      <div className="absolute right-3 top-3">
-                        <span className="inline-flex items-center rounded-full border border-primary/20 bg-surface/90 px-2.5 py-0.5 text-[11px] font-bold text-primary backdrop-blur-xs">
-                          Ready Stock
-                        </span>
-                      </div>
                     </div>
 
                     <div className="p-5 pb-0">
@@ -725,7 +714,7 @@ export default function FloristSupplierStocksPage() {
                       onClick={() => openBuyModal(stock)}
                       className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                     >
-                      Beli Pasokan Sekarang
+                      Beli Pasokan
                     </button>
                   </div>
                 </article>
@@ -758,11 +747,10 @@ export default function FloristSupplierStocksPage() {
         isOpen={isBuyModalOpen && Boolean(selectedStock)}
         onClose={() => setIsBuyModalOpen(false)}
         headerVariant="dark"
-        kicker="Pengadaan B2B"
         title="Beli Bunga Langsung"
         subtitle={
           selectedStock
-            ? `${selectedStock.name} dari ${selectedStock.supplier.name}`
+            ? `${selectedStock.name} · ${selectedStock.supplier.name}`
             : undefined
         }
         size="sm"
@@ -887,23 +875,23 @@ export default function FloristSupplierStocksPage() {
                     return (
                       <label
                         key={rate.rate_id}
-                        className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 transition-colors ${
+                        className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 transition-colors ${
                           isSelected
                             ? "border-primary bg-primary/5"
                             : "border-border bg-card hover:bg-surface-container-low"
                         }`}
                       >
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
                           <input
                             type="radio"
                             name="b2b_courier_rate"
                             value={rate.rate_id}
                             checked={isSelected}
                             onChange={() => setSelectedRateId(rate.rate_id)}
-                            className="text-primary focus:ring-primary"
+                            className="shrink-0 text-primary focus:ring-primary"
                           />
-                          <div>
-                            <p className="text-xs font-bold text-foreground">
+                          <div className="min-w-0">
+                            <p className="break-words text-xs font-bold text-foreground">
                               {rate.courier.name} · {rate.courier.service_name}
                             </p>
                             <p className="text-[11px] text-muted-foreground">
@@ -911,7 +899,7 @@ export default function FloristSupplierStocksPage() {
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-bold tabular-nums text-primary">
+                        <span className="shrink-0 text-xs font-bold tabular-nums text-primary">
                           {formatRupiah(rate.price)}
                         </span>
                       </label>
@@ -949,11 +937,11 @@ export default function FloristSupplierStocksPage() {
               </div>
             </dl>
 
-            <div className="flex justify-end gap-3 border-t border-border pt-3">
+            <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-3 sm:flex-row sm:justify-end sm:gap-3">
               <button
                 type="button"
                 onClick={() => setIsBuyModalOpen(false)}
-                className="rounded-sm border border-border px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
               >
                 Batal
               </button>
@@ -962,7 +950,7 @@ export default function FloristSupplierStocksPage() {
                 disabled={
                   isSubmitting || isFetchingRates || !selectedShippingRate
                 }
-                className="inline-flex items-center gap-2 rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
               >
                 {isSubmitting && (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

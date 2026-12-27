@@ -18,10 +18,10 @@ interface ModalProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<ModalProps["size"]>, string> = {
-  sm: "w-[min(calc(100dvw-2rem),28rem)]",
-  md: "w-[min(calc(100dvw-2rem),42rem)]",
-  lg: "w-[min(calc(100dvw-2rem),56rem)]",
-  xl: "w-[min(calc(100dvw-2rem),64rem)]",
+  sm: "w-[min(calc(100dvw-1.5rem),28rem)]",
+  md: "w-[min(calc(100dvw-1.5rem),42rem)]",
+  lg: "w-[min(calc(100dvw-1.5rem),56rem)]",
+  xl: "w-[min(calc(100dvw-1.5rem),64rem)]",
 };
 
 /** Native top-layer modal dialog with closedby light-dismiss and Safari pointer fallback. */
@@ -110,12 +110,12 @@ export default function Modal({
           onClose();
         }
       }}
-      className={`${SIZE_CLASSES[size]} m-auto! max-h-[min(85dvh,52rem)] rounded-2xl border border-border bg-card p-0 text-card-foreground`}
+      className={`${SIZE_CLASSES[size]} m-auto! max-h-[min(90dvh,52rem)] rounded-2xl border border-border bg-card p-0 text-card-foreground`}
     >
       {isOpen ? (
-        <div className="flex max-h-[min(85dvh,52rem)] flex-col overflow-hidden">
+        <div className="flex max-h-[min(90dvh,52rem)] flex-col overflow-hidden">
           <div
-            className={`flex-shrink-0 px-6 py-5 ${
+            className={`flex-shrink-0 px-4 py-4 sm:px-6 sm:py-5 ${
               isDarkHeader
                 ? "bg-surface-dark text-white"
                 : "border-b border-border bg-surface-container-low text-foreground"
@@ -154,7 +154,7 @@ export default function Modal({
               <button
                 type="button"
                 onClick={onClose}
-                className={`inline-flex h-9 w-9 flex-shrink-0 cursor-pointer items-center justify-center rounded-xs transition-colors ${
+                className={`inline-flex h-10 w-10 flex-shrink-0 cursor-pointer items-center justify-center rounded-xs transition-colors ${
                   isDarkHeader
                     ? "text-white/75 hover:bg-white/10 hover:text-white"
                     : "text-muted-foreground hover:bg-surface-container hover:text-foreground"
@@ -168,13 +168,13 @@ export default function Modal({
           </div>
 
           <div
-            className={`min-h-0 flex-1 overflow-y-auto p-6 ${bodyClassName}`.trim()}
+            className={`min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 ${bodyClassName}`.trim()}
           >
             {children}
           </div>
 
           {footer && (
-            <div className="flex flex-shrink-0 items-center justify-end gap-3 border-t border-border bg-surface-container-low px-6 py-4">
+            <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-border bg-surface-container-low px-4 py-3.5 sm:gap-3 sm:px-6 sm:py-4">
               {footer}
             </div>
           )}

@@ -148,8 +148,7 @@ export default function ProduceModal({
       onClose={handleClose}
       size="md"
       headerVariant="dark"
-      kicker="Produksi Buket"
-      title={product.name}
+      title={`Produksi: ${product.name}`}
       subtitle={`Stok saat ini: ${product.stock} unit`}
       footer={
         <>
@@ -217,7 +216,7 @@ export default function ProduceModal({
                   type="button"
                   disabled={isProducing || !hasBOM}
                   onClick={() => setQuantity(presetQty)}
-                  className={`rounded-sm border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${
+                  className={`min-h-10 rounded-sm border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors sm:min-h-8 sm:px-2.5 sm:py-1 ${
                     quantity === presetQty
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card text-muted-foreground hover:text-foreground"
@@ -234,7 +233,7 @@ export default function ProduceModal({
               htmlFor="produce-quantity-input"
               className="mb-1.5 block text-xs font-medium text-foreground"
             >
-              Berapa unit buket yang ingin dirakit?
+              Jumlah unit
             </label>
             <input
               id="produce-quantity-input"
@@ -303,7 +302,7 @@ export default function ProduceModal({
                         {comp.quantity} {unit} per buket
                       </p>
                     </div>
-                    <div className="text-right tabular-nums">
+                    <div className="shrink-0 text-right tabular-nums">
                       <p
                         className={`text-sm font-semibold ${
                           sufficient ? "text-foreground" : "text-error"

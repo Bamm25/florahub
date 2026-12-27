@@ -192,11 +192,11 @@ export default function OrderDetailPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
       {/* Editorial Dark Masthead */}
-      <section className="rounded-[24px] border border-white/10 bg-surface-dark p-6 text-white sm:p-8">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-3">
+      <section className="rounded-[24px] border border-white/10 bg-surface-dark p-5 text-white sm:p-8">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
+          <div className="min-w-0 space-y-3">
             <nav aria-label="Breadcrumbs">
-              <ol className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
+              <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
                 <li>
                   <Link
                     href="/florist/orders"
@@ -206,20 +206,20 @@ export default function OrderDetailPage() {
                   </Link>
                 </li>
                 <li aria-hidden="true">/</li>
-                <li aria-current="page" className="font-mono text-kicker">
+                <li aria-current="page" className="break-all font-mono text-kicker">
                   {order.orderNumber}
                 </li>
               </ol>
             </nav>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Pesanan {order.orderNumber}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <h1 className="break-words text-xl font-bold tracking-tight text-white sm:text-3xl">
+                Pesanan <span className="break-all">{order.orderNumber}</span>
               </h1>
               {getStatusBadge(order.status)}
             </div>
 
-            <p className="text-xs tabular-nums text-white/70 sm:text-sm">
+            <p className="break-words text-xs tabular-nums text-white/70 sm:text-sm">
               Dibuat pada{" "}
               <time dateTime={order.createdAt}>
                 {formatDateTime(order.createdAt)}
@@ -228,12 +228,12 @@ export default function OrderDetailPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <button
               type="button"
               onClick={() => void handleRefreshOrder()}
               disabled={isRefreshing}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 sm:w-auto"
             >
               {isRefreshing && (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -243,17 +243,9 @@ export default function OrderDetailPage() {
             {order.status === "PAID" && !order.shipment && (
               <Link
                 href={`/florist/shipments?orderId=${order.id}`}
-                className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
               >
                 Buat Pengiriman
-              </Link>
-            )}
-            {order.shipment && (
-              <Link
-                href="/florist/shipments"
-                className="inline-flex min-h-11 items-center justify-center rounded-sm border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-              >
-                Kelola Pengiriman
               </Link>
             )}
           </div>
@@ -261,30 +253,27 @@ export default function OrderDetailPage() {
 
         {/* 5-Step Fulfillment Tracker */}
         {!isCancelled && (
-          <TrackingProgressTrack
-            steps={ORDER_STEPS.map((step) => step.label)}
-            activeStepIndex={activeStepIndex}
-            isCompletedAll={order.status === "DELIVERED"}
-            ariaLabel="Tahapan pemrosesan pesanan"
-            className="mt-7 pt-6"
-          />
+          <div className="min-w-0 overflow-x-auto overscroll-x-contain">
+            <TrackingProgressTrack
+              steps={ORDER_STEPS.map((step) => step.label)}
+              activeStepIndex={activeStepIndex}
+              isCompletedAll={order.status === "DELIVERED"}
+              ariaLabel="Tahapan pemrosesan pesanan"
+              className="mt-7 min-w-70 pt-6"
+            />
+          </div>
         )}
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Kolom Utama */}
-        <div className="space-y-6 lg:col-span-8">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
           {/* Daftar Produk */}
-          <section className="rounded-2xl border border-border bg-surface p-6">
-            <div className="mb-5 flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <h2 className="text-base font-bold tracking-tight text-foreground">
-                  Produk yang Dipesan
-                </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Rincian rangkaian bunga untuk disiapkan studio.
-                </p>
-              </div>
+          <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+              <h2 className="text-base font-bold tracking-tight text-foreground">
+                Produk yang Dipesan
+              </h2>
               <span className="rounded-full border border-border bg-surface-container-low px-3 py-1 text-xs font-semibold tabular-nums text-foreground">
                 {order.items.reduce((sum, item) => sum + item.quantity, 0)} unit
               </span>
@@ -294,9 +283,9 @@ export default function OrderDetailPage() {
               {order.items.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
+                  className="flex items-start gap-3 py-4 first:pt-0 last:pb-0 sm:items-center sm:gap-4"
                 >
-                  <div className="relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low">
+                  <div className="relative aspect-[4/5] w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container-low sm:w-16">
                     <Image
                       src={item.product.image}
                       alt={item.product.name}
@@ -306,29 +295,31 @@ export default function OrderDetailPage() {
                       className="object-cover"
                     />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    {item.product.slug ? (
-                      <Link
-                        href={`/products/${item.product.slug}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
-                      >
-                        {item.product.name}
-                      </Link>
-                    ) : (
-                      <h3 className="truncate text-sm font-semibold text-foreground">
-                        {item.product.name}
-                      </h3>
-                    )}
-                    <p className="mt-1 text-xs tabular-nums text-muted-foreground">
-                      {formatRupiah(item.price)} × {item.quantity}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-sm font-bold tabular-nums text-foreground">
-                      {formatRupiah(item.price * item.quantity)}
-                    </p>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                    <div className="min-w-0 flex-1">
+                      {item.product.slug ? (
+                        <Link
+                          href={`/products/${item.product.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block break-words text-sm font-semibold text-foreground hover:text-primary hover:underline sm:truncate"
+                        >
+                          {item.product.name}
+                        </Link>
+                      ) : (
+                        <h3 className="break-words text-sm font-semibold text-foreground sm:truncate">
+                          {item.product.name}
+                        </h3>
+                      )}
+                      <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                        {formatRupiah(item.price)} × {item.quantity}
+                      </p>
+                    </div>
+                    <div className="shrink-0 sm:text-right">
+                      <p className="text-sm font-bold tabular-nums text-foreground">
+                        {formatRupiah(item.price * item.quantity)}
+                      </p>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -337,27 +328,22 @@ export default function OrderDetailPage() {
 
           {/* Catatan Pesanan Customer */}
           {order.notes && (
-            <section className="rounded-2xl border border-border bg-surface p-6">
+            <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
               <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
                 Catatan Pesanan / Kartu Ucapan
               </h2>
-              <p className="mt-2.5 rounded-xl border border-border bg-surface-container-low p-4 text-sm leading-relaxed text-foreground">
+              <p className="mt-2.5 break-words rounded-xl border border-border bg-surface-container-low p-4 text-sm leading-relaxed text-foreground">
                 {order.notes}
               </p>
             </section>
           )}
 
           {/* Informasi Pengiriman & Riwayat Pelacakan */}
-          <section className="rounded-2xl border border-border bg-surface p-6">
+          <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-              <div>
-                <h2 className="text-base font-bold tracking-tight text-foreground">
-                  Informasi & Riwayat Pengiriman
-                </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Status logistik dan kronologi perjalanan paket dari awal hingga akhir.
-                </p>
-              </div>
+              <h2 className="text-base font-bold tracking-tight text-foreground">
+                Informasi & Riwayat Pengiriman
+              </h2>
               <div className="flex flex-wrap items-center gap-2">
                 {order.shipment &&
                   (Boolean(order.shipment.id) ||
@@ -367,7 +353,7 @@ export default function OrderDetailPage() {
                       href={`/api/florist/shipments/${order.shipment.id}/label`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-9 items-center rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+                      className="inline-flex min-h-10 items-center rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:min-h-9"
                     >
                       Cetak Label
                     </a>
@@ -378,23 +364,23 @@ export default function OrderDetailPage() {
 
             {order.shipment ? (
               <div className="mb-6 grid gap-3 rounded-xl border border-border bg-surface-container-low/60 p-4 text-sm sm:grid-cols-2">
-                <div>
+                <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Ekspedisi & Layanan
                   </p>
-                  <p className="mt-1 font-semibold text-foreground">
+                  <p className="mt-1 break-words font-semibold text-foreground">
                     {order.shipment.courier.toUpperCase()}
                     {order.shipment.service ? ` · ${order.shipment.service}` : ""}
                   </p>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Nomor Resi (AWB)
                   </p>
                   {order.shipment.trackingNumber ? (
-                    <div className="mt-1 flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-foreground">
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className="break-all font-mono text-xs font-bold text-foreground">
                         {order.shipment.trackingNumber}
                       </span>
                       <button
@@ -402,7 +388,7 @@ export default function OrderDetailPage() {
                         onClick={() =>
                           handleCopyResi(order.shipment!.trackingNumber!)
                         }
-                        className="inline-flex items-center gap-1 rounded-sm border border-border bg-card px-2 py-1 text-[11px] font-semibold text-foreground transition-colors hover:bg-surface"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-foreground transition-colors hover:bg-surface"
                       >
                         {copiedResi ? (
                           <>
@@ -447,25 +433,12 @@ export default function OrderDetailPage() {
                 )}
               </div>
             ) : (
-              <div className="mb-6 flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-xs text-foreground">
-                  <p className="font-semibold">
-                    Resi pengiriman belum diterbitkan
-                  </p>
-                  <p className="mt-0.5 text-muted-foreground">
-                    {order.status === "PAID"
-                      ? "Pembayaran telah lunas. Segera buat pengiriman kurir agar pesanan dapat dijemput."
-                      : "Pengiriman dapat dibuat setelah pembayaran pesanan terverifikasi lunas."}
-                  </p>
-                </div>
-                {order.status === "PAID" && (
-                  <Link
-                    href={`/florist/shipments?orderId=${order.id}`}
-                    className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                  >
-                    Terbitkan Resi
-                  </Link>
-                )}
+              <div className="mb-6 rounded-xl border border-warning/30 bg-warning/[0.04] px-4 py-3 text-xs text-foreground">
+                <p className="font-semibold">
+                  {order.status === "PAID"
+                    ? "Pembayaran lunas — resi pengiriman belum diterbitkan."
+                    : "Menunggu pembayaran lunas sebelum resi pengiriman dapat dibuat."}
+                </p>
               </div>
             )}
 
@@ -516,34 +489,31 @@ export default function OrderDetailPage() {
         </div>
 
         {/* Sidebar Kanan */}
-        <div className="space-y-6 lg:col-span-4">
+        <div className="min-w-0 space-y-6 lg:col-span-4">
           {/* Dark Sticky Payment Receipt */}
-          <section className="rounded-2xl border border-white/10 bg-surface-dark p-6 text-white">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-kicker">
-              Ringkasan Tagihan
-            </p>
-            <h2 className="mt-1 text-lg font-bold tracking-tight text-white">
+          <section className="rounded-2xl border border-white/10 bg-surface-dark p-5 text-white sm:p-6">
+            <h2 className="text-base font-bold tracking-tight text-white">
               Rincian Pembayaran
             </h2>
 
             <dl className="mt-5 space-y-3 text-sm">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <dt className="text-white/70">Subtotal Produk</dt>
-                <dd className="font-medium tabular-nums text-white">
+                <dd className="shrink-0 font-medium tabular-nums text-white">
                   {formatRupiah(subtotal)}
                 </dd>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <dt className="text-white/70">Biaya Pengiriman</dt>
-                <dd className="font-medium tabular-nums text-white">
+                <dd className="shrink-0 font-medium tabular-nums text-white">
                   {formatRupiah(order.shippingCost)}
                 </dd>
               </div>
               {order.shippingCourier &&
                 order.shippingCourier.toLowerCase() !== "default" && (
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-3">
                     <dt className="text-white/70">Kurir Pilihan</dt>
-                    <dd className="font-medium uppercase text-white">
+                    <dd className="break-words text-right font-medium uppercase text-white">
                       {order.shippingCourier}
                       {order.shippingService
                         ? ` · ${order.shippingService}`
@@ -551,7 +521,7 @@ export default function OrderDetailPage() {
                     </dd>
                   </div>
                 )}
-              <div className="flex items-baseline justify-between border-t border-white/10 pt-3.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-white/10 pt-3.5">
                 <dt className="font-semibold text-white">Total Pembayaran</dt>
                 <dd className="text-xl font-bold tabular-nums text-kicker">
                   {formatRupiah(order.totalAmount)}
@@ -561,13 +531,13 @@ export default function OrderDetailPage() {
 
             {order.payment && (
               <dl className="mt-5 space-y-2.5 border-t border-white/10 pt-4 text-xs">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <dt className="text-white/65">Metode Pembayaran</dt>
-                  <dd className="font-semibold text-white">
+                  <dd className="text-right font-semibold text-white">
                     {formatPaymentMethod(order.payment.method)}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <dt className="text-white/65">Status Verifikasi</dt>
                   <dd>
                     {getStatusBadge(
@@ -579,7 +549,7 @@ export default function OrderDetailPage() {
                   </dd>
                 </div>
                 {order.payment.paidAt && (
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <dt className="text-white/65">Waktu Lunas</dt>
                     <dd className="tabular-nums text-white/90">
                       {formatDate(order.payment.paidAt)}
@@ -591,13 +561,13 @@ export default function OrderDetailPage() {
           </section>
 
           {/* Informasi Customer */}
-          <section className="rounded-2xl border border-border bg-surface p-6">
+          <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
             <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Informasi Customer
             </h2>
             <div className="mt-3 space-y-1 text-sm">
-              <p className="font-semibold text-foreground">{order.user.name}</p>
-              <p className="text-xs text-muted-foreground">{order.user.email}</p>
+              <p className="break-words font-semibold text-foreground">{order.user.name}</p>
+              <p className="break-all text-xs text-muted-foreground">{order.user.email}</p>
               {order.user.phone && (
                 <p className="text-xs tabular-nums text-muted-foreground">
                   {order.user.phone}
@@ -608,8 +578,8 @@ export default function OrderDetailPage() {
 
           {/* Alamat Tujuan */}
           {order.shippingAddress && (
-            <section className="rounded-2xl border border-border bg-surface p-6">
-              <div className="flex items-center justify-between gap-2">
+            <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Alamat Tujuan Pengiriman
                 </h2>
@@ -620,16 +590,16 @@ export default function OrderDetailPage() {
                 )}
               </div>
               <div className="mt-3 space-y-1 text-sm text-foreground">
-                <p className="font-semibold">
+                <p className="break-words font-semibold">
                   {order.shippingAddress.recipientName}
                 </p>
                 <p className="text-xs tabular-nums text-muted-foreground">
                   {order.shippingAddress.phone}
                 </p>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                <p className="mt-2 break-words text-xs leading-relaxed text-muted-foreground">
                   {order.shippingAddress.fullAddress}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="break-words text-xs text-muted-foreground">
                   {order.shippingAddress.city}, {order.shippingAddress.province}{" "}
                   {order.shippingAddress.postalCode}
                 </p>

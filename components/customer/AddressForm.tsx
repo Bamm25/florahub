@@ -266,7 +266,7 @@ export default function AddressForm({
 
         <label
           htmlFor="isDefault"
-          className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface-container-low px-4 py-3"
+          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface-container-low px-4 py-3"
         >
           <input
             type="checkbox"
@@ -275,7 +275,7 @@ export default function AddressForm({
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, isDefault: e.target.checked }))
             }
-            className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
+            className="h-4 w-4 shrink-0 rounded border-border accent-primary"
           />
           <span className="text-sm font-medium text-foreground">
             Jadikan alamat utama
@@ -287,14 +287,14 @@ export default function AddressForm({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="btn-secondary h-11 px-5 py-0 text-sm"
+            className="btn-secondary h-11 w-full px-5 py-0 text-sm sm:w-auto"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="btn-primary h-11 px-6 py-0 text-sm disabled:cursor-not-allowed"
+            className="btn-primary h-11 w-full px-6 py-0 text-sm disabled:cursor-not-allowed sm:w-auto"
           >
             {isSubmitting ? "Menyimpan..." : "Simpan alamat"}
           </button>

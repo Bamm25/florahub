@@ -41,7 +41,6 @@ export default function OrderTrackingPage({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copiedResi, setCopiedResi] = useState(false);
-  const [copiedOrderId, setCopiedOrderId] = useState(false);
   const [showConfirmDelivery, setShowConfirmDelivery] = useState(false);
   const [isConfirmingDelivery, setIsConfirmingDelivery] = useState(false);
   const [confirmFeedback, setConfirmFeedback] = useState<{
@@ -49,12 +48,10 @@ export default function OrderTrackingPage({
     message: string;
   } | null>(null);
   const resiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const orderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (resiTimerRef.current) clearTimeout(resiTimerRef.current);
-      if (orderTimerRef.current) clearTimeout(orderTimerRef.current);
     };
   }, []);
 
@@ -140,17 +137,6 @@ export default function OrderTrackingPage({
       setCopiedResi(true);
       if (resiTimerRef.current) clearTimeout(resiTimerRef.current);
       resiTimerRef.current = setTimeout(() => setCopiedResi(false), 2000);
-    } catch {
-      // Browser menolak akses clipboard
-    }
-  };
-
-  const handleCopyOrderId = async (orderNumber: string) => {
-    try {
-      await navigator.clipboard.writeText(orderNumber);
-      setCopiedOrderId(true);
-      if (orderTimerRef.current) clearTimeout(orderTimerRef.current);
-      orderTimerRef.current = setTimeout(() => setCopiedOrderId(false), 2000);
     } catch {
       // Browser menolak akses clipboard
     }
@@ -298,7 +284,7 @@ export default function OrderTrackingPage({
               <li>
                 <Link
                   href={`/orders/${orderId}`}
-                  className="font-mono underline-offset-4 transition-colors hover:text-white hover:underline"
+                  className="break-all font-mono underline-offset-4 transition-colors hover:text-white hover:underline"
                 >
                   #{order.orderNumber}
                 </Link>
@@ -319,10 +305,10 @@ export default function OrderTrackingPage({
           </nav>
 
           <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div>
+            <div className="min-w-0">
               <h1
                 id="tracking-heading"
-                className="text-2xl font-extrabold tracking-tight text-white sm:text-4xl"
+                className="break-words text-2xl font-extrabold tracking-tight text-white sm:text-4xl"
               >
                 {isCancelled ? (
                   "Pesanan Dibatalkan"
@@ -337,8 +323,8 @@ export default function OrderTrackingPage({
                   </>
                 )}
               </h1>
-              <p className="mt-2 text-xs text-white/70 sm:text-sm">
-                <span className="font-mono">#{order.orderNumber}</span> ·{" "}
+              <p className="mt-2 break-words text-xs text-white/70 sm:text-sm">
+                <span className="break-all font-mono">#{order.orderNumber}</span> ·{" "}
                 {courierDisplayName}
               </p>
             </div>
@@ -368,27 +354,6 @@ export default function OrderTrackingPage({
                   <span>Peta Kurir</span>
                 </a>
               )}
-
-              <button
-                type="button"
-                onClick={() => void handleCopyOrderId(order.orderNumber)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-              >
-                {copiedOrderId ? (
-                  <>
-                    <Check
-                      className="h-3.5 w-3.5 text-kicker"
-                      aria-hidden="true"
-                    />
-                    <span role="status">Tersalin</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Salin No. Pesanan</span>
-                  </>
-                )}
-              </button>
 
               <button
                 type="button"
@@ -423,17 +388,17 @@ export default function OrderTrackingPage({
           {confirmFeedback && (
             <div
               role={confirmFeedback.type === "error" ? "alert" : "status"}
-              className={`mb-6 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+              className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
                 confirmFeedback.type === "error"
                   ? "border-error/30 bg-error/10 text-error"
                   : "border-primary/30 bg-primary/10 text-foreground"
               }`}
             >
-              <span>{confirmFeedback.message}</span>
+              <span className="min-w-0 flex-1">{confirmFeedback.message}</span>
               <button
                 type="button"
                 onClick={() => setConfirmFeedback(null)}
-                className="text-xs font-semibold underline"
+                className="min-h-9 shrink-0 px-1 text-xs font-semibold underline"
               >
                 Tutup
               </button>
@@ -441,12 +406,12 @@ export default function OrderTrackingPage({
           )}
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start xl:gap-12">
+        <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-8 xl:gap-12">
           {/* Kolom Kiri */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <section
               aria-labelledby="courier-heading"
-              className="rounded-2xl border border-border bg-card p-6"
+              className="rounded-2xl border border-border bg-card p-4 sm:p-6"
             >
               <h2
                 id="courier-heading"
@@ -457,7 +422,7 @@ export default function OrderTrackingPage({
               <dl className="space-y-4 text-sm">
                 <div>
                   <dt className="text-xs text-muted-foreground">Kurir</dt>
-                  <dd className="mt-0.5 font-semibold text-foreground">
+                  <dd className="mt-0.5 break-words font-semibold text-foreground">
                     {courierDisplayName}
                     {shipment?.service ? (
                       <span className="ml-1.5 font-normal text-muted-foreground">
@@ -471,8 +436,8 @@ export default function OrderTrackingPage({
                   <dt className="text-xs text-muted-foreground">Nomor Resi</dt>
                   <dd className="mt-1">
                     {shipment?.trackingNumber ? (
-                      <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-container-low px-3.5 py-2.5">
-                        <span className="font-mono text-xs font-semibold text-foreground">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-container-low px-3.5 py-2">
+                        <span className="min-w-0 break-all font-mono text-xs font-semibold text-foreground">
                           {shipment.trackingNumber}
                         </span>
                         <button
@@ -481,7 +446,7 @@ export default function OrderTrackingPage({
                             void handleCopyResi(shipment.trackingNumber!)
                           }
                           aria-label={`Salin nomor resi ${shipment.trackingNumber}`}
-                          className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
+                          className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
                         >
                           {copiedResi ? (
                             <>
@@ -509,7 +474,7 @@ export default function OrderTrackingPage({
             {order.address && (
               <section
                 aria-labelledby="destination-heading"
-                className="rounded-2xl border border-border bg-card p-6"
+                className="rounded-2xl border border-border bg-card p-4 sm:p-6"
               >
                 <h2
                   id="destination-heading"
@@ -517,17 +482,17 @@ export default function OrderTrackingPage({
                 >
                   Alamat Tujuan
                 </h2>
-                <p className="text-sm font-medium text-foreground">
+                <p className="break-words text-sm font-medium text-foreground">
                   {order.address.recipientName}
                   <span className="mx-1.5 text-muted-foreground">·</span>
                   <span className="font-normal tabular-nums text-muted-foreground">
                     {order.address.phone}
                   </span>
                 </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 break-words text-sm leading-relaxed text-muted-foreground">
                   {order.address.fullAddress}
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="break-words text-sm text-muted-foreground">
                   {order.address.city}, {order.address.province}
                 </p>
               </section>
@@ -537,7 +502,7 @@ export default function OrderTrackingPage({
           {/* Kolom Kanan: Timeline Vertikal */}
           <section
             aria-labelledby="timeline-heading"
-            className="rounded-2xl border border-border bg-card p-6 sm:p-7"
+            className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-7"
           >
             <h2
               id="timeline-heading"
@@ -546,7 +511,7 @@ export default function OrderTrackingPage({
               Riwayat Pengiriman
             </h2>
 
-            <ol className="relative ml-3 space-y-6 border-l border-border pl-6">
+            <ol className="relative ml-2.5 space-y-5 border-l border-border pl-6 sm:ml-3 sm:space-y-6">
               {events.map((ev, index) => {
                 const isFirst = index === 0;
                 const isCancelledEvent = Boolean(ev.isCancelled);
@@ -572,7 +537,7 @@ export default function OrderTrackingPage({
                         {ev.dateStr} · {ev.timeStr}
                       </time>
                       <p
-                        className={`mt-0.5 text-sm ${
+                        className={`mt-0.5 break-words text-sm ${
                           isCancelledEvent
                             ? "font-semibold text-error"
                             : isFirst
@@ -582,7 +547,7 @@ export default function OrderTrackingPage({
                       >
                         {ev.statusTitle}
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">
                         {ev.description}
                       </p>
                     </div>

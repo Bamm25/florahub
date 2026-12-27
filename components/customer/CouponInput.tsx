@@ -31,7 +31,7 @@ export default function CouponInput({
 }: CouponInputProps) {
   return (
     <section
-      className="rounded-2xl border border-border bg-card p-5 sm:p-6"
+      className="rounded-2xl border border-border bg-card p-4 sm:p-6"
       aria-labelledby="coupon-heading"
     >
       <h2
@@ -56,8 +56,8 @@ export default function CouponInput({
 
       {appliedCoupon ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-container-low p-4">
-          <div>
-            <p className="font-mono text-sm font-bold tracking-wider text-foreground">
+          <div className="min-w-0">
+            <p className="break-all font-mono text-sm font-bold tracking-wider text-foreground">
               {appliedCoupon.code}
             </p>
             <p className="text-xs tabular-nums text-muted-foreground">
@@ -67,7 +67,7 @@ export default function CouponInput({
           <button
             type="button"
             onClick={onRemove}
-            className="min-h-9 px-2 text-xs font-semibold text-error underline-offset-4 hover:underline"
+            className="min-h-10 shrink-0 px-2.5 text-xs font-semibold text-error underline-offset-4 hover:underline"
           >
             Hapus
           </button>
@@ -99,12 +99,12 @@ export default function CouponInput({
             enterKeyHint="done"
             aria-invalid={Boolean(couponError)}
             aria-describedby={couponError ? "coupon-error" : undefined}
-            className="h-11 flex-1 rounded-xl border border-border bg-input px-3.5 font-mono text-sm uppercase tracking-wider text-foreground placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-input px-3.5 font-mono text-sm uppercase tracking-wider text-foreground placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
           />
           <button
             type="submit"
             disabled={isValidatingCoupon}
-            className="btn-primary h-11 px-7 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary h-11 w-full px-6 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-7"
           >
             {isValidatingCoupon ? "Mengecek..." : "Terapkan"}
           </button>

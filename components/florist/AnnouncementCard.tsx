@@ -59,11 +59,6 @@ export default function AnnouncementCard({
               {announcement.flowerName.slice(0, 2).toUpperCase()}
             </div>
           )}
-          <div className="absolute right-3 top-3">
-            <span className="inline-flex items-center rounded-md bg-primary/90 px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground backdrop-blur-xs">
-              Aktif
-            </span>
-          </div>
         </div>
 
         <div className="space-y-3 p-5">
@@ -94,7 +89,7 @@ export default function AnnouncementCard({
           </div>
 
           <div className="space-y-2 border-t border-border/80 pt-3">
-            <div className="flex items-baseline justify-between">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-xs text-muted-foreground">
                 Harga per Tangkai
               </span>
@@ -103,7 +98,7 @@ export default function AnnouncementCard({
               </span>
             </div>
             <div className="space-y-1.5">
-              <div className="flex justify-between text-xs">
+              <div className="flex flex-wrap justify-between gap-2 text-xs">
                 <span className="text-muted-foreground">Sisa Kuota</span>
                 <span className="font-semibold tabular-nums text-foreground">
                   {available.toLocaleString("id-ID")} /{" "}

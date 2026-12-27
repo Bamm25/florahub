@@ -41,7 +41,7 @@ export function CheckoutSummary({
 
   return (
     <section
-      className="sticky top-24 overflow-hidden rounded-2xl border border-white/10 bg-surface-dark p-6 text-white sm:p-7"
+      className="overflow-hidden rounded-2xl border border-white/10 bg-surface-dark p-5 text-white sm:p-7 lg:sticky lg:top-24"
       aria-labelledby="checkout-summary-heading"
     >
       <h2
@@ -52,15 +52,15 @@ export function CheckoutSummary({
       </h2>
 
       <dl className="mt-5 space-y-3.5 border-t border-white/10 pt-5 text-sm">
-        <div className="flex items-center justify-between text-white/75">
-          <dt>Subtotal ({itemCount} produk)</dt>
-          <dd className="font-semibold tabular-nums text-white">
+        <div className="flex items-center justify-between gap-3 text-white/75">
+          <dt className="min-w-0">Subtotal ({itemCount} produk)</dt>
+          <dd className="shrink-0 font-semibold tabular-nums text-white">
             {formatRupiah(subtotal)}
           </dd>
         </div>
-        <div className="flex items-center justify-between text-white/75">
-          <dt>Ongkos kirim</dt>
-          <dd className="font-semibold tabular-nums text-white">
+        <div className="flex items-center justify-between gap-3 text-white/75">
+          <dt className="shrink-0">Ongkos kirim</dt>
+          <dd className="shrink-0 font-semibold tabular-nums text-white">
             {isCalculatingShipping ? (
               <span className="text-xs font-normal text-white/60">
                 Menghitung...
@@ -71,20 +71,20 @@ export function CheckoutSummary({
           </dd>
         </div>
         {discount > 0 && appliedCoupon && (
-          <div className="flex items-center justify-between text-success">
-            <dt className="text-xs uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-3 text-success">
+            <dt className="min-w-0 break-all text-xs uppercase tracking-wider">
               Diskon ({appliedCoupon.code})
             </dt>
-            <dd className="font-semibold tabular-nums">
+            <dd className="shrink-0 font-semibold tabular-nums">
               -{formatRupiah(discount)}
             </dd>
           </div>
         )}
       </dl>
 
-      <div className="mt-6 flex items-baseline justify-between border-t border-white/10 pt-6">
+      <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-white/10 pt-6">
         <span className="text-sm font-medium text-white/75">Total</span>
-        <p className="text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">
+        <p className="break-words text-xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">
           {formatRupiah(finalTotal)}
         </p>
       </div>
@@ -93,7 +93,7 @@ export function CheckoutSummary({
         type="button"
         onClick={onCheckout}
         disabled={buttonDisabled}
-        className="btn-primary mt-6 w-full text-base font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-primary mt-6 w-full px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
       >
         {hasMultipleFlorists ? (
           <span>Pilih produk dari 1 toko</span>

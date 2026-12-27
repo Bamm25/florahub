@@ -34,22 +34,22 @@ export default function Pagination({
     return (
       <nav
         aria-label={ariaLabel}
-        className={`flex items-center justify-between gap-4 text-sm ${className}`.trim()}
+        className={`flex flex-wrap items-center justify-between gap-2 text-sm sm:gap-4 ${className}`.trim()}
       >
         <button
           type="button"
-          className="btn-secondary h-10 px-4 py-0 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-secondary h-10 px-3 py-0 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
           disabled={safePage <= 1 || disabled}
           onClick={() => onPageChange(Math.max(1, safePage - 1))}
         >
           Sebelumnya
         </button>
         <span className="text-xs font-medium tabular-nums text-muted-foreground">
-          Halaman {safePage} dari {totalPages}
+          Hal. {safePage} / {totalPages}
         </span>
         <button
           type="button"
-          className="btn-secondary h-10 px-4 py-0 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-secondary h-10 px-3 py-0 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
           disabled={safePage >= totalPages || disabled}
           onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
         >
@@ -62,19 +62,19 @@ export default function Pagination({
   return (
     <nav
       aria-label={ariaLabel}
-      className={`flex items-center justify-center gap-2 ${className}`.trim()}
+      className={`flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 ${className}`.trim()}
     >
       <button
         type="button"
         onClick={() => onPageChange(Math.max(1, safePage - 1))}
         disabled={safePage <= 1 || disabled}
         aria-label="Halaman sebelumnya"
-        className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50 sm:h-11 sm:w-11"
       >
         <ChevronLeft className="h-5 w-5" aria-hidden="true" />
       </button>
 
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-1">
         {Array.from({ length: totalPages }, (_, index) => {
           const page = index + 1;
           const showPage =
@@ -90,7 +90,7 @@ export default function Pagination({
                 onClick={() => onPageChange(page)}
                 disabled={disabled}
                 aria-current={safePage === page ? "page" : undefined}
-                className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border text-xs font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:w-10 sm:text-sm ${
                   safePage === page
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-surface hover:bg-surface-container"
@@ -106,7 +106,7 @@ export default function Pagination({
               <span
                 key={page}
                 aria-hidden="true"
-                className="px-2 text-muted-foreground"
+                className="px-1.5 text-muted-foreground sm:px-2"
               >
                 ...
               </span>

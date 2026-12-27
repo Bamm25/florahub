@@ -209,72 +209,66 @@ export default function SupplierShipmentsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
       {/* Header Halaman */}
-      <div className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Logistik &amp; Pengiriman Pasokan
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
+      <div className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
             Pengiriman
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Pilih kurir, terbitkan resi, cetak label, dan pantau pengiriman ke
-            florist.
+          <p className="mt-1.5 text-sm text-white/65 tabular-nums">
+            {readyCount} perlu resi · {shippedCount} dalam perjalanan
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            disabled={isRefreshing}
-            onClick={() => void fetchData(true)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-          >
-            {isRefreshing && (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            )}
-            <span>Segarkan Data</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={isRefreshing}
+          onClick={() => void fetchData(true)}
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-5 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 sm:w-auto"
+        >
+          {isRefreshing && (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          <span>Segarkan</span>
+        </button>
       </div>
 
       {/* Panel Statistik Pengiriman */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-2xl border border-border bg-surface">
-        <div className="p-5 border-b border-r lg:border-b-0 border-border">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-4">
+        <div className="min-w-0 border-b border-r border-border p-4 sm:p-5 lg:border-b-0">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Total Pengiriman
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-foreground">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {totalShipments}{" "}
-            <span className="text-xs font-normal tabular-nums text-muted-foreground">
+            <span className="inline-block text-xs font-normal tabular-nums text-muted-foreground">
               ({deliveredCount} selesai)
             </span>
           </p>
         </div>
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-            Perlu Dibuat Resi
+        <div className="min-w-0 border-b border-border p-4 sm:p-5 lg:border-b-0 lg:border-r">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
+            Perlu Resi
           </p>
           <p
-            className={`mt-2 text-3xl font-bold tabular-nums ${
+            className={`mt-2 break-words text-2xl font-bold tabular-nums sm:text-3xl ${
               readyCount > 0 ? "text-warning" : "text-foreground"
             }`}
           >
             {readyCount}
           </p>
         </div>
-        <div className="p-5 border-r border-border">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <div className="min-w-0 border-r border-border p-4 sm:p-5">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Menunggu Kurir
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-primary">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-primary sm:text-3xl">
             {bookedCount}
           </p>
         </div>
-        <div className="p-5">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <div className="min-w-0 p-4 sm:p-5">
+          <p className="text-[11px] font-medium uppercase leading-snug tracking-wider text-muted-foreground sm:text-xs">
             Dalam Perjalanan
           </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-primary">
+          <p className="mt-2 break-words text-2xl font-bold tabular-nums text-primary sm:text-3xl">
             {shippedCount}
           </p>
         </div>
@@ -283,13 +277,13 @@ export default function SupplierShipmentsPage() {
       {actionSuccess && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-success"
+          className="flex items-start justify-between gap-3 rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-success"
         >
-          <span>{actionSuccess}</span>
+          <span className="min-w-0 break-words">{actionSuccess}</span>
           <button
             type="button"
             onClick={() => setActionSuccess(null)}
-            className="text-xs font-semibold underline"
+            className="shrink-0 text-xs font-semibold underline"
           >
             Tutup
           </button>
@@ -306,7 +300,7 @@ export default function SupplierShipmentsPage() {
           },
           {
             id: "ready",
-            label: "Perlu dibuat resi",
+            label: "Perlu Resi",
             badge: readyCount,
           },
         ]}
@@ -326,7 +320,7 @@ export default function SupplierShipmentsPage() {
                 setShipmentsPage(1);
               }}
               placeholder="Cari order, florist, atau no. resi..."
-              className="max-w-md"
+              className="w-full lg:max-w-md"
             />
             <div className="flex flex-wrap gap-2">
               {["ALL", "PAID", "SHIPPED", "DELIVERED"].map((st) => {
@@ -340,7 +334,7 @@ export default function SupplierShipmentsPage() {
                       setStatusFilter(st);
                       setShipmentsPage(1);
                     }}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                    className={`min-h-10 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
                       isActive
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-surface text-muted-foreground hover:bg-surface-container-low hover:text-foreground"
@@ -370,33 +364,127 @@ export default function SupplierShipmentsPage() {
             }
             emptyDescription={
               searchQuery || statusFilter !== "ALL"
-                ? "Ubah kata kunci pencarian atau pilih filter status lainnya."
-                : "Daftar pengiriman akan tampil setelah pesanan florist lunas dan Anda menerbitkan resi."
+                ? "Ubah kata kunci atau filter status."
+                : "Pengiriman tampil setelah resi diterbitkan."
             }
             onRetry={() => void fetchData()}
           >
             <div className="space-y-4">
-              <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm min-w-[850px]">
+              {/* Daftar Kartu Pengiriman Mobile (< md) */}
+              <div className="space-y-3 md:hidden">
+                {paginatedShipments.map((s) => (
+                  <article
+                    key={s.id}
+                    className="space-y-3 rounded-2xl border border-border bg-surface p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="break-all font-mono text-xs font-bold text-foreground">
+                          {s.orderNumber}
+                        </p>
+                        <span className="mt-1 inline-block rounded bg-surface-container px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
+                          {s.orderType === "PREORDER"
+                            ? "Pre-Order Panen"
+                            : "Penjualan Stok"}
+                        </span>
+                      </div>
+                      <div className="min-w-0 [&_p]:break-all">
+                        <SupplierDeliveryStatus
+                          status={s.status}
+                          booked={true}
+                          bookedAt={s.shippedAt}
+                          deliveredAt={s.deliveredAt}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 border-t border-border pt-3 text-xs">
+                      <p className="break-words font-semibold text-foreground">
+                        {s.recipient.name}
+                      </p>
+                      <p className="break-words text-muted-foreground">
+                        {s.recipient.address}
+                      </p>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 pt-1">
+                        <span className="min-w-0 break-words font-medium text-foreground">
+                          {s.itemName}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
+                          {(s.weight / 1000).toFixed(1)} kg ·{" "}
+                          <strong className="text-foreground">
+                            {formatRupiah(s.totalAmount)}
+                          </strong>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-surface-container-lowest p-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-foreground">
+                          {s.courier}
+                        </span>
+                        {s.service && (
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary">
+                            {s.service}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
+                        {s.trackingNumber || "Menunggu resi"}
+                      </p>
+                    </div>
+
+                    {s.biteshipOrderId && (
+                      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenTracking(s)}
+                          className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-surface px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
+                          title="Lacak Perjalanan Paket"
+                        >
+                          Lacak
+                        </button>
+                        <a
+                          href={`/api/supplier/shipments/${s.id}/label`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-surface px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
+                          title="Cetak Label Pengiriman AWB"
+                        >
+                          Label
+                        </a>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+
+              {/* Tabel Daftar Pengiriman Desktop (>= md) */}
+              <div className="hidden overflow-hidden rounded-2xl border border-border bg-surface md:block">
+                <div
+                  role="region"
+                  aria-label="Tabel daftar pengiriman"
+                  className="overflow-x-auto overscroll-x-contain"
+                >
+                  <table className="w-full min-w-[850px] text-left text-sm">
                     <thead className="border-b border-border bg-surface-container-lowest text-xs font-medium uppercase text-muted-foreground">
                       <tr>
-                        <th scope="col" className="px-5 py-4">
+                        <th scope="col" className="px-4 py-3.5 lg:px-5 lg:py-4">
                           No. Order &amp; Tipe
                         </th>
-                        <th scope="col" className="px-5 py-4">
+                        <th scope="col" className="px-4 py-3.5 lg:px-5 lg:py-4">
                           Florist Penerima
                         </th>
-                        <th scope="col" className="px-5 py-4">
+                        <th scope="col" className="px-4 py-3.5 lg:px-5 lg:py-4">
                           Bunga &amp; Bobot
                         </th>
-                        <th scope="col" className="px-5 py-4">
+                        <th scope="col" className="px-4 py-3.5 lg:px-5 lg:py-4">
                           Kurir &amp; Resi
                         </th>
-                        <th scope="col" className="px-5 py-4">
+                        <th scope="col" className="px-4 py-3.5 lg:px-5 lg:py-4">
                           Status
                         </th>
-                        <th scope="col" className="px-5 py-4 text-right">
+                        <th scope="col" className="px-4 py-3.5 text-right lg:px-5 lg:py-4">
                           Aksi
                         </th>
                       </tr>
@@ -407,7 +495,7 @@ export default function SupplierShipmentsPage() {
                           key={s.id}
                           className="hover:bg-surface-container-lowest/50"
                         >
-                          <td className="px-5 py-4">
+                          <td className="px-4 py-3.5 lg:px-5 lg:py-4">
                             <p className="font-mono text-xs font-bold text-foreground">
                               {s.orderNumber}
                             </p>
@@ -417,7 +505,7 @@ export default function SupplierShipmentsPage() {
                                 : "Penjualan Stok"}
                             </span>
                           </td>
-                          <td className="px-5 py-4">
+                          <td className="px-4 py-3.5 lg:px-5 lg:py-4">
                             <p className="text-xs font-semibold text-foreground">
                               {s.recipient.name}
                             </p>
@@ -425,7 +513,7 @@ export default function SupplierShipmentsPage() {
                               {s.recipient.address}
                             </p>
                           </td>
-                          <td className="px-5 py-4">
+                          <td className="px-4 py-3.5 lg:px-5 lg:py-4">
                             <p className="text-xs font-medium text-foreground">
                               {s.itemName}
                             </p>
@@ -434,7 +522,7 @@ export default function SupplierShipmentsPage() {
                               {formatRupiah(s.totalAmount)}
                             </p>
                           </td>
-                          <td className="px-5 py-4">
+                          <td className="px-4 py-3.5 lg:px-5 lg:py-4">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="text-xs font-semibold text-foreground">
                                 {s.courier}
@@ -449,7 +537,7 @@ export default function SupplierShipmentsPage() {
                               {s.trackingNumber || "Menunggu resi"}
                             </p>
                           </td>
-                          <td className="px-5 py-4">
+                          <td className="px-4 py-3.5 lg:px-5 lg:py-4">
                             <SupplierDeliveryStatus
                               status={s.status}
                               booked={true}
@@ -457,14 +545,14 @@ export default function SupplierShipmentsPage() {
                               deliveredAt={s.deliveredAt}
                             />
                           </td>
-                          <td className="px-5 py-4 text-right">
+                          <td className="px-4 py-3.5 text-right lg:px-5 lg:py-4">
                             <div className="flex items-center justify-end gap-1.5">
                               {/* Tombol Lacak */}
                               {s.biteshipOrderId && (
                                 <button
                                   type="button"
                                   onClick={() => handleOpenTracking(s)}
-                                  className="inline-flex min-h-8 items-center rounded-sm border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-container"
+                                  className="inline-flex min-h-9 items-center rounded-sm border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-container"
                                   title="Lacak Perjalanan Paket"
                                 >
                                   Lacak
@@ -477,7 +565,7 @@ export default function SupplierShipmentsPage() {
                                   href={`/api/supplier/shipments/${s.id}/label`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex min-h-8 items-center rounded-sm border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-container"
+                                  className="inline-flex min-h-9 items-center rounded-sm border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-container"
                                   title="Cetak Label Pengiriman AWB"
                                 >
                                   Label
@@ -509,8 +597,8 @@ export default function SupplierShipmentsPage() {
           isLoading={isLoading && readyOrders.length === 0}
           error={error}
           isEmpty={readyOrders.length === 0}
-          emptyTitle="Tidak ada pesanan yang perlu dikirim"
-          emptyDescription="Saat pesanan florist sudah lunas (baik penjualan stok maupun pre-order panen), kartu pesanan akan tampil di sini untuk dibuatkan resi."
+          emptyTitle="Tidak ada pesanan perlu resi"
+          emptyDescription="Pesanan lunas yang siap dibuatkan resi akan tampil di sini."
           onRetry={() => void fetchData()}
         >
           <div className="space-y-6">
@@ -518,62 +606,60 @@ export default function SupplierShipmentsPage() {
               {paginatedReadyOrders.map((order) => (
                 <article
                   key={order.id}
-                  className="flex flex-col justify-between space-y-4 rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-primary/40"
+                  className="flex min-w-0 flex-col justify-between space-y-4 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/40 sm:p-5"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-mono text-xs font-bold text-foreground">
+                      <div className="min-w-0">
+                        <p className="break-all font-mono text-xs font-bold text-foreground">
                           {order.orderNumber}
                         </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          Florist: <strong className="text-foreground">{order.buyer.name}</strong>
+                        <p className="mt-0.5 break-words text-xs font-semibold text-foreground">
+                          {order.buyer.name}
                         </p>
                       </div>
-                      <span className="inline-flex items-center rounded-md border border-success/20 bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
+                      <span className="inline-flex shrink-0 items-center rounded-md border border-success/20 bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
                         LUNAS
                       </span>
                     </div>
 
                     <div className="mt-3 space-y-1.5 border-t border-border pt-3 text-xs">
-                      <p className="font-semibold text-foreground">
+                      <p className="break-words font-semibold text-foreground">
                         {order.itemName}
                       </p>
-                      <p className="truncate text-muted-foreground">
-                        {order.buyer.address || "Alamat florist belum dilengkapi"}
+                      <p className="line-clamp-2 break-words text-muted-foreground">
+                        {order.buyer.address || "Alamat belum dilengkapi"}
                       </p>
-                      <div className="flex justify-between pt-1">
-                        <span className="text-muted-foreground">
-                          Kuantitas &amp; Berat:
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 pt-1">
+                        <span className="shrink-0 text-muted-foreground">
+                          Jumlah &amp; Berat
                         </span>
-                        <span className="font-medium tabular-nums text-foreground">
+                        <span className="text-right font-medium tabular-nums text-foreground">
                           {order.quantity.toLocaleString("id-ID")} tangkai (~
                           {(order.weight / 1000).toFixed(1)} kg)
                         </span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Total Nilai:</span>
-                        <span className="font-bold tabular-nums text-foreground">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                        <span className="shrink-0 text-muted-foreground">Total</span>
+                        <span className="text-right font-bold tabular-nums text-foreground">
                           {formatRupiah(order.totalAmount)}
                         </span>
                       </div>
                       {order.selectedCourier && order.selectedService && (
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">
-                            Kurir Pilihan:
-                          </span>
-                          <span className="font-semibold uppercase text-foreground">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                          <span className="shrink-0 text-muted-foreground">Kurir</span>
+                          <span className="min-w-0 break-words text-right font-semibold uppercase text-foreground">
                             {order.selectedCourier} · {order.selectedService}
                           </span>
                         </div>
                       )}
                       {order.quotedShippingCost != null &&
                         order.quotedShippingCost > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">
-                              Ongkir Dibayar Florist:
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                            <span className="shrink-0 text-muted-foreground">
+                              Ongkir Dibayar
                             </span>
-                            <span className="font-semibold tabular-nums text-foreground">
+                            <span className="text-right font-semibold tabular-nums text-foreground">
                               {formatRupiah(order.quotedShippingCost)}
                             </span>
                           </div>
@@ -607,7 +693,6 @@ export default function SupplierShipmentsPage() {
         isOpen={isModalOpen && Boolean(selectedOrder)}
         onClose={() => !isSubmitting && setIsModalOpen(false)}
         headerVariant="dark"
-        kicker="Pengiriman Kurir"
         title="Buat Resi Pengiriman"
         subtitle={
           selectedOrder
@@ -629,22 +714,22 @@ export default function SupplierShipmentsPage() {
 
             <form onSubmit={handleShipmentSubmit} className="space-y-4">
               {/* Ringkasan Tujuan */}
-              <div className="rounded-xl bg-surface-container-low p-3.5 space-y-1.5 text-xs">
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Florist Penerima:</span>
-                  <span className="text-right font-semibold text-foreground">
+              <div className="space-y-2 rounded-xl bg-surface-container-low p-3.5 text-xs">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Florist Penerima:</span>
+                  <span className="min-w-0 break-words text-right font-semibold text-foreground">
                     {selectedOrder.buyer.name}
                   </span>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Alamat Tujuan:</span>
-                  <span className="max-w-[240px] truncate text-right text-foreground">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Alamat Tujuan:</span>
+                  <span className="min-w-0 break-words text-right text-foreground">
                     {selectedOrder.buyer.address || "-"}
                   </span>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Barang:</span>
-                  <span className="text-right font-semibold text-foreground">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Barang:</span>
+                  <span className="min-w-0 break-words text-right font-semibold text-foreground">
                     {selectedOrder.itemName}
                   </span>
                 </div>
@@ -655,7 +740,7 @@ export default function SupplierShipmentsPage() {
                   <p className="font-semibold text-foreground">
                     Kurir Pilihan Florist (Terkunci)
                   </p>
-                  <p className="mt-1 text-muted-foreground">
+                  <p className="mt-1 break-words text-muted-foreground">
                     <span className="font-semibold uppercase text-foreground">
                       {lockedCourier.courier} · {lockedCourier.service}
                     </span>{" "}
@@ -682,17 +767,14 @@ export default function SupplierShipmentsPage() {
                       className="h-5 w-5 animate-spin text-primary"
                       aria-hidden="true"
                     />
-                    <span>
-                      Menghitung ongkir dari kebun ke toko florist...
-                    </span>
+                    <span>Memuat tarif kurir...</span>
                   </div>
                 ) : availableRates.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                    Layanan kurir belum tersedia untuk rute ini atau kode pos
-                    tujuan belum sesuai.
+                    Layanan kurir belum tersedia untuk rute ini.
                   </div>
                 ) : (
-                  <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
+                  <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
                     {availableRates.map((r) => {
                       const priceDiff = lockedCourier
                         ? Math.round(r.price) - lockedCourier.shippingCost
@@ -700,37 +782,37 @@ export default function SupplierShipmentsPage() {
                       return (
                         <label
                           key={r.rate_id}
-                          className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 transition-colors ${
+                          className={`flex cursor-pointer flex-col gap-2 rounded-xl border p-3 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${
                             selectedRate === r.rate_id
                               ? "border-primary bg-primary/5"
                               : "border-border hover:bg-surface-container-low"
                           }`}
                         >
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex min-w-0 items-start gap-2.5">
                             <input
                               type="radio"
                               name="courier_rate"
                               value={r.rate_id}
                               checked={selectedRate === r.rate_id}
                               onChange={() => setSelectedRate(r.rate_id)}
-                              className="text-primary focus:ring-primary"
+                              className="mt-0.5 shrink-0 text-primary focus:ring-primary"
                             />
-                            <div>
-                              <p className="text-xs font-bold text-foreground">
+                            <div className="min-w-0">
+                              <p className="break-words text-xs font-bold text-foreground">
                                 {r.courier.name} ({r.courier.service_name})
                               </p>
                               <p className="text-[11px] text-muted-foreground">
                                 Estimasi tiba: {r.estimated_days}
                               </p>
                               {lockedCourier && priceDiff !== 0 && (
-                                <p className="mt-0.5 text-[11px] font-medium text-warning">
+                                <p className="mt-0.5 break-words text-[11px] font-medium text-warning">
                                   Tarif live berbeda {priceDiff > 0 ? "+" : ""}
                                   {formatRupiah(priceDiff)} dari ongkir checkout
                                 </p>
                               )}
                             </div>
                           </div>
-                          <div className="text-right">
+                          <div className="pl-6 sm:shrink-0 sm:pl-0 sm:text-right">
                             <span className="text-xs font-bold tabular-nums text-primary">
                               {formatRupiah(r.price)}
                             </span>
@@ -747,19 +829,19 @@ export default function SupplierShipmentsPage() {
                 )}
               </div>
 
-              <div className="flex justify-end gap-3 border-t border-border pt-4">
+              <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row sm:justify-end sm:gap-3">
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => setIsModalOpen(false)}
-                  className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || !selectedRate}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
                 >
                   {isSubmitting && (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

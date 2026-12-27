@@ -392,51 +392,49 @@ export default function RawMaterialsPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
-      {/* Header Halaman */}
-      <section className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Operasional & Bahan Baku
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Inventori Bunga Segar
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Pantau ketersediaan stok bunga potong, kelola bahan baku mandiri, dan integrasikan dengan perakitan buket produk.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          <Link
-            href="/florist/products"
-            className="inline-flex min-h-11 items-center justify-center rounded-sm border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-          >
-            Produk Jadi &amp; BOM
-          </Link>
-          <button
-            type="button"
-            onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Tambah Bahan Baku
-          </button>
-        </div>
+      {/* Masthead */}
+      <section className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+          Bahan Baku &amp; Stok
+        </h1>
+        <button
+          type="button"
+          onClick={() => setIsAddModalOpen(true)}
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
+        >
+          Tambah Bahan Baku
+        </button>
       </section>
 
       {/* Ringkasan stok */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-4">
         {[
-          { label: "Jenis bunga", value: stats.totalItems, sub: "Varian terdaftar" },
-          { label: "Stok fisik", value: stats.totalStock, unit: "tangkai", sub: "Siap dirangkai" },
-          { label: "Di bawah batas minimum", value: stats.lowStockCount, attention: true, sub: "Perlu restock" },
-          { label: "Terhubung ke BOM", value: stats.usedInBOMCount, sub: "Dipakai di buket" },
-        ].map((item) => (
-          <div key={item.label} className="rounded-2xl border border-border bg-surface p-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{item.label}</p>
-            <p className={`mt-2 text-3xl font-bold tracking-tight tabular-nums ${item.attention && item.value > 0 ? "text-warning" : "text-foreground"}`}>
-              {item.value.toLocaleString("id-ID")} {item.unit && <span className="text-xs font-normal text-muted-foreground ml-1">{item.unit}</span>}
+          { label: "Jenis bunga", value: stats.totalItems },
+          { label: "Stok fisik", value: stats.totalStock, unit: "tangkai" },
+          { label: "Stok rendah", value: stats.lowStockCount, attention: true },
+          { label: "Terhubung ke BOM", value: stats.usedInBOMCount },
+        ].map((item, idx) => (
+          <div
+            key={item.label}
+            className={`min-w-0 p-4 sm:p-5 ${idx < 2 ? "border-b border-border lg:border-b-0" : ""} ${idx % 2 === 0 ? "border-r border-border" : ""} ${idx === 1 ? "lg:border-r lg:border-border" : ""}`}
+          >
+            <p className="break-words text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
+              {item.label}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">{item.sub}</p>
+            <p
+              className={`mt-2 break-words text-xl font-bold tracking-tight tabular-nums sm:text-3xl ${
+                item.attention && item.value > 0
+                  ? "text-warning"
+                  : "text-foreground"
+              }`}
+            >
+              {item.value.toLocaleString("id-ID")}
+              {item.unit && (
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                  {item.unit}
+                </span>
+              )}
+            </p>
           </div>
         ))}
       </div>
@@ -445,39 +443,40 @@ export default function RawMaterialsPage() {
       {products.length > 0 && (
         <div className="rounded-2xl border border-border bg-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                Ringkasan Stok Produk Jadi
-              </h2>
-              <p className="text-xs text-muted-foreground">
+            <p className="text-xs font-semibold text-foreground">
+              Stok Produk Jadi:{" "}
+              <span className="font-normal text-muted-foreground">
                 {lowStockFinishedProducts.length > 0
-                  ? `${lowStockFinishedProducts.length} produk jadi perlu dirakit (stok ≤ ${LOW_STOCK_THRESHOLD} unit).`
-                  : `Seluruh ${products.length} produk jadi siap jual.`}
-              </p>
-            </div>
+                  ? `${lowStockFinishedProducts.length} produk perlu dirakit (≤ ${LOW_STOCK_THRESHOLD} unit)`
+                  : `Semua ${products.length} produk siap jual`}
+              </span>
+            </p>
             <Link
               href="/florist/products"
               className="text-xs font-semibold text-primary hover:underline"
             >
-              Kelola Stok Produk →
+              Kelola Produk →
             </Link>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {products.slice(0, 6).map((product) => {
               const isLow = product.stock <= LOW_STOCK_THRESHOLD;
               return (
-                <Link
+                <span
                   key={product.id}
-                  href="/florist/products"
-                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs transition-colors ${
+                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs ${
                     isLow
                       ? "border-warning/30 bg-warning/10 text-warning"
-                      : "border-border bg-surface-container-low text-foreground hover:border-primary/40"
+                      : "border-border bg-surface-container-low text-foreground"
                   }`}
                 >
-                  <span className="font-medium truncate max-w-44">{product.name}</span>
-                  <span className="font-mono font-bold">{product.stock} unit</span>
-                </Link>
+                  <span className="max-w-44 truncate font-medium">
+                    {product.name}
+                  </span>
+                  <span className="font-mono font-bold tabular-nums">
+                    {product.stock}
+                  </span>
+                </span>
               );
             })}
           </div>
@@ -501,31 +500,12 @@ export default function RawMaterialsPage() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
-        <div className="flex flex-col sm:flex-row gap-3 justify-between sm:items-center">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">Daftar Bahan Baku</h2>
-            <p className="text-xs text-muted-foreground">Cari dan sesuaikan stok sebelum merakit produk buket.</p>
-          </div>
-          <div className="w-full sm:w-80">
-            <SearchInput
-              value={searchQuery}
-              onChange={(value) => {
-                setSearchQuery(value);
-                setCurrentPage(1);
-              }}
-              placeholder="Cari mawar, tulip, pita, kertas..."
-            />
-          </div>
-        </div>
+      <div className="space-y-3.5 rounded-2xl border border-border bg-surface p-4 sm:p-5">
         <div
           role="group"
           aria-label="Filter kategori bahan baku"
-          className="mt-3 flex w-full items-center gap-2 overflow-x-auto border-t border-border pt-3"
+          className="flex w-full items-center gap-2 overflow-x-auto overscroll-x-contain pb-1"
         >
-          <span className="mr-1 shrink-0 text-xs font-medium text-muted-foreground">
-            Kategori:
-          </span>
           {CATEGORY_OPTIONS.map((cat) => (
             <button
               key={cat}
@@ -535,7 +515,7 @@ export default function RawMaterialsPage() {
                 setCategoryFilter(cat);
                 setCurrentPage(1);
               }}
-              className={`whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`min-h-10 shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-9 ${
                 categoryFilter === cat
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"
@@ -545,6 +525,15 @@ export default function RawMaterialsPage() {
             </button>
           ))}
         </div>
+
+        <SearchInput
+          value={searchQuery}
+          onChange={(value) => {
+            setSearchQuery(value);
+            setCurrentPage(1);
+          }}
+          placeholder="Cari mawar, tulip, pita, kertas..."
+        />
       </div>
 
       {/* Tabel Bahan Baku */}
@@ -592,7 +581,130 @@ export default function RawMaterialsPage() {
 
           return (
             <>
-              <div className="overflow-x-auto">
+              {/* Mobile Card View */}
+              <div className="divide-y divide-border md:hidden">
+                {paginatedMaterials.map((material) => (
+                  <article key={material.id} className="space-y-3 p-4">
+                    <div className="flex items-start gap-3">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-container-low">
+                        {material.image ? (
+                          <Image
+                            src={material.image}
+                            alt={material.name}
+                            fill
+                            unoptimized
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center font-display text-xs font-semibold italic text-primary/50">
+                            {material.name.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-semibold text-foreground">
+                          {material.name}
+                        </p>
+                        <p className="mt-0.5 break-words text-xs text-muted-foreground">
+                          Lokasi: {material.location}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          <span className="inline-flex items-center rounded-full border border-border bg-surface-container-low px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                            {material.category}
+                          </span>
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                              material.isSelfSupplied
+                                ? "border border-primary/20 bg-primary/10 text-primary"
+                                : "border border-info/25 bg-info/10 text-info"
+                            }`}
+                          >
+                            {material.sourceLabel}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-container-low/50 p-3 text-xs">
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-muted-foreground">Stok Fisik</p>
+                        <div className="mt-0.5 flex flex-wrap items-baseline gap-1">
+                          <span
+                            className={`font-mono text-base font-bold tabular-nums ${
+                              material.isOutOfStock
+                                ? "text-error"
+                                : material.isLowStock
+                                ? "text-warning"
+                                : "text-foreground"
+                            }`}
+                          >
+                            {material.quantity}
+                          </span>
+                          <span className="text-muted-foreground">{material.unit}</span>
+                        </div>
+                        {material.isLowStock && (
+                          <p className="text-[10px] font-medium tabular-nums text-warning">
+                            Batas min: {material.minThreshold}
+                          </p>
+                        )}
+                      </div>
+                      <div className="min-w-0 text-right">
+                        <p className="text-[11px] text-muted-foreground">Harga Modal</p>
+                        <p className="mt-0.5 break-words font-mono text-xs font-semibold tabular-nums text-foreground">
+                          {formatRupiah(material.pricePerUnit)}
+                          <span className="font-normal text-muted-foreground">/{material.unit}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-muted-foreground">BOM Buket:</span>
+                      {material.usedInBOMCount > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedBOMInfo(material)}
+                          className="inline-flex min-h-9 items-center rounded-sm bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+                        >
+                          {material.usedInBOMCount} Produk
+                        </button>
+                      ) : (
+                        <span className="text-muted-foreground">Belum dipakai</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 border-t border-border pt-3">
+                      <button
+                        type="button"
+                        onClick={() => openAdjustModal(material)}
+                        className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                      >
+                        Sesuaikan Stok
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(material)}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground transition-colors hover:bg-surface-container hover:text-foreground"
+                        title="Edit detail bahan baku"
+                        aria-label={`Edit ${material.name}`}
+                      >
+                        <Edit className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(material)}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-error/20 bg-error/5 text-error transition-colors hover:bg-error/10"
+                        title="Hapus bahan baku"
+                        aria-label={`Hapus ${material.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden overflow-x-auto overscroll-x-contain md:block">
                 <table className="w-full min-w-180 text-left text-sm">
                   <thead className="border-b border-border bg-surface-container-low/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <tr>
@@ -784,14 +896,12 @@ export default function RawMaterialsPage() {
         onClose={() => !isSubmittingAdd && setIsAddModalOpen(false)}
         size="md"
         headerVariant="dark"
-        kicker="Input Mandiri"
-        title="Tambah Bahan Baku Florist"
-        subtitle="Bunga potong segar atau material wrapping untuk BOM produk buket."
+        title="Tambah Bahan Baku"
       >
         {/* Pilihan Cepat Preset Bunga & Material */}
-        <div className="mb-5 p-3 rounded-xl bg-surface-container-low border border-border">
-          <p className="text-xs font-medium text-foreground mb-2">
-            Pilihan Cepat (Klik untuk mengisi otomatis):
+        <div className="mb-5 rounded-xl border border-border bg-surface-container-low p-3">
+          <p className="mb-2 text-xs font-medium text-foreground">
+            Preset Cepat:
           </p>
           <div className="flex flex-wrap gap-1.5">
             {QUICK_PRESETS.map((preset) => (
@@ -876,9 +986,6 @@ export default function RawMaterialsPage() {
                 className="input-field w-full cursor-not-allowed bg-surface-container-low font-mono text-sm text-foreground"
                 title="Satuan baku inventori bunga Florahub adalah tangkai"
               />
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                Standar baku bunga: tangkai
-              </p>
             </div>
           </div>
 
@@ -943,9 +1050,6 @@ export default function RawMaterialsPage() {
                 onChange={(e) => setAddForm({ ...addForm, minThreshold: e.target.value })}
                 className="input-field w-full font-mono text-sm tabular-nums"
               />
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                Sistem memberi tanda peringatan jika stok di bawah angka ini.
-              </p>
             </div>
 
             <div>
@@ -966,19 +1070,19 @@ export default function RawMaterialsPage() {
             </div>
           </div>
 
-          <div className="pt-4 flex justify-end gap-3 border-t border-border">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row sm:justify-end sm:gap-3">
             <button
               type="button"
               onClick={() => setIsAddModalOpen(false)}
               disabled={isSubmittingAdd}
-              className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmittingAdd}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-primary hover:bg-primary/90 px-5 py-2 text-xs font-semibold text-primary-foreground transition-colors disabled:opacity-50"
+              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
             >
               {isSubmittingAdd && <Loader2 className="w-4 h-4 animate-spin" />}
               Simpan Bahan Baku
@@ -993,7 +1097,6 @@ export default function RawMaterialsPage() {
         onClose={() => !isSubmittingAdjust && setIsAdjustModalOpen(false)}
         size="sm"
         headerVariant="dark"
-        kicker={selectedForAdjust?.isSelfSupplied ? "Stok Mandiri" : "Kurangi Stok"}
         title={
           selectedForAdjust
             ? `Sesuaikan Stok: ${selectedForAdjust.name}`
@@ -1165,19 +1268,19 @@ export default function RawMaterialsPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-3 border-t border-border pt-3">
+              <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-3 sm:flex-row sm:justify-end sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setIsAdjustModalOpen(false)}
                   disabled={isSubmittingAdjust}
-                  className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingAdjust || isSubmitDisabled}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
                 >
                   {isSubmittingAdjust && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1198,7 +1301,6 @@ export default function RawMaterialsPage() {
         onClose={() => !isSubmittingEdit && setIsEditModalOpen(false)}
         size="md"
         headerVariant="dark"
-        kicker="Pembaruan Bahan Baku"
         title={
           selectedForEdit
             ? `Edit Bahan Baku: ${selectedForEdit.name}`
@@ -1246,7 +1348,7 @@ export default function RawMaterialsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="edit-material-category"
@@ -1294,7 +1396,7 @@ export default function RawMaterialsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="edit-material-price"
@@ -1353,19 +1455,19 @@ export default function RawMaterialsPage() {
               />
             </div>
 
-            <div className="flex justify-end gap-3 border-t border-border pt-3">
+            <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-3 sm:flex-row sm:justify-end sm:gap-3">
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
                 disabled={isSubmittingEdit}
-                className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isSubmittingEdit}
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
               >
                 {isSubmittingEdit && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1383,9 +1485,8 @@ export default function RawMaterialsPage() {
         onClose={() => setSelectedBOMInfo(null)}
         size="sm"
         headerVariant="dark"
-        kicker="Formula Perakitan"
         title="Keterkaitan BOM Produk"
-        subtitle={selectedBOMInfo ? `Bahan baku: ${selectedBOMInfo.name}` : undefined}
+        subtitle={selectedBOMInfo ? selectedBOMInfo.name : undefined}
         footer={
           <button
             type="button"
@@ -1401,9 +1502,9 @@ export default function RawMaterialsPage() {
             {selectedBOMInfo.usedInProducts.map((p) => (
               <div
                 key={p.id}
-                className="p-3 rounded-xl bg-surface-container-low border border-border flex items-center justify-between"
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-container-low p-3"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   {p.image ? (
                     <Image
                       src={p.image}
@@ -1411,25 +1512,25 @@ export default function RawMaterialsPage() {
                       width={40}
                       height={40}
                       unoptimized
-                      className="w-10 h-10 rounded-lg object-cover border border-border"
+                      className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <span className="font-display text-xs font-semibold italic">
                         {p.name.slice(0, 2).toUpperCase()}
                       </span>
                     </div>
                   )}
-                  <div>
-                    <p className="text-xs font-semibold text-foreground">{p.name}</p>
+                  <div className="min-w-0">
+                    <p className="break-words text-xs font-semibold text-foreground">{p.name}</p>
                     <p className="text-[11px] text-muted-foreground">
-                      Dibutuhkan: <span className="font-mono text-primary font-bold">{p.quantityRequired}</span> {selectedBOMInfo.unit} / buket
+                      Dibutuhkan: <span className="font-mono font-bold text-primary">{p.quantityRequired}</span> {selectedBOMInfo.unit} / buket
                     </p>
                   </div>
                 </div>
                 <Link
                   href="/florist/products"
-                  className="text-xs text-primary hover:underline font-medium"
+                  className="shrink-0 text-xs font-medium text-primary hover:underline"
                 >
                   Lihat BOM
                 </Link>

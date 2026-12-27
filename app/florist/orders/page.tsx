@@ -197,90 +197,60 @@ export default function FloristOrdersPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
-      {/* Editorial Dark Header */}
-      <section className="flex flex-col gap-6 rounded-[24px] border border-white/10 bg-surface-dark px-6 py-8 text-white sm:px-8 sm:py-9 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-kicker">
-            Operasional Pesanan
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white lg:text-4xl">
-            Pesanan Customer
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
-            Kelola pesanan masuk, pantau verifikasi pembayaran, dan terbitkan resi pengiriman ke customer.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/florist/shipments"
-            className="inline-flex min-h-11 items-center justify-center rounded-sm border border-white/20 bg-white/5 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-          >
-            Menu Pengiriman
-          </Link>
-          <button
-            type="button"
-            onClick={fetchOrders}
-            className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Perbarui Data
-          </button>
-        </div>
+      {/* Masthead */}
+      <section className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+          Pesanan Customer
+        </h1>
+        <button
+          type="button"
+          onClick={fetchOrders}
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
+        >
+          Perbarui Data
+        </button>
       </section>
 
       {/* Ringkasan Operasional */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-border bg-surface p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-4">
+        <div className="min-w-0 border-b border-r border-border p-4 sm:p-5 lg:border-b-0">
+          <p className="break-words text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
             Total Pesanan
           </p>
-          <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-foreground">
+          <p className="mt-2 text-xl font-bold tracking-tight tabular-nums text-foreground sm:text-3xl">
             {orders.length}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Seluruh riwayat transaksi
           </p>
         </div>
         <div
-          className={`rounded-2xl border p-5 ${
-            pendingProcessCount > 0
-              ? "border-warning/35 bg-warning/[0.04]"
-              : "border-border bg-surface"
+          className={`min-w-0 border-b border-border p-4 sm:p-5 lg:border-b-0 lg:border-r ${
+            pendingProcessCount > 0 ? "bg-warning/[0.04]" : ""
           }`}
         >
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="break-words text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
             Perlu Diproses
           </p>
           <p
-            className={`mt-2 text-3xl font-bold tracking-tight tabular-nums ${
+            className={`mt-2 text-xl font-bold tracking-tight tabular-nums sm:text-3xl ${
               pendingProcessCount > 0 ? "text-warning" : "text-foreground"
             }`}
           >
             {pendingProcessCount}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Lunas & belum dibuatkan resi
-          </p>
         </div>
-        <div className="rounded-2xl border border-border bg-surface p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 border-r border-border p-4 sm:p-5">
+          <p className="break-words text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
             Dalam Pengiriman
           </p>
-          <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-info">
+          <p className="mt-2 text-xl font-bold tracking-tight tabular-nums text-info sm:text-3xl">
             {inDeliveryCount}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Sedang diantar kurir
-          </p>
         </div>
-        <div className="rounded-2xl border border-border bg-surface p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Selesai Diterima
+        <div className="min-w-0 p-4 sm:p-5">
+          <p className="break-words text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-xs">
+            Selesai
           </p>
-          <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-success">
+          <p className="mt-2 text-xl font-bold tracking-tight tabular-nums text-success sm:text-3xl">
             {completedCount}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Pesanan tuntas terkirim
           </p>
         </div>
       </div>
@@ -304,7 +274,7 @@ export default function FloristOrdersPage() {
                   setStatusFilter(tab.value);
                   setCurrentPage(1);
                 }}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-sm border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-sm border px-3.5 py-1.5 text-xs font-semibold transition-colors sm:min-h-9 ${
                   isActive
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"
@@ -378,8 +348,81 @@ export default function FloristOrdersPage() {
 
         return (
           <div className="space-y-4">
-            <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-              <div className="overflow-x-auto">
+            {/* Mobile Card View */}
+            <div className="space-y-3 md:hidden">
+              {paginatedOrders.map((order) => {
+                const totalItemsCount = order.items.reduce(
+                  (sum, item) => sum + item.quantity,
+                  0,
+                );
+                const firstProductName =
+                  order.items[0]?.product.name || "Produk Buket";
+                const extraProductsCount = Math.max(0, order.items.length - 1);
+
+                return (
+                  <article
+                    key={order.id}
+                    className="space-y-3 rounded-2xl border border-border bg-surface p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-all font-mono text-xs font-bold text-foreground">
+                          {order.orderNumber}
+                        </p>
+                        <p className="mt-0.5 break-words text-xs text-muted-foreground">
+                          {firstProductName}
+                          {extraProductsCount > 0
+                            ? ` (+${extraProductsCount} lainnya)`
+                            : ""}{" "}
+                          · {totalItemsCount} unit
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {getPaymentStatusBadge(order.payment?.status, order.status)}
+                        {getFulfillmentStatusBadge(order)}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 border-t border-border pt-2.5 text-xs">
+                      <p className="font-medium text-foreground">
+                        {order.user.name}
+                      </p>
+                      <p className="break-all text-muted-foreground">
+                        {order.user.email}
+                      </p>
+                      {order.shipment?.trackingNumber && (
+                        <p className="break-all font-mono text-[11px] text-muted-foreground">
+                          {order.shipment.courier}: {order.shipment.trackingNumber}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+                      <time
+                        dateTime={order.createdAt}
+                        className="text-xs tabular-nums text-muted-foreground"
+                      >
+                        {formatDateTime(order.createdAt)}
+                      </time>
+                      <span className="text-sm font-bold tabular-nums text-foreground">
+                        {formatRupiah(order.totalAmount)}
+                      </span>
+                    </div>
+
+                    <Link
+                      href={`/florist/orders/${order.id}`}
+                      className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      Detail
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden overflow-hidden rounded-2xl border border-border bg-surface md:block">
+              <div className="overflow-x-auto overscroll-x-contain">
                 <table className="w-full min-w-195 text-left text-sm">
                   <thead className="border-b border-border bg-surface-container-low/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <tr>
@@ -422,12 +465,9 @@ export default function FloristOrdersPage() {
                           className="transition-colors hover:bg-surface-container-low/40"
                         >
                           <td className="px-5 py-4">
-                            <Link
-                              href={`/florist/orders/${order.id}`}
-                              className="font-mono text-xs font-bold text-foreground hover:text-primary hover:underline"
-                            >
+                            <p className="font-mono text-xs font-bold text-foreground">
                               {order.orderNumber}
-                            </Link>
+                            </p>
                             <p className="mt-0.5 max-w-56 truncate text-xs text-muted-foreground">
                               {firstProductName}
                               {extraProductsCount > 0

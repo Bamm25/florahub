@@ -73,12 +73,6 @@ export default async function PublicStorePage({
     metric: metrics.byProductId[product.id],
   }));
 
-  const spotlightProduct =
-    !activeCategory && enrichedProducts.length >= 2
-      ? (enrichedProducts.find((item) => item.id === metrics.starProductId) ??
-        enrichedProducts[0])
-      : null;
-
   const filteredProducts = activeCategory
     ? enrichedProducts.filter(
         (product) => product.metric?.categoryName === activeCategory,
@@ -110,7 +104,7 @@ export default async function PublicStorePage({
     return qs ? `/stores/${id}?${qs}` : `/stores/${id}`;
   };
 
-  const heroCover = banner || spotlightProduct?.image || enrichedProducts[0]?.image;
+  const heroCover = banner || enrichedProducts[0]?.image;
 
   return (
     <main className="min-h-dvh bg-background pb-16 sm:pb-24">
@@ -128,19 +122,8 @@ export default async function PublicStorePage({
           </nav>
 
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
-            <div className="lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-semibold text-kicker">
-                  Toko Terverifikasi
-                </span>
-                {location && (
-                  <span className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs text-white/80">
-                    {location.city}, {location.province}
-                  </span>
-                )}
-              </div>
-
-              <div className="mt-5 flex items-center gap-4">
+            <div className="min-w-0 lg:col-span-7">
+              <div className="flex items-center gap-3.5 sm:gap-4">
                 <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/[0.06] sm:h-20 sm:w-20">
                   {logo ? (
                     <Image
@@ -157,50 +140,55 @@ export default async function PublicStorePage({
                     </span>
                   )}
                 </div>
-                <div className="min-w-0">
-                  <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
+                <div className="min-w-0 flex-1">
+                  <h1 className="break-words text-2xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
                     {shopName}
                   </h1>
+                  {location && (
+                    <p className="mt-1.5 break-words text-sm text-white/70">
+                      {location.city}, {location.province}
+                    </p>
+                  )}
                 </div>
               </div>
 
               {store.floristProfile?.shopDescription && (
-                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
+                <p className="mt-5 max-w-2xl break-words text-sm leading-relaxed text-white/75 sm:text-base">
                   {store.floristProfile.shopDescription}
                 </p>
               )}
 
               <div className="mt-7 grid grid-cols-2 gap-4 border-t border-white/15 pt-6 sm:grid-cols-4">
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-white/60">Produk</p>
-                  <p className="mt-1 text-xl font-bold tabular-nums text-white">
+                  <p className="mt-1 text-lg font-bold tabular-nums text-white sm:text-xl">
                     {store.products.length}
                   </p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-white/60">Mulai</p>
-                  <p className="mt-1 text-xl font-bold tabular-nums text-white">
+                  <p className="mt-1 break-words text-lg font-bold tabular-nums text-white sm:text-xl">
                     {metrics.minPrice !== null
                       ? formatRupiah(metrics.minPrice)
                       : "—"}
                   </p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-white/60">
                     {metrics.totalSold > 0 ? "Terjual" : "Kategori"}
                   </p>
-                  <p className="mt-1 text-xl font-bold tabular-nums text-white">
+                  <p className="mt-1 text-lg font-bold tabular-nums text-white sm:text-xl">
                     {metrics.totalSold > 0
                       ? metrics.totalSold
                       : metrics.categories.length || "—"}
                   </p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-white/60">Rating</p>
-                  <p className="mt-1 flex items-center gap-1 text-xl font-bold tabular-nums text-white">
+                  <p className="mt-1 flex items-center gap-1 text-lg font-bold tabular-nums text-white sm:text-xl">
                     {metrics.averageRating !== null ? (
                       <>
-                        <Star className="h-4 w-4 fill-warning text-warning" aria-hidden="true" />
+                        <Star className="h-4 w-4 shrink-0 fill-warning text-warning" aria-hidden="true" />
                         <span>{metrics.averageRating.toFixed(1)}</span>
                       </>
                     ) : (
@@ -213,7 +201,7 @@ export default async function PublicStorePage({
               </div>
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="min-w-0 lg:col-span-5">
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/15 bg-surface-darker">
                 {banner ? (
                   <Image
@@ -249,120 +237,6 @@ export default async function PublicStorePage({
           </div>
         </div>
       </section>
-
-      {/* Signature Karya Studio Spotlight */}
-      {spotlightProduct && (
-        <section className="border-b border-border bg-surface-container-low/50 py-10 sm:py-12">
-          <div className="container-custom">
-            <div className="mb-5 flex items-center justify-between">
-              <p className="text-xs font-semibold tracking-[0.04em] text-primary">
-                {metrics.starProductId === spotlightProduct.id
-                  ? "Paling Diminati"
-                  : "Produk Pilihan"}
-              </p>
-            </div>
-
-            <article className="m-card group grid overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-12">
-              <Link
-                href={`/products/${spotlightProduct.slug}`}
-                className="relative block aspect-[4/3] w-full overflow-hidden bg-surface-container lg:col-span-6 lg:aspect-auto lg:min-h-[340px]"
-              >
-                {spotlightProduct.image ? (
-                  <Image
-                    src={spotlightProduct.image}
-                    alt={spotlightProduct.name}
-                    fill
-                    className="m-zoom object-cover"
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                    Gambar tidak tersedia
-                  </div>
-                )}
-              </Link>
-
-              <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                    {spotlightProduct.metric?.categoryName && (
-                      <span className="rounded-full border border-border bg-surface-container-low px-3 py-1 font-medium text-foreground">
-                        {spotlightProduct.metric.categoryName}
-                      </span>
-                    )}
-                    {(spotlightProduct.metric?.soldCount ?? 0) > 0 && (
-                      <span className="font-semibold tabular-nums text-primary">
-                        {spotlightProduct.metric?.soldCount} terjual
-                      </span>
-                    )}
-                    {spotlightProduct.metric?.averageRating && (
-                      <span className="inline-flex items-center gap-1 font-medium tabular-nums text-foreground">
-                        <Star className="h-3.5 w-3.5 fill-warning text-warning" aria-hidden="true" />
-                        {spotlightProduct.metric.averageRating.toFixed(1)}
-                      </span>
-                    )}
-                  </div>
-
-                  <h2 className="mt-4 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                    <Link
-                      href={`/products/${spotlightProduct.slug}`}
-                      className="transition-colors hover:text-primary"
-                    >
-                      {spotlightProduct.name}
-                    </Link>
-                  </h2>
-
-                  {spotlightProduct.description && (
-                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                      {spotlightProduct.description}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-6 border-t border-border pt-5">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <p className="text-2xl font-bold tabular-nums text-foreground">
-                      {formatRupiah(spotlightProduct.price)}
-                    </p>
-                    <span
-                      className={`text-xs font-semibold tabular-nums ${
-                        spotlightProduct.stock > 0 ? "text-success" : "text-error"
-                      }`}
-                    >
-                      {spotlightProduct.stock > 0
-                        ? `Stok ${spotlightProduct.stock}`
-                        : "Stok habis"}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <StoreQuickAddButton
-                      product={{
-                        id: spotlightProduct.id,
-                        name: spotlightProduct.name,
-                        price: spotlightProduct.price,
-                        image: spotlightProduct.image,
-                        stock: spotlightProduct.stock,
-                        floristId: store.id,
-                        floristName: shopName,
-                        slug: spotlightProduct.slug,
-                      }}
-                      fullWidth
-                    />
-                    <Link
-                      href={`/products/${spotlightProduct.slug}`}
-                      className="btn-tertiary h-12 px-5 text-sm"
-                    >
-                      Lihat detail
-                      <span aria-hidden="true">→</span>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
-        </section>
-      )}
 
       {/* Catalog Grid & URL Filter Bar */}
       <section className="container-custom mt-10 sm:mt-14">
@@ -466,7 +340,7 @@ export default async function PublicStorePage({
           </div>
         ) : (
           <div className="@container">
-            <div className="grid grid-cols-1 gap-6 @sm:grid-cols-2 @lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 @xl:grid-cols-2 @4xl:grid-cols-3">
               {visibleProducts.map((product) => (
                 <article
                   key={product.id}
@@ -512,8 +386,8 @@ export default async function PublicStorePage({
                       </div>
                     </Link>
 
-                    <div className="p-5">
-                      <h3 className="line-clamp-2 text-lg font-bold text-foreground">
+                    <div className="min-w-0 p-4 sm:p-5">
+                      <h3 className="line-clamp-2 break-words text-base font-bold text-foreground sm:text-lg">
                         <Link
                           href={`/products/${product.slug}`}
                           className="transition-colors group-hover:text-primary hover:text-primary"
@@ -556,18 +430,10 @@ export default async function PublicStorePage({
                     </div>
                   </div>
 
-                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-border px-5 py-4">
-                    <div className="min-w-0">
-                      <p className="truncate text-lg font-bold tabular-nums text-foreground">
-                        {formatRupiah(product.price)}
-                      </p>
-                      <Link
-                        href={`/products/${product.slug}`}
-                        className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                      >
-                        Detail <span aria-hidden="true">→</span>
-                      </Link>
-                    </div>
+                  <div className="mt-auto flex items-center justify-between gap-2.5 border-t border-border px-4 py-3.5 sm:px-5 sm:py-4">
+                    <p className="min-w-0 truncate text-base font-bold tabular-nums text-foreground sm:text-lg">
+                      {formatRupiah(product.price)}
+                    </p>
 
                     <StoreQuickAddButton
                       product={{

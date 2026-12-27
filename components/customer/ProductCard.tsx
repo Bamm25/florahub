@@ -68,10 +68,10 @@ export default function ProductCard({
 
   if (featured) {
     return (
-      <article className="m-card group grid overflow-hidden rounded-2xl border border-border bg-card @md:grid-cols-12 @lg:col-span-2">
+      <article className="m-card group grid overflow-hidden rounded-2xl border border-border bg-card @xl:col-span-2 @2xl:grid-cols-12">
         <Link
           href={`/products/${product.slug}`}
-          className="relative block aspect-[4/3] w-full overflow-hidden bg-surface-container @md:col-span-6 @md:aspect-auto @md:min-h-[340px]"
+          className="relative block aspect-[4/3] w-full overflow-hidden bg-surface-container @2xl:col-span-6 @2xl:aspect-auto @2xl:min-h-[340px]"
         >
           {product.image ? (
             <Image
@@ -87,10 +87,10 @@ export default function ProductCard({
             </div>
           )}
 
-          {(product.category?.name || rankLabel) && (
+          {rankLabel && (
             <div className="absolute left-3.5 top-3.5">
               <span className="inline-flex items-center rounded-full border border-border/70 bg-surface/90 px-3 py-1 text-xs font-semibold text-foreground backdrop-blur-xs">
-                {rankLabel ?? product.category?.name}
+                {rankLabel}
               </span>
             </div>
           )}
@@ -104,8 +104,8 @@ export default function ProductCard({
           )}
         </Link>
 
-        <div className="flex flex-col justify-between p-6 sm:p-7 @md:col-span-6">
-          <div>
+        <div className="flex min-w-0 flex-col justify-between p-5 sm:p-7 @2xl:col-span-6">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {product.category?.name && (
                 <span className="rounded-full border border-border bg-surface-container-low px-2.5 py-1 font-medium text-foreground">
@@ -114,14 +114,16 @@ export default function ProductCard({
               )}
               <Link
                 href={`/stores/${product.floristId}`}
-                className="inline-flex items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-primary"
+                className="inline-flex max-w-full items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-primary"
               >
-                <span>{shopName}</span>
-                {city && <span className="text-muted-foreground/70">• {city}</span>}
+                <span className="truncate">{shopName}</span>
+                {city && (
+                  <span className="shrink-0 text-muted-foreground/70">• {city}</span>
+                )}
               </Link>
             </div>
 
-            <h3 className="mt-3.5 text-xl font-bold leading-snug tracking-tight text-foreground sm:text-2xl">
+            <h3 className="mt-3.5 break-words text-xl font-bold leading-snug tracking-tight text-foreground sm:text-2xl">
               <Link
                 href={`/products/${product.slug}`}
                 className="transition-colors hover:text-primary"
@@ -162,12 +164,12 @@ export default function ProductCard({
           </div>
 
           <div className="mt-6 border-t border-border/80 pt-5">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="text-2xl font-bold tabular-nums text-foreground">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <p className="break-words text-xl font-bold tabular-nums text-foreground sm:text-2xl">
                 {formatRupiah(product.price)}
               </p>
               <span
-                className={`text-xs font-semibold tabular-nums ${
+                className={`shrink-0 text-xs font-semibold tabular-nums ${
                   isOutOfStock ? "text-error" : "text-success"
                 }`}
               >
@@ -175,12 +177,12 @@ export default function ProductCard({
               </span>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-2.5">
+            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
               <button
                 type="button"
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
-                className="btn-primary h-12 flex-1 min-w-[160px] px-5 text-sm"
+                className="btn-primary h-12 w-full px-5 text-sm sm:min-w-[160px] sm:flex-1"
               >
                 {isOutOfStock ? (
                   "Stok habis"
@@ -195,7 +197,7 @@ export default function ProductCard({
               </button>
               <Link
                 href={`/products/${product.slug}`}
-                className="btn-tertiary h-12 px-5 text-sm"
+                className="btn-tertiary h-12 w-full px-5 text-sm sm:w-auto"
               >
                 Lihat detail
               </Link>
@@ -243,16 +245,16 @@ export default function ProductCard({
         )}
       </Link>
 
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
         <Link
           href={`/stores/${product.floristId}`}
-          className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+          className="inline-flex max-w-full items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
         >
           <span className="truncate">{shopName}</span>
-          {city && <span className="text-muted-foreground/70">• {city}</span>}
+          {city && <span className="shrink-0 text-muted-foreground/70">• {city}</span>}
         </Link>
 
-        <h3 className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-foreground">
+        <h3 className="mt-2 line-clamp-2 break-words text-base font-bold leading-snug text-foreground sm:text-lg">
           <Link
             href={`/products/${product.slug}`}
             className="transition-colors hover:text-primary"
@@ -292,18 +294,10 @@ export default function ProductCard({
         )}
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/80 px-5 py-4">
-        <div className="min-w-0">
-          <p className="truncate text-lg font-bold tabular-nums text-foreground">
-            {formatRupiah(product.price)}
-          </p>
-          <Link
-            href={`/products/${product.slug}`}
-            className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-          >
-            Detail <span aria-hidden="true">→</span>
-          </Link>
-        </div>
+      <div className="mt-auto flex items-center justify-between gap-2.5 border-t border-border/80 px-4 py-3.5 sm:px-5 sm:py-4">
+        <p className="min-w-0 truncate text-base font-bold tabular-nums text-foreground sm:text-lg">
+          {formatRupiah(product.price)}
+        </p>
 
         <button
           type="button"

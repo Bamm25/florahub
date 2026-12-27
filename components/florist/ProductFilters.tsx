@@ -15,7 +15,6 @@ interface ProductFiltersProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   categories: Category[];
-  onCreateClick?: () => void;
 }
 
 const PRODUCT_STATUS_OPTIONS = [
@@ -51,7 +50,7 @@ export default function ProductFilters({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => onStatusChange(option.value)}
-                className={`min-h-9 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`min-h-10 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors sm:min-h-9 ${
                   isActive
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"
@@ -63,7 +62,7 @@ export default function ProductFilters({
           })}
         </div>
 
-        <div className="w-full sm:w-52">
+        <div className="w-full shrink-0 sm:w-52">
           <label htmlFor="product-category-filter" className="sr-only">
             Filter Kategori Produk
           </label>
@@ -71,7 +70,7 @@ export default function ProductFilters({
             id="product-category-filter"
             value={categoryFilter}
             onChange={(e) => onCategoryChange(e.target.value)}
-            className="input-field w-full py-2 text-xs font-medium"
+            className="input-field min-h-10 w-full py-2 text-xs font-medium"
           >
             <option value="ALL">Semua Kategori</option>
             {Array.isArray(categories) &&
