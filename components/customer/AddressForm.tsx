@@ -87,9 +87,9 @@ export default function AddressForm({
       errors.phone = "No. telepon harus berupa angka";
     } else if (
       formData.phone.trim().length < 10 ||
-      formData.phone.trim().length > 13
+      formData.phone.trim().length > 15
     ) {
-      errors.phone = "No. telepon harus 10-13 digit";
+      errors.phone = "No. telepon harus 10–15 digit";
     }
 
     if (!formData.fullAddress.trim()) {

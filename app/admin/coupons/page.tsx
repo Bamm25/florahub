@@ -21,18 +21,27 @@ import {
   type AdminCategoryItem,
   type AdminCouponItem,
   type AdminCouponsPage,
+  type AdminCouponStatus,
   type AdminCouponType,
 } from "@/lib/api/admin";
 import { formatDateTime, formatRupiah } from "@/lib/utils/formatters";
 import { Loader2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 type PromoTab = "COUPONS" | "CATEGORIES";
+type CouponStatusFilter = "ALL" | AdminCouponStatus;
+type CouponTypeFilter = "ALL" | AdminCouponType;
 
-const couponFilters = [
+const couponStatusFilters: Array<{ id: CouponStatusFilter; label: string }> = [
   { id: "ALL", label: "Semua" },
   { id: "ACTIVE", label: "Aktif" },
+  { id: "EXPIRED", label: "Kedaluwarsa" },
   { id: "INACTIVE", label: "Nonaktif" },
+];
+
+const couponTypeFilters: Array<{ id: CouponTypeFilter; label: string }> = [
+  { id: "ALL", label: "Semua" },
   { id: "PERCENTAGE", label: "Persentase" },
   { id: "FIXED", label: "Nominal Tetap" },
   { id: "FREE_SHIPPING", label: "Gratis Ongkir" },
@@ -43,6 +52,29 @@ const categoryFilters = [
   { id: "ACTIVE", label: "Aktif" },
   { id: "INACTIVE", label: "Nonaktif" },
 ];
+
+const validCouponStatusIds = new Set<string>(
+  couponStatusFilters.map((item) => item.id),
+);
+const validCouponTypeIds = new Set<string>(
+  couponTypeFilters.map((item) => item.id),
+);
+const validCategoryFilterIds = new Set(categoryFilters.map((item) => item.id));
+
+function parsePositivePage(raw: string | null): number {
+  const num = Number(raw);
+  return Number.isInteger(num) && num >= 1 ? num : 1;
+}
+
+function getFreeShippingCap(coupon: AdminCouponItem): number | null {
+  if (coupon.maxDiscount !== null && coupon.maxDiscount > 0) {
+    return coupon.maxDiscount;
+  }
+  if (coupon.value > 0) {
+    return coupon.value;
+  }
+  return null;
+}
 
 const couponTypeLabels: Record<AdminCouponType, string> = {
   PERCENTAGE: "Persentase",
@@ -69,27 +101,87 @@ function slugifyName(text: string): string {
     .trim()
     .replace(/[^a-z0-9\s-]/g, "")
     .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
+    .replace(/-+/g, "-")
+    .slice(0, 50)
+    .replace(/-+$/g, "");
 }
 
 function getCouponUsageCount(coupon: AdminCouponItem): number {
   return Math.max(coupon.usageCount, coupon._count?.usages ?? 0);
 }
 
-export default function AdminCouponsAndCategoriesPage() {
-  const [activeTab, setActiveTab] = useState<PromoTab>("COUPONS");
-  const [filterId, setFilterId] = useState("ALL");
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+function AdminCouponsAndCategoriesContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const initialTab: PromoTab =
+    searchParams.get("tab")?.trim().toUpperCase() === "CATEGORIES"
+      ? "CATEGORIES"
+      : "COUPONS";
+  const initialSearch = searchParams.get("search")?.trim() ?? "";
+
+  const [activeTab, setActiveTab] = useState<PromoTab>(() => initialTab);
+  const [couponStatus, setCouponStatus] = useState<CouponStatusFilter>(() => {
+    const rawStatus = searchParams.get("status")?.trim().toUpperCase();
+    if (rawStatus && validCouponStatusIds.has(rawStatus)) {
+      return rawStatus as CouponStatusFilter;
+    }
+    const legacyFilter = searchParams.get("filter")?.trim().toUpperCase();
+    if (
+      initialTab === "COUPONS" &&
+      legacyFilter &&
+      validCouponStatusIds.has(legacyFilter)
+    ) {
+      return legacyFilter as CouponStatusFilter;
+    }
+    return "ALL";
+  });
+  const [couponTypeFilter, setCouponTypeFilter] = useState<CouponTypeFilter>(
+    () => {
+      const rawType = searchParams.get("type")?.trim().toUpperCase();
+      if (rawType && validCouponTypeIds.has(rawType)) {
+        return rawType as CouponTypeFilter;
+      }
+      const legacyFilter = searchParams.get("filter")?.trim().toUpperCase();
+      if (
+        initialTab === "COUPONS" &&
+        legacyFilter &&
+        validCouponTypeIds.has(legacyFilter)
+      ) {
+        return legacyFilter as CouponTypeFilter;
+      }
+      return "ALL";
+    },
+  );
+  const [categoryFilterId, setCategoryFilterId] = useState(() => {
+    const rawFilter = searchParams.get("filter")?.trim().toUpperCase();
+    if (
+      initialTab === "CATEGORIES" &&
+      rawFilter &&
+      validCategoryFilterIds.has(rawFilter)
+    ) {
+      return rawFilter;
+    }
+    return "ALL";
+  });
+  const [query, setQuery] = useState(() => initialSearch);
+  const [search, setSearch] = useState(() => initialSearch);
+  const [page, setPage] = useState(() =>
+    parsePositivePage(searchParams.get("page")),
+  );
 
   const [couponsData, setCouponsData] = useState<AdminCouponsPage | null>(null);
   const [categoriesData, setCategoriesData] =
     useState<AdminCategoriesPage | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [reactivatingCouponId, setReactivatingCouponId] = useState<
+    string | null
+  >(null);
 
   // State Modal Form Kupon
   const [couponModalOpen, setCouponModalOpen] = useState(false);
@@ -136,20 +228,61 @@ export default function AdminCouponsAndCategoriesPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
+  // Sinkronisasi state filter ke URL query string
+  useEffect(() => {
+    const nextParams = new URLSearchParams();
+    if (activeTab === "CATEGORIES") {
+      nextParams.set("tab", "CATEGORIES");
+      if (categoryFilterId !== "ALL") {
+        nextParams.set("filter", categoryFilterId);
+      }
+    } else {
+      if (couponStatus !== "ALL") nextParams.set("status", couponStatus);
+      if (couponTypeFilter !== "ALL") nextParams.set("type", couponTypeFilter);
+    }
+    if (search) nextParams.set("search", search);
+    if (page > 1) nextParams.set("page", String(page));
+
+    const nextQuery = nextParams.toString();
+    if (nextQuery !== searchParams.toString()) {
+      const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
+      router.replace(nextUrl, { scroll: false });
+    }
+  }, [
+    activeTab,
+    couponStatus,
+    couponTypeFilter,
+    categoryFilterId,
+    search,
+    page,
+    pathname,
+    router,
+    searchParams,
+  ]);
+
   // Debounce pencarian teks 350ms
   useEffect(() => {
     if (query.trim() === search) return;
     const timer = window.setTimeout(() => {
+      if (activeTab === "COUPONS") {
+        setCouponsData(null);
+      } else {
+        setCategoriesData(null);
+      }
       setLoading(true);
       setSearch(query.trim());
       setPage(1);
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [query, search]);
+  }, [query, search, activeTab]);
 
-  const reload = useCallback(() => {
-    setLoading(true);
-    setError(null);
+  const reload = useCallback((silent = false) => {
+    if (silent) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+      setError(null);
+    }
     setRefreshKey((prev) => prev + 1);
   }, []);
 
@@ -161,39 +294,33 @@ export default function AdminCouponsAndCategoriesPage() {
       void (async () => {
         try {
           if (activeTab === "COUPONS") {
-            const typeParam =
-              filterId === "PERCENTAGE" ||
-              filterId === "FIXED" ||
-              filterId === "FREE_SHIPPING"
-                ? filterId
-                : undefined;
-            const activeParam =
-              filterId === "ACTIVE"
-                ? true
-                : filterId === "INACTIVE"
-                  ? false
-                  : undefined;
-
             const res = await fetchAdminCoupons(
               {
                 page,
                 limit: 20,
-                type: typeParam,
-                isActive: activeParam,
+                status: couponStatus === "ALL" ? undefined : couponStatus,
+                type:
+                  couponTypeFilter === "ALL" ? undefined : couponTypeFilter,
                 search: search || undefined,
               },
               controller.signal,
             );
             if (!controller.signal.aborted) {
+              const safeTotalPages = Math.max(1, res.pagination.totalPages);
+              if (res.pagination.total > 0 && page > safeTotalPages) {
+                setPage(safeTotalPages);
+                return;
+              }
               setCouponsData(res);
               setError(null);
               setLoading(false);
+              setRefreshing(false);
             }
           } else {
             const activeParam =
-              filterId === "ACTIVE"
+              categoryFilterId === "ACTIVE"
                 ? true
-                : filterId === "INACTIVE"
+                : categoryFilterId === "INACTIVE"
                   ? false
                   : undefined;
 
@@ -207,9 +334,15 @@ export default function AdminCouponsAndCategoriesPage() {
               controller.signal,
             );
             if (!controller.signal.aborted) {
+              const safeTotalPages = Math.max(1, res.pagination.totalPages);
+              if (res.pagination.total > 0 && page > safeTotalPages) {
+                setPage(safeTotalPages);
+                return;
+              }
               setCategoriesData(res);
               setError(null);
               setLoading(false);
+              setRefreshing(false);
             }
           }
         } catch (err) {
@@ -225,6 +358,7 @@ export default function AdminCouponsAndCategoriesPage() {
               : "Gagal memuat data promosi & kategori",
           );
           setLoading(false);
+          setRefreshing(false);
         }
       })();
     }, 0);
@@ -233,7 +367,16 @@ export default function AdminCouponsAndCategoriesPage() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [activeTab, filterId, page, search, query, refreshKey]);
+  }, [
+    activeTab,
+    couponStatus,
+    couponTypeFilter,
+    categoryFilterId,
+    page,
+    search,
+    query,
+    refreshKey,
+  ]);
 
   const openCreateCouponModal = () => {
     setEditingCoupon(null);
@@ -259,12 +402,21 @@ export default function AdminCouponsAndCategoriesPage() {
     setCouponName(coupon.name);
     setCouponDesc(coupon.description ?? "");
     setCouponType(coupon.type);
-    setCouponValue(String(coupon.value));
+    if (coupon.type === "FREE_SHIPPING") {
+      setCouponValue("0");
+      const cap = getFreeShippingCap(coupon);
+      setCouponMaxDiscount(cap !== null ? String(cap) : "");
+    } else if (coupon.type === "FIXED") {
+      setCouponValue(String(coupon.value));
+      setCouponMaxDiscount("");
+    } else {
+      setCouponValue(String(coupon.value));
+      setCouponMaxDiscount(
+        coupon.maxDiscount !== null ? String(coupon.maxDiscount) : "",
+      );
+    }
     setCouponMinPurchase(
       coupon.minPurchase !== null ? String(coupon.minPurchase) : "",
-    );
-    setCouponMaxDiscount(
-      coupon.maxDiscount !== null ? String(coupon.maxDiscount) : "",
     );
     setCouponUsageLimit(
       coupon.usageLimit !== null ? String(coupon.usageLimit) : "",
@@ -277,22 +429,53 @@ export default function AdminCouponsAndCategoriesPage() {
     setCouponModalOpen(true);
   };
 
+  const handleCouponTypeChange = (nextType: AdminCouponType) => {
+    const prevType = couponType;
+    setCouponType(nextType);
+    if (nextType === "FREE_SHIPPING") {
+      setCouponValue("0");
+    } else if (nextType === "FIXED") {
+      setCouponMaxDiscount("");
+      if (prevType === "FREE_SHIPPING" && couponValue === "0") {
+        setCouponValue("");
+      }
+    } else if (nextType === "PERCENTAGE") {
+      if (prevType === "FREE_SHIPPING" && couponValue === "0") {
+        setCouponValue("10");
+      }
+    }
+  };
+
   const handleSaveCoupon = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (couponSaving) return;
     setCouponFormError(null);
 
-    const trimmedCode = couponCode.trim().toUpperCase();
+    const trimmedCode = couponCode.replace(/\s+/g, "").toUpperCase();
     const trimmedName = couponName.trim();
-    const numericValue = Number(couponValue);
+    const trimmedDesc = couponDesc.trim();
+    const numericValue =
+      couponType === "FREE_SHIPPING" ? 0 : Number(couponValue);
     const numericPerUser = Number(couponUsagePerUser);
 
     if (trimmedCode.length < 3) {
       setCouponFormError("Kode kupon minimal 3 karakter.");
       return;
     }
+    if (trimmedCode.length > 20) {
+      setCouponFormError("Kode kupon maksimal 20 karakter.");
+      return;
+    }
     if (!trimmedName) {
       setCouponFormError("Nama kupon wajib diisi.");
+      return;
+    }
+    if (trimmedName.length > 100) {
+      setCouponFormError("Nama kupon maksimal 100 karakter.");
+      return;
+    }
+    if (trimmedDesc.length > 500) {
+      setCouponFormError("Deskripsi kupon maksimal 500 karakter.");
       return;
     }
     if (Number.isNaN(numericValue) || numericValue < 0) {
@@ -312,7 +495,11 @@ export default function AdminCouponsAndCategoriesPage() {
       setCouponFormError("Untuk tipe Nominal Tetap, nilai minimal Rp 1.");
       return;
     }
-    if (Number.isNaN(numericPerUser) || numericPerUser < 1) {
+    if (
+      Number.isNaN(numericPerUser) ||
+      !Number.isInteger(numericPerUser) ||
+      numericPerUser < 1
+    ) {
       setCouponFormError("Batas pemakaian per pengguna minimal 1.");
       return;
     }
@@ -334,21 +521,51 @@ export default function AdminCouponsAndCategoriesPage() {
     const parsedMin = couponMinPurchase.trim()
       ? Number(couponMinPurchase)
       : null;
-    const parsedMax = couponMaxDiscount.trim()
-      ? Number(couponMaxDiscount)
-      : null;
+    const parsedMax =
+      couponType === "FIXED"
+        ? null
+        : couponMaxDiscount.trim()
+          ? Number(couponMaxDiscount)
+          : null;
     const parsedLimit = couponUsageLimit.trim()
       ? Number(couponUsageLimit)
       : null;
+
+    if (parsedMin !== null && (Number.isNaN(parsedMin) || parsedMin < 0)) {
+      setCouponFormError("Minimal belanja tidak boleh negatif.");
+      return;
+    }
+    if (parsedMax !== null && (Number.isNaN(parsedMax) || parsedMax < 0)) {
+      setCouponFormError("Batas maksimal potongan tidak boleh negatif.");
+      return;
+    }
+    if (
+      parsedLimit !== null &&
+      (Number.isNaN(parsedLimit) ||
+        !Number.isInteger(parsedLimit) ||
+        parsedLimit < 1)
+    ) {
+      setCouponFormError("Kuota global harus berupa bilangan bulat minimal 1.");
+      return;
+    }
+    if (editingCoupon && parsedLimit !== null) {
+      const currentUsageCount = getCouponUsageCount(editingCoupon);
+      if (currentUsageCount > 0 && parsedLimit < currentUsageCount) {
+        setCouponFormError(
+          `Kuota global tidak boleh kurang dari jumlah pemakaian saat ini (${currentUsageCount}x).`,
+        );
+        return;
+      }
+    }
 
     setCouponSaving(true);
     setNotice(null);
     try {
       const payload = {
         name: trimmedName,
-        description: couponDesc.trim() ? couponDesc.trim() : null,
+        description: trimmedDesc ? trimmedDesc : null,
         type: couponType,
-        value: Math.round(numericValue),
+        value: couponType === "FREE_SHIPPING" ? 0 : Math.round(numericValue),
         minPurchase: parsedMin !== null ? Math.round(parsedMin) : null,
         maxDiscount: parsedMax !== null ? Math.round(parsedMax) : null,
         usageLimit: parsedLimit !== null ? Math.round(parsedLimit) : null,
@@ -374,7 +591,7 @@ export default function AdminCouponsAndCategoriesPage() {
       }
 
       setCouponModalOpen(false);
-      reload();
+      reload(Boolean(couponsData));
     } catch (err) {
       setCouponFormError(
         err instanceof Error ? err.message : "Gagal menyimpan kupon promosi.",
@@ -413,14 +630,31 @@ export default function AdminCouponsAndCategoriesPage() {
 
     const trimmedName = categoryName.trim();
     const trimmedSlug = categorySlug.trim();
+    const trimmedDesc = categoryDesc.trim();
     if (!trimmedName) {
       setCategoryFormError("Nama kategori wajib diisi.");
+      return;
+    }
+    if (trimmedName.length > 50) {
+      setCategoryFormError("Nama kategori maksimal 50 karakter.");
+      return;
+    }
+    if (!trimmedSlug) {
+      setCategoryFormError("Slug kategori wajib diisi.");
+      return;
+    }
+    if (trimmedSlug.length > 50) {
+      setCategoryFormError("Slug kategori maksimal 50 karakter.");
       return;
     }
     if (!/^[a-z0-9-]+$/.test(trimmedSlug)) {
       setCategoryFormError(
         "Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).",
       );
+      return;
+    }
+    if (trimmedDesc.length > 500) {
+      setCategoryFormError("Deskripsi kategori maksimal 500 karakter.");
       return;
     }
 
@@ -430,7 +664,7 @@ export default function AdminCouponsAndCategoriesPage() {
       const payload = {
         name: trimmedName,
         slug: trimmedSlug,
-        description: categoryDesc.trim() ? categoryDesc.trim() : null,
+        description: trimmedDesc ? trimmedDesc : null,
         isActive: categoryIsActive,
       };
 
@@ -443,7 +677,7 @@ export default function AdminCouponsAndCategoriesPage() {
       }
 
       setCategoryModalOpen(false);
-      reload();
+      reload(Boolean(categoriesData));
     } catch (err) {
       setCategoryFormError(
         err instanceof Error ? err.message : "Gagal menyimpan kategori bunga.",
@@ -453,16 +687,54 @@ export default function AdminCouponsAndCategoriesPage() {
     }
   };
 
+  const handleReactivateCoupon = async (coupon: AdminCouponItem) => {
+    if (reactivatingCouponId) return;
+    setReactivatingCouponId(coupon.id);
+    setNotice(null);
+    setError(null);
+    try {
+      await updateAdminCoupon(coupon.id, { isActive: true });
+      setNotice(`Kupon "${coupon.code}" berhasil diaktifkan kembali.`);
+      const currentCount = couponsData?.coupons.length ?? 0;
+      if (couponStatus === "INACTIVE" && currentCount === 1 && page > 1) {
+        setCouponsData(null);
+        setLoading(true);
+        setPage(page - 1);
+      } else {
+        reload(Boolean(couponsData));
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal mengaktifkan kembali kupon.",
+      );
+    } finally {
+      setReactivatingCouponId(null);
+    }
+  };
+
   const confirmDeleteCoupon = async () => {
     if (!deletingCoupon || deletingBusy) return;
     setDeletingBusy(true);
     setDeleteError(null);
     setNotice(null);
     try {
-      const res = await deleteAdminCoupon(deletingCoupon.id);
+      const targetCoupon = deletingCoupon;
+      const res = await deleteAdminCoupon(targetCoupon.id);
       setNotice(res.message);
       setDeletingCoupon(null);
-      reload();
+      const currentCount = couponsData?.coupons.length ?? 0;
+      const removedFromCurrentList =
+        getCouponUsageCount(targetCoupon) === 0 ||
+        couponStatus === "ACTIVE" ||
+        couponStatus === "EXPIRED";
+      if (removedFromCurrentList && currentCount === 1 && page > 1) {
+        setCouponsData(null);
+        setLoading(true);
+        setError(null);
+        setPage(page - 1);
+      } else {
+        reload(Boolean(couponsData));
+      }
     } catch (err) {
       setDeleteError(
         err instanceof Error ? err.message : "Gagal memproses kupon.",
@@ -478,21 +750,34 @@ export default function AdminCouponsAndCategoriesPage() {
     setDeleteError(null);
     setNotice(null);
     try {
+      const targetCategory = deletingCategory;
       if (deactivateOnly) {
-        await updateAdminCategory(deletingCategory.id, {
-          isActive: !deletingCategory.isActive,
+        await updateAdminCategory(targetCategory.id, {
+          isActive: !targetCategory.isActive,
         });
         setNotice(
-          `Kategori "${deletingCategory.name}" berhasil ${
-            deletingCategory.isActive ? "dinonaktifkan" : "diaktifkan kembali"
+          `Kategori "${targetCategory.name}" berhasil ${
+            targetCategory.isActive ? "dinonaktifkan" : "diaktifkan kembali"
           }.`,
         );
       } else {
-        await deleteAdminCategory(deletingCategory.id);
-        setNotice(`Kategori "${deletingCategory.name}" berhasil dihapus.`);
+        await deleteAdminCategory(targetCategory.id);
+        setNotice(`Kategori "${targetCategory.name}" berhasil dihapus.`);
       }
       setDeletingCategory(null);
-      reload();
+      const currentCount = categoriesData?.items.length ?? 0;
+      const removedFromCurrentList =
+        !deactivateOnly ||
+        (categoryFilterId === "ACTIVE" && targetCategory.isActive) ||
+        (categoryFilterId === "INACTIVE" && !targetCategory.isActive);
+      if (removedFromCurrentList && currentCount === 1 && page > 1) {
+        setCategoriesData(null);
+        setLoading(true);
+        setError(null);
+        setPage(page - 1);
+      } else {
+        reload(Boolean(categoriesData));
+      }
     } catch (err) {
       setDeleteError(
         err instanceof Error ? err.message : "Gagal memproses kategori.",
@@ -502,10 +787,8 @@ export default function AdminCouponsAndCategoriesPage() {
     }
   };
 
-  const activePagination =
-    activeTab === "COUPONS"
-      ? couponsData?.pagination
-      : categoriesData?.pagination;
+  const activeData = activeTab === "COUPONS" ? couponsData : categoriesData;
+  const activePagination = activeData?.pagination;
 
   const isEditingUsedCoupon =
     editingCoupon !== null && getCouponUsageCount(editingCoupon) > 0;
@@ -521,14 +804,14 @@ export default function AdminCouponsAndCategoriesPage() {
         <div className="flex flex-col gap-2.5 min-[380px]:flex-row min-[380px]:flex-wrap min-[380px]:items-center">
           <button
             type="button"
-            onClick={reload}
-            disabled={loading}
+            onClick={() => reload(Boolean(activeData))}
+            disabled={loading || refreshing}
             className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 min-[380px]:w-auto"
           >
-            {loading && (
+            {(loading || refreshing) && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             )}
-            <span>Muat Ulang</span>
+            <span>{refreshing ? "Memuat Ulang..." : "Muat Ulang"}</span>
           </button>
           <button
             type="button"
@@ -575,11 +858,16 @@ export default function AdminCouponsAndCategoriesPage() {
           onChange={(nextTabId) => {
             const nextTab = nextTabId === "CATEGORIES" ? "CATEGORIES" : "COUPONS";
             if (nextTab === activeTab) return;
+            setCouponsData(null);
+            setCategoriesData(null);
             setLoading(true);
+            setRefreshing(false);
             setError(null);
             setNotice(null);
             setActiveTab(nextTab);
-            setFilterId("ALL");
+            setCouponStatus("ALL");
+            setCouponTypeFilter("ALL");
+            setCategoryFilterId("ALL");
             setQuery("");
             setSearch("");
             setPage(1);
@@ -596,20 +884,88 @@ export default function AdminCouponsAndCategoriesPage() {
                 : "Cari nama atau slug kategori..."
             }
           />
-          <FilterBar
-            filters={activeTab === "COUPONS" ? couponFilters : categoryFilters}
-            activeFilter={filterId}
-            onChange={(nextFilter) => {
-              setLoading(true);
-              setFilterId(nextFilter);
-              setPage(1);
-            }}
-          />
+          {activeTab === "COUPONS" ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Status:
+                </span>
+                <FilterBar
+                  filters={couponStatusFilters}
+                  activeFilter={couponStatus}
+                  onChange={(nextStatus) => {
+                    const next = nextStatus as CouponStatusFilter;
+                    if (next === couponStatus && page === 1) return;
+                    setCouponsData(null);
+                    setLoading(true);
+                    setCouponStatus(next);
+                    setPage(1);
+                  }}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Tipe:
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {couponTypeFilters.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={couponTypeFilter === item.id}
+                      onClick={() => {
+                        if (item.id === couponTypeFilter && page === 1) return;
+                        setCouponsData(null);
+                        setLoading(true);
+                        setCouponTypeFilter(item.id);
+                        setPage(1);
+                      }}
+                      className={`min-h-9 rounded-sm px-3 py-1 text-xs font-medium transition-colors sm:min-h-8 ${
+                        couponTypeFilter === item.id
+                          ? "bg-primary font-semibold text-primary-foreground"
+                          : "border border-border bg-surface-container-low text-muted-foreground hover:bg-surface-container hover:text-foreground"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <FilterBar
+              filters={categoryFilters}
+              activeFilter={categoryFilterId}
+              onChange={(nextFilter) => {
+                if (nextFilter === categoryFilterId && page === 1) return;
+                setCategoriesData(null);
+                setLoading(true);
+                setCategoryFilterId(nextFilter);
+                setPage(1);
+              }}
+            />
+          )}
         </div>
       </section>
 
+      {error && activeData && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
+        >
+          <span className="min-w-0 break-words">{error}</span>
+          <button
+            type="button"
+            onClick={() => reload(true)}
+            className="shrink-0 text-xs font-semibold underline"
+          >
+            Coba Lagi
+          </button>
+        </div>
+      )}
+
       {/* Area Konten */}
-      {loading ? (
+      {loading && !activeData ? (
         <div className="surface-panel py-14">
           <LoadingSpinner
             message={
@@ -619,8 +975,8 @@ export default function AdminCouponsAndCategoriesPage() {
             }
           />
         </div>
-      ) : error ? (
-        <ErrorState error={error} onRetry={reload} />
+      ) : error && !activeData ? (
+        <ErrorState error={error} onRetry={() => reload(false)} />
       ) : activeTab === "COUPONS" ? (
         !couponsData || couponsData.coupons.length === 0 ? (
           <EmptyState
@@ -685,14 +1041,39 @@ export default function AdminCouponsAndCategoriesPage() {
                           </td>
 
                           <td className="whitespace-nowrap px-4 py-3.5 align-top">
-                            <div className="font-semibold tabular-nums text-foreground">
-                              {coupon.type === "PERCENTAGE"
-                                ? `${coupon.value}%`
-                                : formatRupiah(coupon.value)}
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                              {couponTypeLabels[coupon.type]}
-                            </div>
+                            {coupon.type === "FREE_SHIPPING" ? (
+                              <>
+                                <div className="font-semibold text-foreground">
+                                  Gratis Ongkir
+                                </div>
+                                {getFreeShippingCap(coupon) !== null && (
+                                  <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                                    Maks.{" "}
+                                    {formatRupiah(
+                                      getFreeShippingCap(coupon) ?? 0,
+                                    )}
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                <div className="font-semibold tabular-nums text-foreground">
+                                  {coupon.type === "PERCENTAGE"
+                                    ? `${coupon.value}%`
+                                    : formatRupiah(coupon.value)}
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  {couponTypeLabels[coupon.type]}
+                                </div>
+                                {coupon.type === "PERCENTAGE" &&
+                                  coupon.maxDiscount !== null &&
+                                  coupon.maxDiscount > 0 && (
+                                    <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                                      Maks. {formatRupiah(coupon.maxDiscount)}
+                                    </div>
+                                  )}
+                              </>
+                            )}
                             {coupon.minPurchase !== null && (
                               <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
                                 Min. {formatRupiah(coupon.minPurchase)}
@@ -758,17 +1139,31 @@ export default function AdminCouponsAndCategoriesPage() {
                               >
                                 Ubah
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setDeleteError(null);
-                                  setDeletingCoupon(coupon);
-                                }}
-                                disabled={usageTotal > 0 && !coupon.isActive}
-                                className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-error transition-colors hover:border-error/40 hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-40"
-                              >
-                                {usageTotal > 0 ? "Arsipkan" : "Hapus"}
-                              </button>
+                              {usageTotal > 0 && !coupon.isActive ? (
+                                <button
+                                  type="button"
+                                  disabled={reactivatingCouponId === coupon.id}
+                                  onClick={() =>
+                                    void handleReactivateCoupon(coupon)
+                                  }
+                                  className="inline-flex min-h-10 items-center justify-center rounded-sm border border-success/30 bg-success/10 px-3 py-1.5 text-xs font-semibold text-success transition-colors hover:bg-success/15 disabled:opacity-50"
+                                >
+                                  {reactivatingCouponId === coupon.id
+                                    ? "Mengaktifkan..."
+                                    : "Aktifkan"}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDeleteError(null);
+                                    setDeletingCoupon(coupon);
+                                  }}
+                                  className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-error transition-colors hover:border-error/40 hover:bg-error/10"
+                                >
+                                  {usageTotal > 0 ? "Arsipkan" : "Hapus"}
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -816,10 +1211,26 @@ export default function AdminCouponsAndCategoriesPage() {
                       <span>
                         Potongan:{" "}
                         <strong className="tabular-nums text-foreground">
-                          {coupon.type === "PERCENTAGE"
-                            ? `${coupon.value}%`
-                            : formatRupiah(coupon.value)}
+                          {coupon.type === "FREE_SHIPPING"
+                            ? "Gratis Ongkir"
+                            : coupon.type === "PERCENTAGE"
+                              ? `${coupon.value}%`
+                              : formatRupiah(coupon.value)}
                         </strong>
+                        {coupon.type === "FREE_SHIPPING" &&
+                          getFreeShippingCap(coupon) !== null && (
+                            <span className="ml-1 tabular-nums text-muted-foreground">
+                              (Maks.{" "}
+                              {formatRupiah(getFreeShippingCap(coupon) ?? 0)})
+                            </span>
+                          )}
+                        {coupon.type === "PERCENTAGE" &&
+                          coupon.maxDiscount !== null &&
+                          coupon.maxDiscount > 0 && (
+                            <span className="ml-1 tabular-nums text-muted-foreground">
+                              (Maks. {formatRupiah(coupon.maxDiscount)})
+                            </span>
+                          )}
                       </span>
                       <span className="tabular-nums">
                         Terpakai: {usageTotal}x
@@ -833,17 +1244,29 @@ export default function AdminCouponsAndCategoriesPage() {
                       >
                         Ubah
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeleteError(null);
-                          setDeletingCoupon(coupon);
-                        }}
-                        disabled={usageTotal > 0 && !coupon.isActive}
-                        className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-error/30 bg-error/10 px-4 py-2 text-xs font-semibold text-error transition-colors hover:bg-error/15 disabled:opacity-40 min-[360px]:flex-initial"
-                      >
-                        {usageTotal > 0 ? "Arsipkan" : "Hapus"}
-                      </button>
+                      {usageTotal > 0 && !coupon.isActive ? (
+                        <button
+                          type="button"
+                          disabled={reactivatingCouponId === coupon.id}
+                          onClick={() => void handleReactivateCoupon(coupon)}
+                          className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-success/30 bg-success/10 px-4 py-2 text-xs font-semibold text-success transition-colors hover:bg-success/15 disabled:opacity-50 min-[360px]:flex-initial"
+                        >
+                          {reactivatingCouponId === coupon.id
+                            ? "Mengaktifkan..."
+                            : "Aktifkan"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeletingCoupon(coupon);
+                          }}
+                          className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-error/30 bg-error/10 px-4 py-2 text-xs font-semibold text-error transition-colors hover:bg-error/15 min-[360px]:flex-initial"
+                        >
+                          {usageTotal > 0 ? "Arsipkan" : "Hapus"}
+                        </button>
+                      )}
                     </div>
                   </article>
                 );
@@ -1003,7 +1426,11 @@ export default function AdminCouponsAndCategoriesPage() {
                         setDeleteError(null);
                         setDeletingCategory(cat);
                       }}
-                      className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-surface-container-low px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-error/40 hover:text-error min-[360px]:flex-initial"
+                      className={`inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border px-4 py-2 text-xs font-semibold transition-colors min-[360px]:flex-initial ${
+                        productCount > 0
+                          ? "border-warning/30 bg-warning/10 text-warning hover:bg-warning/20"
+                          : "border-error/30 bg-error/10 text-error hover:bg-error/15"
+                      }`}
                     >
                       {productCount > 0
                         ? cat.isActive
@@ -1029,8 +1456,14 @@ export default function AdminCouponsAndCategoriesPage() {
           <Pagination
             currentPage={activePagination.page}
             totalPages={activePagination.totalPages}
-            disabled={loading}
+            disabled={loading || refreshing}
             onPageChange={(nextPage) => {
+              if (nextPage === page) return;
+              if (activeTab === "COUPONS") {
+                setCouponsData(null);
+              } else {
+                setCategoriesData(null);
+              }
               setLoading(true);
               setPage(nextPage);
             }}
@@ -1097,9 +1530,14 @@ export default function AdminCouponsAndCategoriesPage() {
                 id="coupon-code"
                 type="text"
                 required
+                maxLength={20}
                 disabled={isEditingUsedCoupon}
                 value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                onChange={(e) =>
+                  setCouponCode(
+                    e.target.value.replace(/\s+/g, "").toUpperCase(),
+                  )
+                }
                 placeholder="BUNGA20"
                 className="input-field mt-1.5 w-full font-mono uppercase disabled:opacity-60"
               />
@@ -1124,6 +1562,7 @@ export default function AdminCouponsAndCategoriesPage() {
                 id="coupon-name"
                 type="text"
                 required
+                maxLength={100}
                 value={couponName}
                 onChange={(e) => setCouponName(e.target.value)}
                 placeholder="Promo Musim Mawar"
@@ -1145,6 +1584,7 @@ export default function AdminCouponsAndCategoriesPage() {
             <textarea
               id="coupon-desc"
               rows={2}
+              maxLength={500}
               value={couponDesc}
               onChange={(e) => setCouponDesc(e.target.value)}
               placeholder="Syarat dan keterangan promo untuk pelanggan"
@@ -1167,57 +1607,90 @@ export default function AdminCouponsAndCategoriesPage() {
                 id="coupon-type"
                 value={couponType}
                 onChange={(e) =>
-                  setCouponType(e.target.value as AdminCouponType)
+                  handleCouponTypeChange(e.target.value as AdminCouponType)
                 }
                 className="input-field mt-1.5 w-full"
               >
                 <option value="PERCENTAGE">Persentase (%)</option>
                 <option value="FIXED">Potongan Tetap (Rp)</option>
-                <option value="FREE_SHIPPING">Gratis Ongkir (Rp)</option>
+                <option value="FREE_SHIPPING">Gratis Ongkir</option>
               </select>
             </div>
 
-            <div className="min-w-0">
-              <label
-                htmlFor="coupon-value"
-                className="block text-sm font-medium text-foreground"
-              >
-                {couponType === "PERCENTAGE"
-                  ? "Persentase Potongan"
-                  : "Nominal Potongan"}{" "}
-                <span className="text-error" aria-hidden="true">
-                  *
-                </span>
-              </label>
-              <div className="relative mt-1.5">
-                {couponType !== "PERCENTAGE" && (
+            {couponType === "FREE_SHIPPING" ? (
+              <div className="min-w-0">
+                <label
+                  htmlFor="coupon-max-discount"
+                  className="block text-sm font-medium text-foreground"
+                >
+                  Batas Maksimal Ongkir
+                </label>
+                <div className="relative mt-1.5">
                   <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
                     Rp
                   </span>
-                )}
-                <input
-                  id="coupon-value"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={couponType === "PERCENTAGE" ? 100 : undefined}
-                  required
-                  value={couponValue}
-                  onChange={(e) => setCouponValue(e.target.value)}
-                  className={`input-field w-full tabular-nums ${
-                    couponType === "PERCENTAGE" ? "pr-10" : "pl-10"
-                  }`}
-                />
-                {couponType === "PERCENTAGE" && (
-                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
-                    %
-                  </span>
-                )}
+                  <input
+                    id="coupon-max-discount"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    value={couponMaxDiscount}
+                    onChange={(e) => setCouponMaxDiscount(e.target.value)}
+                    placeholder="Gratis ongkir penuh"
+                    className="input-field w-full pl-10 tabular-nums"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Opsional, kosongkan untuk gratis ongkir penuh.
+                </p>
               </div>
-            </div>
+            ) : (
+              <div className="min-w-0">
+                <label
+                  htmlFor="coupon-value"
+                  className="block text-sm font-medium text-foreground"
+                >
+                  {couponType === "PERCENTAGE"
+                    ? "Persentase Potongan"
+                    : "Nominal Potongan"}{" "}
+                  <span className="text-error" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <div className="relative mt-1.5">
+                  {couponType !== "PERCENTAGE" && (
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
+                      Rp
+                    </span>
+                  )}
+                  <input
+                    id="coupon-value"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={couponType === "PERCENTAGE" ? 100 : undefined}
+                    required
+                    value={couponValue}
+                    onChange={(e) => setCouponValue(e.target.value)}
+                    className={`input-field w-full tabular-nums ${
+                      couponType === "PERCENTAGE" ? "pr-10" : "pl-10"
+                    }`}
+                  />
+                  {couponType === "PERCENTAGE" && (
+                    <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
+                      %
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              couponType === "PERCENTAGE" ? "sm:grid-cols-2" : ""
+            }`}
+          >
             <div className="min-w-0">
               <label
                 htmlFor="coupon-min-purchase"
@@ -1242,29 +1715,31 @@ export default function AdminCouponsAndCategoriesPage() {
               </div>
             </div>
 
-            <div className="min-w-0">
-              <label
-                htmlFor="coupon-max-discount"
-                className="block text-sm font-medium text-foreground"
-              >
-                Maksimal Potongan
-              </label>
-              <div className="relative mt-1.5">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
-                  Rp
-                </span>
-                <input
-                  id="coupon-max-discount"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  value={couponMaxDiscount}
-                  onChange={(e) => setCouponMaxDiscount(e.target.value)}
-                  placeholder="Tanpa batas"
-                  className="input-field w-full pl-10 tabular-nums"
-                />
+            {couponType === "PERCENTAGE" && (
+              <div className="min-w-0">
+                <label
+                  htmlFor="coupon-max-discount"
+                  className="block text-sm font-medium text-foreground"
+                >
+                  Maksimal Potongan
+                </label>
+                <div className="relative mt-1.5">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
+                    Rp
+                  </span>
+                  <input
+                    id="coupon-max-discount"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    value={couponMaxDiscount}
+                    onChange={(e) => setCouponMaxDiscount(e.target.value)}
+                    placeholder="Tanpa batas"
+                    className="input-field w-full pl-10 tabular-nums"
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1285,6 +1760,11 @@ export default function AdminCouponsAndCategoriesPage() {
                 placeholder="Tak terbatas"
                 className="input-field mt-1.5 w-full tabular-nums"
               />
+              {editingCoupon && (
+                <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                  Saat ini terpakai: {getCouponUsageCount(editingCoupon)}x
+                </p>
+              )}
             </div>
 
             <div className="min-w-0">
@@ -1424,6 +1904,7 @@ export default function AdminCouponsAndCategoriesPage() {
               id="cat-name"
               type="text"
               required
+              maxLength={50}
               value={categoryName}
               onChange={(e) => {
                 const val = e.target.value;
@@ -1451,6 +1932,7 @@ export default function AdminCouponsAndCategoriesPage() {
               id="cat-slug"
               type="text"
               required
+              maxLength={50}
               value={categorySlug}
               onChange={(e) => {
                 setSlugTouched(true);
@@ -1474,6 +1956,7 @@ export default function AdminCouponsAndCategoriesPage() {
             <textarea
               id="cat-desc"
               rows={2}
+              maxLength={500}
               value={categoryDesc}
               onChange={(e) => setCategoryDesc(e.target.value)}
               placeholder="Deskripsi singkat kategori bunga"
@@ -1619,5 +2102,19 @@ export default function AdminCouponsAndCategoriesPage() {
         </div>
       </Modal>
     </div>
+  );
+}
+
+export default function AdminCouponsAndCategoriesPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="surface-panel py-14">
+          <LoadingSpinner message="Memuat daftar kupon..." />
+        </div>
+      }
+    >
+      <AdminCouponsAndCategoriesContent />
+    </Suspense>
   );
 }

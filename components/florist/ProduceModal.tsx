@@ -6,6 +6,94 @@ import Modal from "@/components/forms/Modal";
 import { produceFloristProduct } from "@/lib/api/florist";
 import { ApiClientError } from "@/lib/api/client";
 
+type InsufficientMaterialItem =
+  | string
+  | {
+      name?: string;
+      material?: string;
+      required?: number;
+      available?: number;
+      unit?: string;
+    };
+
+function extractInsufficientMaterials(err: ApiClientError): string[] {
+  const fromData =
+    err.data &&
+    typeof err.data === "object" &&
+    "insufficientMaterials" in err.data
+      ? (err.data as { insufficientMaterials?: unknown }).insufficientMaterials
+      : undefined;
+  const fromErrors =
+    err.errors &&
+    typeof err.errors === "object" &&
+    "insufficientMaterials" in err.errors
+      ? (
+          err.errors as unknown as { insufficientMaterials?: unknown }
+        ).insufficientMaterials
+      : undefined;
+
+  const raw = Array.isArray(fromData)
+    ? fromData
+    : Array.isArray(fromErrors)
+      ? fromErrors
+      : null;
+  if (!raw) return [];
+
+  return (raw as InsufficientMaterialItem[])
+    .map((item) => {
+      if (typeof item === "string") return item.trim();
+      if (item && typeof item === "object") {
+        const label = item.name || item.material || "Bahan baku";
+        const unit = item.unit ? ` ${item.unit}` : "";
+        if (item.required != null && item.available != null) {
+          return `${label} (butuh ${item.required}${unit}, tersedia ${item.available}${unit})`;
+        }
+        return label;
+      }
+      return "";
+    })
+    .filter(Boolean);
+}
+
+async function fetchProductComponents(
+  product: Pick<Product, "id">,
+  signal?: AbortSignal,
+): Promise<ProductComponent[] | null> {
+  try {
+    const res = await fetch(`/api/florist/products/${product.id}/components`, {
+      signal,
+      cache: "no-store",
+    });
+    const json = await res.json();
+    if (!signal?.aborted && json.success && Array.isArray(json.data?.items)) {
+      return json.data.items.map(
+        (item: {
+          id: string;
+          quantity: number;
+          inventory: {
+            id: string;
+            currentStock?: number;
+            quantity?: number;
+            stock: { name: string; variety: string | null; unit: string };
+          };
+        }) => ({
+          id: item.id,
+          quantity: item.quantity,
+          inventory: {
+            id: item.inventory.id,
+            quantity:
+              item.inventory.currentStock ?? item.inventory.quantity ?? 0,
+            stock: item.inventory.stock,
+          },
+        }),
+      );
+    }
+  } catch {
+    // Abaikan error memuat komponen opsional saat modal ditutup
+  }
+  return null;
+}
+
 // Interface komponen bahan baku BOM untuk perakitan produk
 interface ProductComponent {
   id: string;
@@ -35,6 +123,7 @@ interface ProduceModalProps {
   product: Product | null;
   onClose: () => void;
   onSuccess: (message: string) => void;
+  onOpenBOM?: () => void;
 }
 
 // Modal formulir perakitan produk florist dengan pengurangan stok bahan baku otomatis
@@ -43,16 +132,21 @@ export default function ProduceModal({
   product,
   onClose,
   onSuccess,
+  onOpenBOM,
 }: ProduceModalProps) {
   const [quantity, setQuantity] = useState("1");
   const [isProducing, setIsProducing] = useState(false);
   const [error, setError] = useState("");
+  const [insufficientMaterials, setInsufficientMaterials] = useState<string[]>(
+    [],
+  );
   const [loadedComponents, setLoadedComponents] = useState<ProductComponent[]>(
     product?.productComponents || []
   );
 
   const handleClose = () => {
     setError("");
+    setInsufficientMaterials([]);
     onClose();
   };
 
@@ -61,29 +155,11 @@ export default function ProduceModal({
     if (!isOpen || !product?.id) return;
 
     const controller = new AbortController();
-
-    fetch(`/api/florist/products/${product.id}/components`, {
-      signal: controller.signal,
-    })
-      .then((res) => res.json())
-      .then((json) => {
-        if (!controller.signal.aborted && json.success && Array.isArray(json.data?.items)) {
-          setLoadedComponents(
-            json.data.items.map((item: { id: string; quantity: number; inventory: { id: string; currentStock?: number; quantity?: number; stock: { name: string; variety: string | null; unit: string } } }) => ({
-              id: item.id,
-              quantity: item.quantity,
-              inventory: {
-                id: item.inventory.id,
-                quantity: item.inventory.currentStock ?? item.inventory.quantity ?? 0,
-                stock: item.inventory.stock,
-              },
-            }))
-          );
-        }
-      })
-      .catch(() => {
-        // Abaikan error memuat komponen opsional saat modal ditutup
-      });
+    void fetchProductComponents({ id: product.id }, controller.signal).then((items) => {
+      if (!controller.signal.aborted && items) {
+        setLoadedComponents(items);
+      }
+    });
 
     return () => controller.abort();
   }, [isOpen, product?.id]);
@@ -94,11 +170,13 @@ export default function ProduceModal({
     const qty = Number(quantity);
     if (isNaN(qty) || qty <= 0) {
       setError("Jumlah produksi harus lebih dari 0");
+      setInsufficientMaterials([]);
       return;
     }
 
     setIsProducing(true);
     setError("");
+    setInsufficientMaterials([]);
 
     try {
       const data = await produceFloristProduct(product.id, qty);
@@ -110,16 +188,27 @@ export default function ProduceModal({
       }
       setQuantity("1");
       setError("");
+      setInsufficientMaterials([]);
       onSuccess(summaryMessage);
       onClose();
     } catch (err) {
       if (err instanceof ApiClientError) {
-        const insufficient = (err.errors as unknown as { insufficientMaterials?: string[] })?.insufficientMaterials;
-        if (Array.isArray(insufficient)) {
-          setError(`Bahan baku tidak mencukupi:\n${insufficient.join("\n")}`);
+        const insufficient = extractInsufficientMaterials(err);
+        if (insufficient.length > 0) {
+          setError("Bahan baku tidak mencukupi untuk produksi:");
+          setInsufficientMaterials(insufficient);
+          void fetchProductComponents(product).then((items) => {
+            if (items) setLoadedComponents(items);
+          });
           return;
         }
+        if (err.status === 400 && /tidak mencukupi/i.test(err.message)) {
+          void fetchProductComponents(product).then((items) => {
+            if (items) setLoadedComponents(items);
+          });
+        }
       }
+      setInsufficientMaterials([]);
       setError(err instanceof Error ? err.message : "Gagal memproduksi produk");
     } finally {
       setIsProducing(false);
@@ -176,22 +265,56 @@ export default function ProduceModal({
     >
       <div className="space-y-5">
         {error && (
-          <div role="alert" className="flex items-start gap-3 rounded-xl border border-error/20 bg-error/5 p-3.5">
-            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-error" />
-            <p className="whitespace-pre-line text-sm text-error">{error}</p>
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-error/20 bg-error/5 p-3.5"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-error"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1 space-y-1.5 text-sm text-error">
+              <p className="whitespace-pre-line font-medium">{error}</p>
+              {insufficientMaterials.length > 0 && (
+                <ul className="list-disc space-y-1 pl-4 text-xs tabular-nums text-error/90">
+                  {insufficientMaterials.map((item, idx) => (
+                    <li key={`${item}-${idx}`}>{item}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         )}
 
         {!hasBOM && (
           <div className="flex items-start gap-3 rounded-xl border border-warning/25 bg-warning/5 p-4">
-            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning" />
-            <div>
-              <p className="text-sm font-semibold text-warning">
-                Produk ini belum memiliki Bill of Materials (BOM)
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Tambahkan komponen bahan baku terlebih dahulu melalui tombol &quot;BOM&quot; pada kartu produk.
-              </p>
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <div>
+                <p className="text-sm font-semibold text-warning">
+                  Produk ini belum memiliki Bill of Materials (BOM)
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {onOpenBOM
+                    ? "Atur komponen bahan baku terlebih dahulu sebelum merakit stok produk jadi."
+                    : "Tambahkan komponen bahan baku terlebih dahulu melalui tombol \"BOM\" pada kartu produk."}
+                </p>
+              </div>
+              {onOpenBOM && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleClose();
+                    onOpenBOM();
+                  }}
+                  className="inline-flex min-h-9 items-center justify-center rounded-sm bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                >
+                  Atur BOM Sekarang
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -215,7 +338,11 @@ export default function ProduceModal({
                   key={presetQty}
                   type="button"
                   disabled={isProducing || !hasBOM}
-                  onClick={() => setQuantity(presetQty)}
+                  onClick={() => {
+                    setQuantity(presetQty);
+                    setError("");
+                    setInsufficientMaterials([]);
+                  }}
                   className={`min-h-10 rounded-sm border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors sm:min-h-8 sm:px-2.5 sm:py-1 ${
                     quantity === presetQty
                       ? "border-primary bg-primary text-primary-foreground"
@@ -239,7 +366,13 @@ export default function ProduceModal({
               id="produce-quantity-input"
               type="number"
               value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
+              onChange={(e) => {
+                setQuantity(e.target.value);
+                if (error) setError("");
+                if (insufficientMaterials.length > 0) {
+                  setInsufficientMaterials([]);
+                }
+              }}
               placeholder="1"
               min="1"
               className="input-field w-full text-sm tabular-nums"

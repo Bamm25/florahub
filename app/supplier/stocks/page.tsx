@@ -11,11 +11,9 @@ import {
 } from "@/components/ui";
 import Modal from "@/components/forms/Modal";
 import {
-  CreateStockInput,
   createSupplierStock,
   deleteSupplierStock,
   StockItem,
-  UpdateStockInput,
   updateSupplierStock,
 } from "@/lib/api/supplier";
 import { uploadMediaFile } from "@/lib/api/florist";
@@ -33,6 +31,26 @@ import { useEffect, useMemo, useState } from "react";
 
 const ITEMS_PER_PAGE = 10;
 
+interface StockFormState {
+  name: string;
+  variety: string;
+  unit: string;
+  pricePerUnit: string;
+  quantity: string;
+  image: string | null;
+}
+
+interface EditStockFormState extends StockFormState {
+  isAvailable: boolean;
+}
+
+function parseNonNegativeInt(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+}
+
 export default function SupplierStocksPage() {
   const [stocks, setStocks] = useState<StockItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,12 +66,12 @@ export default function SupplierStocksPage() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSubmittingAdd, setIsSubmittingAdd] = useState(false);
   const [isUploadingAddImage, setIsUploadingAddImage] = useState(false);
-  const [addForm, setAddForm] = useState<CreateStockInput>({
+  const [addForm, setAddForm] = useState<StockFormState>({
     name: "",
     variety: "",
     unit: "tangkai",
-    pricePerUnit: 10000,
-    quantity: 50,
+    pricePerUnit: "10000",
+    quantity: "50",
     image: null,
   });
   const [addError, setAddError] = useState<string | null>(null);
@@ -63,7 +81,15 @@ export default function SupplierStocksPage() {
   const [selectedStock, setSelectedStock] = useState<StockItem | null>(null);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const [isUploadingEditImage, setIsUploadingEditImage] = useState(false);
-  const [editForm, setEditForm] = useState<UpdateStockInput>({});
+  const [editForm, setEditForm] = useState<EditStockFormState>({
+    name: "",
+    variety: "",
+    unit: "tangkai",
+    pricePerUnit: "0",
+    quantity: "0",
+    image: null,
+    isAvailable: true,
+  });
   const [editError, setEditError] = useState<string | null>(null);
 
   // Umpan balik non-blocking & Hapus stok
@@ -109,7 +135,9 @@ export default function SupplierStocksPage() {
     const available = stocks.filter(
       (s) => s.isAvailable && s.quantity > 0,
     ).length;
-    const low = stocks.filter((s) => s.quantity > 0 && s.quantity < 50).length;
+    const low = stocks.filter(
+      (s) => s.isAvailable && s.quantity > 0 && s.quantity < 50,
+    ).length;
     const out = stocks.filter(
       (s) => s.quantity === 0 || !s.isAvailable,
     ).length;
@@ -130,7 +158,7 @@ export default function SupplierStocksPage() {
         return stock.isAvailable && stock.quantity > 0;
       }
       if (activeFilter === "LOW_STOCK") {
-        return stock.quantity > 0 && stock.quantity < 50;
+        return stock.isAvailable && stock.quantity > 0 && stock.quantity < 50;
       }
       if (activeFilter === "OUT_OF_STOCK") {
         return stock.quantity === 0 || !stock.isAvailable;
@@ -179,18 +207,20 @@ export default function SupplierStocksPage() {
       if (!addForm.variety.trim())
         throw new Error("Varietas bunga wajib diisi");
       if (!addForm.unit.trim()) throw new Error("Satuan wajib diisi");
-      if (addForm.quantity < 0)
-        throw new Error("Kuantitas tidak boleh negatif");
-      if (addForm.pricePerUnit < 0)
-        throw new Error("Harga per satuan tidak boleh negatif");
+      const parsedQuantity = parseNonNegativeInt(addForm.quantity);
+      if (parsedQuantity === null)
+        throw new Error("Jumlah stok awal wajib berupa angka bulat minimal 0");
+      const parsedPrice = parseNonNegativeInt(addForm.pricePerUnit);
+      if (parsedPrice === null)
+        throw new Error("Harga per satuan wajib berupa angka bulat minimal 0");
 
       const createdName = addForm.name.trim();
       await createSupplierStock({
         name: createdName,
         variety: addForm.variety.trim(),
         unit: addForm.unit.trim() || "tangkai",
-        pricePerUnit: Number(addForm.pricePerUnit),
-        quantity: Number(addForm.quantity),
+        pricePerUnit: parsedPrice,
+        quantity: parsedQuantity,
         image: addForm.image || null,
       });
 
@@ -199,8 +229,8 @@ export default function SupplierStocksPage() {
         name: "",
         variety: "",
         unit: "tangkai",
-        pricePerUnit: 10000,
-        quantity: 50,
+        pricePerUnit: "10000",
+        quantity: "50",
         image: null,
       });
       setActionSuccess(`Stok "${createdName}" berhasil ditambahkan ke katalog.`);
@@ -249,8 +279,8 @@ export default function SupplierStocksPage() {
       name: stock.name,
       variety: stock.variety || "",
       unit: stock.unit,
-      pricePerUnit: stock.pricePerUnit,
-      quantity: stock.quantity,
+      pricePerUnit: String(stock.pricePerUnit),
+      quantity: String(stock.quantity),
       image: stock.image ?? null,
       isAvailable: stock.isAvailable,
     });
@@ -265,23 +295,25 @@ export default function SupplierStocksPage() {
       setIsSubmittingEdit(true);
       setEditError(null);
       setActionError(null);
-      const trimmedName = editForm.name?.trim() ?? "";
-      const trimmedVariety = editForm.variety?.trim() ?? "";
-      const trimmedUnit = editForm.unit?.trim() ?? "";
+      const trimmedName = editForm.name.trim();
+      const trimmedVariety = editForm.variety.trim();
+      const trimmedUnit = editForm.unit.trim();
+      const parsedQuantity = parseNonNegativeInt(editForm.quantity);
+      const parsedPrice = parseNonNegativeInt(editForm.pricePerUnit);
       if (!trimmedName) throw new Error("Nama bunga wajib diisi");
       if (!trimmedVariety) throw new Error("Varietas bunga wajib diisi");
       if (!trimmedUnit) throw new Error("Satuan wajib diisi");
-      if ((editForm.quantity ?? 0) < 0)
-        throw new Error("Jumlah stok tidak boleh negatif");
-      if ((editForm.pricePerUnit ?? 0) < 0)
-        throw new Error("Harga per satuan tidak boleh negatif");
+      if (parsedQuantity === null)
+        throw new Error("Jumlah stok wajib berupa angka bulat minimal 0");
+      if (parsedPrice === null)
+        throw new Error("Harga per satuan wajib berupa angka bulat minimal 0");
 
       await updateSupplierStock(selectedStock.id, {
         name: trimmedName,
         variety: trimmedVariety,
         unit: trimmedUnit,
-        pricePerUnit: Number(editForm.pricePerUnit ?? 0),
-        quantity: Number(editForm.quantity ?? 0),
+        pricePerUnit: parsedPrice,
+        quantity: parsedQuantity,
         image: editForm.image ?? null,
         isAvailable: editForm.isAvailable,
       });
@@ -483,8 +515,12 @@ export default function SupplierStocksPage() {
           {/* Kartu Stok Mobile (< md) */}
           <div className="space-y-3 md:hidden">
             {paginatedStocks.map((stock) => {
-              const isLow = stock.quantity > 0 && stock.quantity < 50;
+              const isLow = stock.isAvailable && stock.quantity > 0 && stock.quantity < 50;
               const isOut = stock.quantity === 0 || !stock.isAvailable;
+              const hasDependencies =
+                (stock._count?.transactions ||
+                  stock._count?.stockTransactions ||
+                  0) > 0 || (stock._count?.floristInventories || 0) > 0;
               return (
                 <article
                   key={stock.id}
@@ -572,14 +608,19 @@ export default function SupplierStocksPage() {
                       </button>
                       <button
                         type="button"
-                        disabled={deletingId === stock.id}
+                        disabled={deletingId === stock.id || hasDependencies}
                         onClick={() =>
                           setPendingDeleteStock({
                             id: stock.id,
                             name: stock.name,
                           })
                         }
-                        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm border border-error/30 bg-error/5 px-3 py-1.5 text-xs font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-50"
+                        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm border border-error/30 bg-error/5 px-3 py-1.5 text-xs font-semibold text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-40"
+                        title={
+                          hasDependencies
+                            ? "Stok sudah memiliki riwayat transaksi/inventori florist. Gunakan Ubah lalu nonaktifkan ketersediaan."
+                            : "Hapus Stok"
+                        }
                         aria-label={`Hapus stok ${stock.name}`}
                       >
                         {deletingId === stock.id ? (
@@ -628,8 +669,12 @@ export default function SupplierStocksPage() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {paginatedStocks.map((stock) => {
-                    const isLow = stock.quantity > 0 && stock.quantity < 50;
+                    const isLow = stock.isAvailable && stock.quantity > 0 && stock.quantity < 50;
                     const isOut = stock.quantity === 0 || !stock.isAvailable;
+                    const hasDependencies =
+                      (stock._count?.transactions ||
+                        stock._count?.stockTransactions ||
+                        0) > 0 || (stock._count?.floristInventories || 0) > 0;
                     return (
                       <tr
                         key={stock.id}
@@ -709,15 +754,19 @@ export default function SupplierStocksPage() {
                             </button>
                             <button
                               type="button"
-                              disabled={deletingId === stock.id}
+                              disabled={deletingId === stock.id || hasDependencies}
                               onClick={() =>
                                 setPendingDeleteStock({
                                   id: stock.id,
                                   name: stock.name,
                                 })
                               }
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-error/10 hover:text-error disabled:opacity-50"
-                              title="Hapus Stok"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-error/10 hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
+                              title={
+                                hasDependencies
+                                  ? "Stok sudah memiliki riwayat transaksi/inventori florist. Gunakan Ubah lalu nonaktifkan ketersediaan."
+                                  : "Hapus Stok"
+                              }
                               aria-label={`Hapus stok ${stock.name}`}
                             >
                               {deletingId === stock.id ? (
@@ -866,7 +915,7 @@ export default function SupplierStocksPage() {
                 onChange={(e) =>
                   setAddForm((prev) => ({
                     ...prev,
-                    quantity: parseInt(e.target.value, 10) || 0,
+                    quantity: e.target.value,
                   }))
                 }
                 className="input-field mt-1.5 w-full tabular-nums"
@@ -894,7 +943,7 @@ export default function SupplierStocksPage() {
               onChange={(e) =>
                 setAddForm((prev) => ({
                   ...prev,
-                  pricePerUnit: parseInt(e.target.value, 10) || 0,
+                  pricePerUnit: e.target.value,
                 }))
               }
               className="input-field mt-1.5 w-full tabular-nums"
@@ -1076,11 +1125,11 @@ export default function SupplierStocksPage() {
                     inputMode="numeric"
                     min="0"
                     required
-                    value={editForm.quantity ?? 0}
+                    value={editForm.quantity}
                     onChange={(e) =>
                       setEditForm((prev) => ({
                         ...prev,
-                        quantity: parseInt(e.target.value, 10) || 0,
+                        quantity: e.target.value,
                       }))
                     }
                     className="input-field mt-1.5 w-full tabular-nums"
@@ -1104,11 +1153,11 @@ export default function SupplierStocksPage() {
                   min="0"
                   step="500"
                   required
-                  value={editForm.pricePerUnit ?? 0}
+                  value={editForm.pricePerUnit}
                   onChange={(e) =>
                     setEditForm((prev) => ({
                       ...prev,
-                      pricePerUnit: parseInt(e.target.value, 10) || 0,
+                      pricePerUnit: e.target.value,
                     }))
                   }
                   className="input-field mt-1.5 w-full tabular-nums"

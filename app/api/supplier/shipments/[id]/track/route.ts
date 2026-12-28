@@ -9,6 +9,7 @@ import {
 } from "@/lib/supply-chain/fulfill-inventory";
 import { NextResponse } from "next/server";
 import { withApiGuard } from "@/lib/middleware/withApiGuard";
+import { formatDirectSaleOrderNumber } from "@/lib/utils/formatters";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
@@ -223,7 +224,9 @@ export const GET = withApiGuard(async (request: Request, { params }: RouteParams
     const currentSale = refreshedSale ?? directSale;
     const currentOrder = currentPreOrder || currentSale || orderData;
 
-    const orderNumber = `${currentPreOrder ? "PO" : "SO"}-${currentOrder.id.slice(-8).toUpperCase()}`;
+    const orderNumber = currentPreOrder
+      ? `PO-${currentOrder.id.slice(-8).toUpperCase()}`
+      : formatDirectSaleOrderNumber(currentOrder.id);
     const courierCode =
       biteshipOrder?.courier?.company?.toUpperCase() ||
       currentOrder.courier ||

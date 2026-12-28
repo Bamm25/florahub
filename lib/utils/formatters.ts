@@ -45,3 +45,8 @@ export function formatRelativeTime(date: string | Date): string {
 
   return formatDate(date);
 }
+
+// Fungsi untuk memformat nomor pesanan penjualan stok langsung secara konsisten
+export function formatDirectSaleOrderNumber(id: string): string {
+  return `SO-${id.slice(-8).toUpperCase()}`;
+}

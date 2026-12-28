@@ -24,7 +24,9 @@ import {
   AlertTriangle,
   Loader2,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 type MonitoringTab = "B2C" | "B2B";
 
@@ -187,17 +189,61 @@ function getB2BTrackingProgress(supply: AdminSupplyItem) {
   };
 }
 
-export default function AdminOrdersMonitoringPage() {
-  const [activeTab, setActiveTab] = useState<MonitoringTab>("B2C");
-  const [supplyType, setSupplyType] = useState<AdminSupplyType>("DIRECT");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+const validB2CStatusIds = new Set(b2cStatusFilters.map((item) => item.id));
+const validDirectStatusIds = new Set(
+  directSupplyStatusFilters.map((item) => item.id),
+);
+const validPreOrderStatusIds = new Set(
+  preOrderSupplyStatusFilters.map((item) => item.id),
+);
+
+function parsePositivePage(raw: string | null): number {
+  const num = Number(raw);
+  return Number.isInteger(num) && num >= 1 ? num : 1;
+}
+
+function AdminOrdersMonitoringContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const initialTab: MonitoringTab =
+    searchParams.get("tab")?.trim().toUpperCase() === "B2B" ? "B2B" : "B2C";
+  const initialSupplyType: AdminSupplyType =
+    searchParams.get("type")?.trim().toUpperCase() === "PREORDER"
+      ? "PREORDER"
+      : "DIRECT";
+  const initialSearch = searchParams.get("search")?.trim() ?? "";
+
+  const [activeTab, setActiveTab] = useState<MonitoringTab>(() => initialTab);
+  const [supplyType, setSupplyType] = useState<AdminSupplyType>(
+    () => initialSupplyType,
+  );
+  const [statusFilter, setStatusFilter] = useState(() => {
+    const rawStatus = searchParams.get("status")?.trim().toUpperCase();
+    if (!rawStatus) return "ALL";
+    if (initialTab === "B2C") {
+      return validB2CStatusIds.has(rawStatus) ? rawStatus : "ALL";
+    }
+    const validSet =
+      initialSupplyType === "PREORDER"
+        ? validPreOrderStatusIds
+        : validDirectStatusIds;
+    return validSet.has(rawStatus) ? rawStatus : "ALL";
+  });
+  const [anomalyOnly, setAnomalyOnly] = useState(
+    () => searchParams.get("anomalyOnly") === "true",
+  );
+  const [query, setQuery] = useState(() => initialSearch);
+  const [search, setSearch] = useState(() => initialSearch);
+  const [page, setPage] = useState(() =>
+    parsePositivePage(searchParams.get("page")),
+  );
 
   const [b2cData, setB2cData] = useState<AdminOrdersPage | null>(null);
   const [b2bData, setB2bData] = useState<AdminSupplyPage | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -208,20 +254,58 @@ export default function AdminOrdersMonitoringPage() {
     null,
   );
 
+  // Sinkronisasi state filter ke URL query string
+  useEffect(() => {
+    const nextParams = new URLSearchParams();
+    if (activeTab === "B2B") {
+      nextParams.set("tab", "B2B");
+      if (supplyType !== "DIRECT") nextParams.set("type", supplyType);
+    }
+    if (statusFilter !== "ALL") nextParams.set("status", statusFilter);
+    if (anomalyOnly) nextParams.set("anomalyOnly", "true");
+    if (search) nextParams.set("search", search);
+    if (page > 1) nextParams.set("page", String(page));
+
+    const nextQuery = nextParams.toString();
+    if (nextQuery !== searchParams.toString()) {
+      const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
+      router.replace(nextUrl, { scroll: false });
+    }
+  }, [
+    activeTab,
+    supplyType,
+    statusFilter,
+    anomalyOnly,
+    search,
+    page,
+    pathname,
+    router,
+    searchParams,
+  ]);
+
   // Debounce pencarian agar tidak membanjiri API saat mengetik
   useEffect(() => {
     if (query.trim() === search) return;
     const timer = window.setTimeout(() => {
+      if (activeTab === "B2C") {
+        setB2cData(null);
+      } else {
+        setB2bData(null);
+      }
       setLoading(true);
       setSearch(query.trim());
       setPage(1);
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [query, search]);
+  }, [query, search, activeTab]);
 
-  const reload = useCallback(() => {
-    setLoading(true);
-    setError(null);
+  const reload = useCallback((silent = false) => {
+    if (silent) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+      setError(null);
+    }
     setRefreshKey((prev) => prev + 1);
   }, []);
 
@@ -241,14 +325,21 @@ export default function AdminOrdersMonitoringPage() {
                   statusFilter === "ALL"
                     ? undefined
                     : (statusFilter as AdminOrderStatus),
+                anomalyOnly: anomalyOnly || undefined,
                 search: search || undefined,
               },
               controller.signal,
             );
             if (!controller.signal.aborted) {
+              const safeTotalPages = Math.max(1, res.pagination.totalPages);
+              if (res.pagination.total > 0 && page > safeTotalPages) {
+                setPage(safeTotalPages);
+                return;
+              }
               setB2cData(res);
               setError(null);
               setLoading(false);
+              setRefreshing(false);
             }
           } else {
             const res = await fetchAdminSupplyOrders(
@@ -257,14 +348,21 @@ export default function AdminOrdersMonitoringPage() {
                 page,
                 limit: 20,
                 status: statusFilter === "ALL" ? undefined : statusFilter,
+                anomalyOnly: anomalyOnly || undefined,
                 search: search || undefined,
               },
               controller.signal,
             );
             if (!controller.signal.aborted) {
+              const safeTotalPages = Math.max(1, res.pagination.totalPages);
+              if (res.pagination.total > 0 && page > safeTotalPages) {
+                setPage(safeTotalPages);
+                return;
+              }
               setB2bData(res);
               setError(null);
               setLoading(false);
+              setRefreshing(false);
             }
           }
         } catch (err) {
@@ -280,6 +378,7 @@ export default function AdminOrdersMonitoringPage() {
               : "Gagal memuat data monitoring transaksi",
           );
           setLoading(false);
+          setRefreshing(false);
         }
       })();
     }, 0);
@@ -288,21 +387,38 @@ export default function AdminOrdersMonitoringPage() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [activeTab, supplyType, statusFilter, page, search, query, refreshKey]);
+  }, [
+    activeTab,
+    supplyType,
+    statusFilter,
+    anomalyOnly,
+    page,
+    search,
+    query,
+    refreshKey,
+  ]);
 
   const handleTabChange = (nextTabId: string) => {
     const nextTab = nextTabId === "B2B" ? "B2B" : "B2C";
     if (nextTab === activeTab) return;
+    setB2cData(null);
+    setB2bData(null);
     setLoading(true);
+    setRefreshing(false);
     setError(null);
     setActiveTab(nextTab);
     setStatusFilter("ALL");
+    setAnomalyOnly(false);
+    setQuery("");
+    setSearch("");
     setPage(1);
   };
 
   const handleSupplyTypeChange = (nextType: AdminSupplyType) => {
     if (nextType === supplyType) return;
+    setB2bData(null);
     setLoading(true);
+    setRefreshing(false);
     setError(null);
     setSupplyType(nextType);
     setStatusFilter("ALL");
@@ -316,13 +432,15 @@ export default function AdminOrdersMonitoringPage() {
         ? directSupplyStatusFilters
         : preOrderSupplyStatusFilters;
 
-  const activePagination =
-    activeTab === "B2C" ? b2cData?.pagination : b2bData?.pagination;
+  const activeData = activeTab === "B2C" ? b2cData : b2bData;
+  const activePagination = activeData?.pagination;
 
-  const b2cAnomalyCount =
-    b2cData?.orders.filter((item) => item.reconciliation.hasAnomaly).length ?? 0;
-  const b2bAnomalyCount =
-    b2bData?.items.filter((item) => item.reconciliation.hasAnomaly).length ?? 0;
+  const currentAnomalyCount =
+    activeTab === "B2C"
+      ? (b2cData?.orders.filter((item) => item.reconciliation.hasAnomaly)
+          .length ?? 0)
+      : (b2bData?.items.filter((item) => item.reconciliation.hasAnomaly)
+          .length ?? 0);
 
   const selectedOrderProgress = selectedOrder
     ? getB2CTrackingProgress(selectedOrder)
@@ -341,14 +459,14 @@ export default function AdminOrdersMonitoringPage() {
 
         <button
           type="button"
-          onClick={reload}
-          disabled={loading}
+          onClick={() => reload(Boolean(activeData))}
+          disabled={loading || refreshing}
           className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 min-[380px]:w-auto sm:self-auto"
         >
-          {loading && (
+          {(loading || refreshing) && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}
-          <span>Muat Ulang</span>
+          <span>{refreshing ? "Memuat Ulang..." : "Muat Ulang"}</span>
         </button>
       </header>
 
@@ -362,12 +480,10 @@ export default function AdminOrdersMonitoringPage() {
             {
               id: "B2C",
               label: "Pesanan B2C",
-              badge: activeTab === "B2C" ? b2cAnomalyCount : undefined,
             },
             {
               id: "B2B",
               label: "Pasokan B2B",
-              badge: activeTab === "B2B" ? b2bAnomalyCount : undefined,
             },
           ]}
           activeTab={activeTab}
@@ -413,20 +529,75 @@ export default function AdminOrdersMonitoringPage() {
                 : "Cari bunga, supplier, florist, atau resi..."
             }
           />
-          <FilterBar
-            filters={activeFilters}
-            activeFilter={statusFilter}
-            onChange={(nextStatus) => {
-              setLoading(true);
-              setStatusFilter(nextStatus);
-              setPage(1);
-            }}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <FilterBar
+              filters={activeFilters}
+              activeFilter={statusFilter}
+              onChange={(nextStatus) => {
+                if (nextStatus === statusFilter && page === 1) return;
+                if (activeTab === "B2C") {
+                  setB2cData(null);
+                } else {
+                  setB2bData(null);
+                }
+                setLoading(true);
+                setStatusFilter(nextStatus);
+                setPage(1);
+              }}
+            />
+
+            <div className="flex flex-wrap items-center gap-2">
+              {!loading && currentAnomalyCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2.5 py-1 text-xs font-medium tabular-nums text-warning">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{currentAnomalyCount} anomali di halaman ini</span>
+                </span>
+              )}
+              <button
+                type="button"
+                aria-pressed={anomalyOnly}
+                onClick={() => {
+                  if (activeTab === "B2C") {
+                    setB2cData(null);
+                  } else {
+                    setB2bData(null);
+                  }
+                  setLoading(true);
+                  setAnomalyOnly((prev) => !prev);
+                  setPage(1);
+                }}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  anomalyOnly
+                    ? "border-warning/40 bg-warning/15 text-warning"
+                    : "border-border bg-surface text-muted-foreground hover:bg-surface-container hover:text-foreground"
+                }`}
+              >
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Anomali Saja</span>
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
+      {error && activeData && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
+        >
+          <span className="min-w-0 break-words">{error}</span>
+          <button
+            type="button"
+            onClick={() => reload(true)}
+            className="shrink-0 text-xs font-semibold underline"
+          >
+            Coba Lagi
+          </button>
+        </div>
+      )}
+
       {/* Area Konten Utama */}
-      {loading ? (
+      {loading && !activeData ? (
         <div className="surface-panel py-14">
           <LoadingSpinner
             message={
@@ -436,8 +607,8 @@ export default function AdminOrdersMonitoringPage() {
             }
           />
         </div>
-      ) : error ? (
-        <ErrorState error={error} onRetry={reload} />
+      ) : error && !activeData ? (
+        <ErrorState error={error} onRetry={() => reload(false)} />
       ) : activeTab === "B2C" ? (
         !b2cData || b2cData.orders.length === 0 ? (
           <EmptyState
@@ -547,7 +718,7 @@ export default function AdminOrdersMonitoringPage() {
                           {order.payment ? (
                             <div className="space-y-1">
                               {renderStatusBadge(order.payment.status)}
-                              <div className="text-xs uppercase text-muted-foreground">
+                              <div className="text-xs text-muted-foreground">
                                 {order.payment.method}
                               </div>
                             </div>
@@ -584,7 +755,12 @@ export default function AdminOrdersMonitoringPage() {
                             {formatRupiah(order.totalAmount)}
                           </div>
                           {order.reconciliation.hasAnomaly ? (
-                            <span className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning">
+                            <span
+                              title={
+                                order.reconciliation.anomalyNote ?? undefined
+                              }
+                              className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning"
+                            >
                               <span
                                 className="h-1.5 w-1.5 rounded-full bg-warning"
                                 aria-hidden="true"
@@ -798,6 +974,23 @@ export default function AdminOrdersMonitoringPage() {
                               Resi: {item.shipment.trackingNumber || "-"}
                             </div>
                           </div>
+                        ) : item.selectedCourier ? (
+                          <div className="space-y-0.5 text-xs">
+                            <div className="font-medium text-foreground">
+                              Pilihan Florist:{" "}
+                              <span className="uppercase">
+                                {item.selectedCourier}
+                                {item.selectedService
+                                  ? ` (${item.selectedService})`
+                                  : ""}
+                              </span>
+                            </div>
+                            {item.quotedShippingCost != null && (
+                              <div className="tabular-nums text-muted-foreground">
+                                Ongkir: {formatRupiah(item.quotedShippingCost)}
+                              </div>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">
                             Belum ada resi
@@ -810,7 +1003,10 @@ export default function AdminOrdersMonitoringPage() {
                           {formatRupiah(item.totalPrice)}
                         </div>
                         {item.reconciliation.hasAnomaly ? (
-                          <span className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning">
+                          <span
+                            title={item.reconciliation.anomalyNote ?? undefined}
+                            className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning"
+                          >
                             <span
                               className="h-1.5 w-1.5 rounded-full bg-warning"
                               aria-hidden="true"
@@ -869,6 +1065,41 @@ export default function AdminOrdersMonitoringPage() {
                     {formatRupiah(item.totalPrice)}
                   </span>
                 </div>
+                <div className="text-xs text-muted-foreground">
+                  {item.shipment.courier || item.shipment.trackingNumber ? (
+                    <span>
+                      Kurir:{" "}
+                      <span className="font-medium uppercase text-foreground">
+                        {item.shipment.courier || "Kurir"}
+                        {item.shipment.service
+                          ? ` (${item.shipment.service})`
+                          : ""}
+                      </span>{" "}
+                      · Resi:{" "}
+                      <span className="tabular-nums">
+                        {item.shipment.trackingNumber || "-"}
+                      </span>
+                    </span>
+                  ) : item.selectedCourier ? (
+                    <span>
+                      Pilihan Florist:{" "}
+                      <span className="font-medium uppercase text-foreground">
+                        {item.selectedCourier}
+                        {item.selectedService
+                          ? ` (${item.selectedService})`
+                          : ""}
+                      </span>
+                      {item.quotedShippingCost != null && (
+                        <span className="tabular-nums">
+                          {" "}
+                          · Ongkir {formatRupiah(item.quotedShippingCost)}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span>Belum ada resi</span>
+                  )}
+                </div>
                 {item.reconciliation.hasAnomaly && (
                   <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
                     <AlertTriangle
@@ -903,8 +1134,14 @@ export default function AdminOrdersMonitoringPage() {
           <Pagination
             currentPage={activePagination.page}
             totalPages={activePagination.totalPages}
-            disabled={loading}
+            disabled={loading || refreshing}
             onPageChange={(nextPage) => {
+              if (nextPage === page) return;
+              if (activeTab === "B2C") {
+                setB2cData(null);
+              } else {
+                setB2bData(null);
+              }
               setLoading(true);
               setPage(nextPage);
             }}
@@ -938,13 +1175,18 @@ export default function AdminOrdersMonitoringPage() {
           ) : undefined
         }
         footer={
-          <button
-            type="button"
-            onClick={() => setSelectedOrder(null)}
-            className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
-          >
-            Tutup
-          </button>
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-xs font-medium text-muted-foreground">
+              Mode Pantau (Baca-Saja)
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedOrder(null)}
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
+            >
+              Tutup
+            </button>
+          </div>
         }
       >
         {selectedOrder && (
@@ -963,7 +1205,7 @@ export default function AdminOrdersMonitoringPage() {
                   aria-hidden="true"
                 />
               )}
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold">
                   {selectedOrder.reconciliation.hasAnomaly
                     ? "Anomali Rekonsiliasi"
@@ -973,6 +1215,14 @@ export default function AdminOrdersMonitoringPage() {
                   <p className="mt-0.5 break-words text-xs">
                     {selectedOrder.reconciliation.anomalyNote}
                   </p>
+                )}
+                {selectedOrder.reconciliation.hasAnomaly && (
+                  <Link
+                    href={`/admin/audit-logs?entity=Order&entityId=${encodeURIComponent(selectedOrder.id)}`}
+                    className="mt-2 inline-flex items-center text-xs font-semibold underline underline-offset-2 hover:opacity-80"
+                  >
+                    Lihat Riwayat Aktivitas →
+                  </Link>
                 )}
               </div>
             </div>
@@ -1140,13 +1390,18 @@ export default function AdminOrdersMonitoringPage() {
           ) : undefined
         }
         footer={
-          <button
-            type="button"
-            onClick={() => setSelectedSupply(null)}
-            className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
-          >
-            Tutup
-          </button>
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-xs font-medium text-muted-foreground">
+              Mode Pantau (Baca-Saja)
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedSupply(null)}
+              className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
+            >
+              Tutup
+            </button>
+          </div>
         }
       >
         {selectedSupply && (
@@ -1164,7 +1419,7 @@ export default function AdminOrdersMonitoringPage() {
                   aria-hidden="true"
                 />
               )}
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold">
                   {selectedSupply.reconciliation.hasAnomaly
                     ? "Anomali Rekonsiliasi"
@@ -1174,6 +1429,18 @@ export default function AdminOrdersMonitoringPage() {
                   <p className="mt-0.5 break-words text-xs">
                     {selectedSupply.reconciliation.anomalyNote}
                   </p>
+                )}
+                {selectedSupply.reconciliation.hasAnomaly && (
+                  <Link
+                    href={`/admin/audit-logs?entity=${
+                      selectedSupply.type === "DIRECT"
+                        ? "StockTransaction"
+                        : "HarvestPreOrder"
+                    }&entityId=${encodeURIComponent(selectedSupply.id)}`}
+                    className="mt-2 inline-flex items-center text-xs font-semibold underline underline-offset-2 hover:opacity-80"
+                  >
+                    Lihat Riwayat Aktivitas →
+                  </Link>
                 )}
               </div>
             </div>
@@ -1235,28 +1502,37 @@ export default function AdminOrdersMonitoringPage() {
                   </dd>
                 </div>
               )}
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border pt-2.5 text-sm font-bold text-foreground">
-                <dt className="min-w-0">Total</dt>
-                <dd className="shrink-0 tabular-nums">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-muted-foreground">
+                <dt className="min-w-0">Subtotal Komoditas</dt>
+                <dd className="shrink-0 font-medium tabular-nums text-foreground">
                   {formatRupiah(selectedSupply.totalPrice)}
                 </dd>
               </div>
-              {selectedSupply.quotedShippingCost != null && (
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-muted-foreground">
-                  <dt className="min-w-0 break-words">
-                    Ongkir Dibayar Florist
-                    {selectedSupply.selectedCourier &&
-                    selectedSupply.selectedService
-                      ? ` (${selectedSupply.selectedCourier.toUpperCase()} · ${selectedSupply.selectedService.toUpperCase()})`
-                      : ""}
-                  </dt>
-                  <dd className="shrink-0 font-medium tabular-nums text-foreground">
-                    {formatRupiah(selectedSupply.quotedShippingCost)}
-                  </dd>
-                </div>
-              )}
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-muted-foreground">
+                <dt className="min-w-0 break-words">
+                  Ongkir Dibayar Florist
+                  {selectedSupply.selectedCourier &&
+                  selectedSupply.selectedService
+                    ? ` (${selectedSupply.selectedCourier.toUpperCase()} · ${selectedSupply.selectedService.toUpperCase()})`
+                    : ""}
+                </dt>
+                <dd className="shrink-0 font-medium tabular-nums text-foreground">
+                  {selectedSupply.quotedShippingCost != null
+                    ? formatRupiah(selectedSupply.quotedShippingCost)
+                    : "-"}
+                </dd>
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border pt-2.5 text-sm font-bold text-foreground">
+                <dt className="min-w-0">Total Dibayar Florist</dt>
+                <dd className="shrink-0 tabular-nums">
+                  {formatRupiah(
+                    selectedSupply.totalPrice +
+                      (selectedSupply.quotedShippingCost ?? 0),
+                  )}
+                </dd>
+              </div>
               {selectedSupply.shippingCost != null && (
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-muted-foreground">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-1 text-muted-foreground">
                   <dt className="min-w-0 break-words">Ongkir Aktual Kurir</dt>
                   <dd className="shrink-0 font-medium tabular-nums text-foreground">
                     {formatRupiah(selectedSupply.shippingCost)}
@@ -1275,7 +1551,13 @@ export default function AdminOrdersMonitoringPage() {
                   <p className="break-words tabular-nums text-foreground">
                     DP:{" "}
                     {formatRupiah(selectedSupply.paymentSummary.depositAmount)}{" "}
-                    ({formatDateTime(selectedSupply.paymentSummary.depositPaidAt)})
+                    (
+                    {selectedSupply.paymentSummary.depositPaidAt
+                      ? formatDateTime(
+                          selectedSupply.paymentSummary.depositPaidAt,
+                        )
+                      : "Belum dibayar"}
+                    )
                   </p>
                 )}
                 {selectedSupply.paymentSummary.remainingAmount !== null && (
@@ -1283,8 +1565,18 @@ export default function AdminOrdersMonitoringPage() {
                     Sisa:{" "}
                     {formatRupiah(
                       selectedSupply.paymentSummary.remainingAmount,
-                    )}{" "}
-                    ({formatDateTime(selectedSupply.paymentSummary.finalPaidAt)})
+                    )}
+                    {selectedSupply.quotedShippingCost &&
+                    selectedSupply.quotedShippingCost > 0
+                      ? " + ongkir"
+                      : ""}{" "}
+                    (
+                    {selectedSupply.paymentSummary.finalPaidAt
+                      ? formatDateTime(
+                          selectedSupply.paymentSummary.finalPaidAt,
+                        )
+                      : "Belum dibayar"}
+                    )
                   </p>
                 )}
                 <p className="text-muted-foreground">
@@ -1316,6 +1608,10 @@ export default function AdminOrdersMonitoringPage() {
                 <p className="break-all tabular-nums text-muted-foreground">
                   Resi: {selectedSupply.shipment.trackingNumber || "-"}
                 </p>
+                <p className="text-muted-foreground">
+                  Booking Kurir:{" "}
+                  {selectedSupply.shipment.hasBiteshipOrder ? "Aktif" : "Belum"}
+                </p>
                 <p className="tabular-nums text-muted-foreground">
                   Dikirim: {formatDateTime(selectedSupply.shipment.shippedAt)}
                 </p>
@@ -1329,5 +1625,19 @@ export default function AdminOrdersMonitoringPage() {
         )}
       </Modal>
     </div>
+  );
+}
+
+export default function AdminOrdersMonitoringPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="surface-panel py-14">
+          <LoadingSpinner message="Memuat pesanan & pasokan..." />
+        </div>
+      }
+    >
+      <AdminOrdersMonitoringContent />
+    </Suspense>
   );
 }

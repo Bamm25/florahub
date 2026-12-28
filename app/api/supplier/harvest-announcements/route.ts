@@ -74,31 +74,68 @@ export const GET = withApiGuard(async (request: Request) => {
       }),
     ]);
 
-    // Hitung total kuantitas pre-order yang telah dipesan untuk setiap pengumuman
-    const reserved = announcements.length
-      ? await prisma.harvestPreOrder.groupBy({
-          by: ["announcementId"],
-          where: {
-            announcementId: {
-              in: announcements.map((announcement) => announcement.id),
+    // Hitung total kuantitas terpesan serta rincian status pre-order dalam 2 query groupBy paralel (zero N+1)
+    const announcementIds = announcements.map(
+      (announcement) => announcement.id,
+    );
+    const [preOrderGroups, readyToShipGroups] = announcementIds.length
+      ? await Promise.all([
+          prisma.harvestPreOrder.groupBy({
+            by: ["announcementId", "status"],
+            where: {
+              announcementId: { in: announcementIds },
+              status: {
+                in: [
+                  "PENDING",
+                  "CONFIRMED",
+                  "DEPOSIT_PAID",
+                  "PAID",
+                  "SHIPPED",
+                  "DELIVERED",
+                ],
+              },
             },
-            status: {
-              in: [
-                "PENDING",
-                "CONFIRMED",
-                "DEPOSIT_PAID",
-                "PAID",
-                "SHIPPED",
-                "DELIVERED",
-              ],
+            _sum: { quantity: true },
+            _count: { _all: true },
+          }),
+          prisma.harvestPreOrder.groupBy({
+            by: ["announcementId"],
+            where: {
+              announcementId: { in: announcementIds },
+              status: "PAID",
+              biteshipOrderId: null,
             },
-          },
-          _sum: { quantity: true },
-        })
-      : [];
-    // Petakan kuantitas terpesan per ID pengumuman
-    const reservedByAnnouncement = new Map(
-      reserved.map((row) => [row.announcementId, row._sum.quantity ?? 0]),
+            _count: { _all: true },
+          }),
+        ])
+      : [[], []];
+
+    const reservedByAnnouncement = new Map<string, number>();
+    const pendingByAnnouncement = new Map<string, number>();
+    const committedByAnnouncement = new Map<string, number>();
+
+    for (const row of preOrderGroups) {
+      const qty = row._sum.quantity ?? 0;
+      const count = row._count._all;
+      reservedByAnnouncement.set(
+        row.announcementId,
+        (reservedByAnnouncement.get(row.announcementId) ?? 0) + qty,
+      );
+      if (row.status === "PENDING") {
+        pendingByAnnouncement.set(
+          row.announcementId,
+          (pendingByAnnouncement.get(row.announcementId) ?? 0) + count,
+        );
+      } else {
+        committedByAnnouncement.set(
+          row.announcementId,
+          (committedByAnnouncement.get(row.announcementId) ?? 0) + count,
+        );
+      }
+    }
+
+    const readyToShipByAnnouncement = new Map(
+      readyToShipGroups.map((row) => [row.announcementId, row._count._all]),
     );
 
     // Kembalikan respon sukses pengumuman panen beserta data paginasi
@@ -110,6 +147,12 @@ export const GET = withApiGuard(async (request: Request) => {
           ...announcement,
           totalReservedQuantity:
             reservedByAnnouncement.get(announcement.id) ?? 0,
+          pendingPreOrderCount:
+            pendingByAnnouncement.get(announcement.id) ?? 0,
+          readyToShipPreOrderCount:
+            readyToShipByAnnouncement.get(announcement.id) ?? 0,
+          committedPreOrderCount:
+            committedByAnnouncement.get(announcement.id) ?? 0,
         })),
         pagination: buildPaginationMeta(page, limit, total),
       },

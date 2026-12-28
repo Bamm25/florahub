@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { withApiGuard } from "@/lib/middleware/withApiGuard";
+import { formatDirectSaleOrderNumber } from "@/lib/utils/formatters";
 
 // Handler HTTP GET untuk mengambil seluruh riwayat pengiriman supplier (Pre-Order Panen & Penjualan Stok)
 export const GET = withApiGuard(async (request: Request) => {
@@ -83,6 +84,7 @@ export const GET = withApiGuard(async (request: Request) => {
           shippedAt: p.shippedAt ? p.shippedAt.toISOString() : null,
           deliveredAt: p.deliveredAt ? p.deliveredAt.toISOString() : null,
           createdAt: p.createdAt.toISOString(),
+          updatedAt: p.updatedAt.toISOString(),
           itemName: `${p.announcement.flowerName} (${p.quantity} tangkai)`,
           totalAmount: p.totalPrice,
           recipient: {
@@ -101,7 +103,7 @@ export const GET = withApiGuard(async (request: Request) => {
           id: s.id,
           orderType: "DIRECT_SALE" as const,
           orderId: s.id,
-          orderNumber: `SL-${s.id.slice(-8).toUpperCase()}`,
+          orderNumber: formatDirectSaleOrderNumber(s.id),
           courier: s.courier || "Menunggu Kurir",
           service: s.service || null,
           trackingNumber: s.trackingNumber || null,
@@ -113,6 +115,7 @@ export const GET = withApiGuard(async (request: Request) => {
           shippedAt: s.shippedAt ? s.shippedAt.toISOString() : null,
           deliveredAt: s.deliveredAt ? s.deliveredAt.toISOString() : null,
           createdAt: s.createdAt.toISOString(),
+          updatedAt: s.updatedAt.toISOString(),
           itemName: `${s.stock.name} (${s.quantity} ${s.stock.unit || "tangkai"})`,
           totalAmount: s.totalPrice,
           recipient: {
@@ -133,10 +136,11 @@ export const GET = withApiGuard(async (request: Request) => {
         ? unifiedShipments
         : unifiedShipments.filter((s) => s.status === statusFilter);
 
-    // Urutkan dari yang terbaru
+    // Urutkan berdasarkan aktivitas pengiriman terbaru (resi baru / baru dikirim di atas)
     filtered.sort(
       (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        new Date(b.shippedAt || b.updatedAt).getTime() -
+        new Date(a.shippedAt || a.updatedAt).getTime(),
     );
 
     return NextResponse.json({

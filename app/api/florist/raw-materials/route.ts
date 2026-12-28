@@ -1,6 +1,7 @@
 import { reportServerError } from "@/lib/server-error-report";
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { createRawMaterialSchema } from "@/lib/validations/schemas";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -12,27 +13,32 @@ export const GET = withApiGuard(async (request: Request) => {
     const { userId } = await requireAuth(request, ["FLORIST"]);
     const { searchParams } = new URL(request.url);
 
-    const search = searchParams.get("search") || "";
+    const search = (searchParams.get("search") || "").trim();
     const category = searchParams.get("category") || "ALL";
+
+    const stockConditions: Prisma.StockWhereInput[] = [];
+    if (search) {
+      stockConditions.push({
+        OR: [
+          { name: { contains: search, mode: "insensitive" } },
+          { variety: { contains: search, mode: "insensitive" } },
+        ],
+      });
+    }
+    if (category !== "ALL") {
+      stockConditions.push({
+        variety: { equals: category, mode: "insensitive" },
+      });
+    }
 
     // Query inventory florist beserta data stock dan produk BOM yang menggunakannya
     const inventories = await prisma.floristInventory.findMany({
       where: {
         floristId: userId,
-        ...(search
+        ...(stockConditions.length > 0
           ? {
               stock: {
-                OR: [
-                  { name: { contains: search, mode: "insensitive" } },
-                  { variety: { contains: search, mode: "insensitive" } },
-                ],
-              },
-            }
-          : {}),
-        ...(category !== "ALL"
-          ? {
-              stock: {
-                variety: { equals: category, mode: "insensitive" },
+                AND: stockConditions,
               },
             }
           : {}),

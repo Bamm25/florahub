@@ -3,7 +3,6 @@
 import Modal from "@/components/forms/Modal";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
-import FilterBar from "@/components/ui/FilterBar";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import Pagination from "@/components/ui/Pagination";
 import SearchInput from "@/components/ui/SearchInput";
@@ -14,8 +13,9 @@ import {
   type AdminAuditLogsPage,
 } from "@/lib/api/admin";
 import { formatDateTime } from "@/lib/utils/formatters";
-import { Loader2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Loader2, X } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 const actionFilters = [
   { id: "ALL", label: "Semua" },
@@ -25,6 +25,8 @@ const actionFilters = [
   { id: "READ", label: "Read" },
   { id: "PAYMENT", label: "Payment" },
   { id: "LOGIN", label: "Login" },
+  { id: "LOGOUT", label: "Logout" },
+  { id: "FAILED_LOGIN", label: "Failed Login" },
   { id: "AUTH_FAILURE", label: "Auth Failure" },
   { id: "NOT_FOUND", label: "Not Found" },
   { id: "RATE_LIMITED", label: "Rate Limited" },
@@ -32,33 +34,48 @@ const actionFilters = [
   { id: "SECURITY_ALERT", label: "Security Alert" },
 ];
 
+const validActionIds = new Set(actionFilters.map((item) => item.id));
+
+function parsePositivePage(raw: string | null): number {
+  const num = Number(raw);
+  return Number.isInteger(num) && num >= 1 ? num : 1;
+}
+
+function parseDateInputParam(raw: string | null): string {
+  const trimmed = raw?.trim() ?? "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed : "";
+}
+
 const entityOptions = [
-  { id: "ALL", label: "Semua" },
+  { id: "ALL", label: "Semua Entitas" },
   { id: "User", label: "User" },
+  { id: "Auth", label: "Auth" },
   { id: "Order", label: "Order" },
   { id: "Payment", label: "Payment" },
   { id: "Product", label: "Product" },
-  { id: "Coupon", label: "Coupon" },
+  { id: "ProductComponent", label: "Product Component" },
+  { id: "ProductReview", label: "Product Review" },
   { id: "FlowerCategory", label: "Category" },
+  { id: "Coupon", label: "Coupon" },
   { id: "Stock", label: "Stock" },
   { id: "StockTransaction", label: "Stock Transaction" },
   { id: "HarvestAnnouncement", label: "Harvest Plan" },
-  { id: "HarvestPreOrder", label: "Pre-Order" },
+  { id: "HarvestPreOrder", label: "Harvest Pre-Order" },
   { id: "Shipment", label: "Shipment" },
+  { id: "FloristProfile", label: "Florist Profile" },
+  { id: "FloristInventory", label: "Florist Inventory" },
+  { id: "RawMaterial", label: "Raw Material" },
+  { id: "Address", label: "Address" },
+  { id: "Notification", label: "Notification" },
+  { id: "Dashboard", label: "Dashboard" },
+  { id: "Upload", label: "Upload" },
   { id: "AuditLog", label: "Audit Log" },
   { id: "Endpoint", label: "Endpoint" },
 ];
 
 const extraEntityLabels: Record<string, string> = {
-  Dashboard: "Dashboard",
-  Notification: "Notification",
-  Address: "Address",
-  FloristInventory: "Florist Inventory",
-  FloristProfile: "Florist Profile",
-  ProductComponent: "Product Component",
-  ProductReview: "Product Review",
-  RawMaterial: "Raw Material",
-  Upload: "Upload",
+  Review: "Review",
+  Webhook: "Webhook",
 };
 
 const entityLabelMap: Record<string, string> = {
@@ -154,6 +171,10 @@ function renderActionBadge(action: AdminAuditAction) {
   );
 }
 
+function isFailedLog(log: AdminAuditLogItem): boolean {
+  return log.isSuccess === false || (log.statusCode ?? 200) >= 400;
+}
+
 function summarizePayload(payload: Record<string, unknown> | null): string {
   if (!payload) return "-";
   const entries = Object.entries(payload);
@@ -162,22 +183,62 @@ function summarizePayload(payload: Record<string, unknown> | null): string {
     .slice(0, 3)
     .map(
       ([key, val]) =>
-        `${key}: ${typeof val === "object" ? "{...}" : String(val)}`,
+        `${key}: ${
+          val === null
+            ? "null"
+            : Array.isArray(val)
+              ? `[${val.length}]`
+              : typeof val === "object"
+                ? "{...}"
+                : String(val)
+        }`,
     )
     .join(" · ");
 }
 
-export default function AdminAuditLogsPage() {
-  const [actionFilter, setActionFilter] = useState("ALL");
-  const [entityFilter, setEntityFilter] = useState("ALL");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+function resolveInitialEntity(raw: string | null): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return "ALL";
+  const matched = entityOptions.find(
+    (item) => item.id.toLowerCase() === trimmed.toLowerCase(),
+  );
+  return matched ? matched.id : trimmed;
+}
+
+function AdminAuditLogsContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const initialSearch = searchParams.get("search")?.trim() ?? "";
+  const [actionFilter, setActionFilter] = useState(() => {
+    const rawAction = searchParams.get("action")?.trim().toUpperCase();
+    return rawAction && validActionIds.has(rawAction) ? rawAction : "ALL";
+  });
+  const [entityFilter, setEntityFilter] = useState(() =>
+    resolveInitialEntity(searchParams.get("entity")),
+  );
+  const [entityIdFilter, setEntityIdFilter] = useState(
+    () => searchParams.get("entityId")?.trim() ?? "",
+  );
+  const [userIdFilter, setUserIdFilter] = useState(
+    () => searchParams.get("userId")?.trim() ?? "",
+  );
+  const [dateFrom, setDateFrom] = useState(() =>
+    parseDateInputParam(searchParams.get("from")),
+  );
+  const [dateTo, setDateTo] = useState(() =>
+    parseDateInputParam(searchParams.get("to")),
+  );
+  const [query, setQuery] = useState(() => initialSearch);
+  const [search, setSearch] = useState(() => initialSearch);
+  const [page, setPage] = useState(() =>
+    parsePositivePage(searchParams.get("page")),
+  );
 
   const [data, setData] = useState<AdminAuditLogsPage | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedLog, setSelectedLog] = useState<AdminAuditLogItem | null>(
@@ -187,10 +248,42 @@ export default function AdminAuditLogsPage() {
   const isDateRangeInvalid =
     Boolean(dateFrom) && Boolean(dateTo) && dateFrom > dateTo;
 
+  // Sinkronisasi state filter ke URL query string
+  useEffect(() => {
+    const nextParams = new URLSearchParams();
+    if (actionFilter !== "ALL") nextParams.set("action", actionFilter);
+    if (entityFilter !== "ALL") nextParams.set("entity", entityFilter);
+    if (entityIdFilter) nextParams.set("entityId", entityIdFilter);
+    if (userIdFilter) nextParams.set("userId", userIdFilter);
+    if (dateFrom) nextParams.set("from", dateFrom);
+    if (dateTo) nextParams.set("to", dateTo);
+    if (search) nextParams.set("search", search);
+    if (page > 1) nextParams.set("page", String(page));
+
+    const nextQuery = nextParams.toString();
+    if (nextQuery !== searchParams.toString()) {
+      const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
+      router.replace(nextUrl, { scroll: false });
+    }
+  }, [
+    actionFilter,
+    entityFilter,
+    entityIdFilter,
+    userIdFilter,
+    dateFrom,
+    dateTo,
+    search,
+    page,
+    pathname,
+    router,
+    searchParams,
+  ]);
+
   // Debounce pencarian teks 350ms
   useEffect(() => {
     if (query.trim() === search) return;
     const timer = window.setTimeout(() => {
+      setData(null);
       setLoading(true);
       setSearch(query.trim());
       setPage(1);
@@ -198,11 +291,19 @@ export default function AdminAuditLogsPage() {
     return () => window.clearTimeout(timer);
   }, [query, search]);
 
-  const reload = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    setRefreshKey((prev) => prev + 1);
-  }, []);
+  const reload = useCallback(
+    (silent = false) => {
+      if (isDateRangeInvalid) return;
+      if (silent) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+        setError(null);
+      }
+      setRefreshKey((prev) => prev + 1);
+    },
+    [isDateRangeInvalid],
+  );
 
   useEffect(() => {
     if (query.trim() !== search || isDateRangeInvalid) return;
@@ -220,6 +321,8 @@ export default function AdminAuditLogsPage() {
                   ? undefined
                   : (actionFilter as AdminAuditAction),
               entity: entityFilter === "ALL" ? undefined : entityFilter,
+              entityId: entityIdFilter || undefined,
+              userId: userIdFilter || undefined,
               from: dateFrom
                 ? new Date(`${dateFrom}T00:00:00`).toISOString()
                 : undefined,
@@ -231,9 +334,15 @@ export default function AdminAuditLogsPage() {
             controller.signal,
           );
           if (!controller.signal.aborted) {
+            const safeTotalPages = Math.max(1, res.pagination.totalPages);
+            if (res.pagination.total > 0 && page > safeTotalPages) {
+              setPage(safeTotalPages);
+              return;
+            }
             setData(res);
             setError(null);
             setLoading(false);
+            setRefreshing(false);
           }
         } catch (err) {
           if (
@@ -248,6 +357,7 @@ export default function AdminAuditLogsPage() {
               : "Gagal memuat daftar audit log sistem",
           );
           setLoading(false);
+          setRefreshing(false);
         }
       })();
     }, 0);
@@ -259,6 +369,8 @@ export default function AdminAuditLogsPage() {
   }, [
     actionFilter,
     entityFilter,
+    entityIdFilter,
+    userIdFilter,
     dateFrom,
     dateTo,
     isDateRangeInvalid,
@@ -278,14 +390,14 @@ export default function AdminAuditLogsPage() {
 
         <button
           type="button"
-          onClick={reload}
-          disabled={loading || isDateRangeInvalid}
+          onClick={() => reload(Boolean(data))}
+          disabled={loading || refreshing || isDateRangeInvalid}
           className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-sm border border-white/20 bg-white/5 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 min-[380px]:w-auto sm:self-auto"
         >
-          {loading && (
+          {(loading || refreshing) && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}
-          <span>Muat Ulang</span>
+          <span>{refreshing ? "Memuat Ulang..." : "Muat Ulang"}</span>
         </button>
       </header>
 
@@ -303,7 +415,43 @@ export default function AdminAuditLogsPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end xl:grid-cols-[minmax(0,11rem)_minmax(0,11rem)_auto]">
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end xl:grid-cols-[minmax(0,12rem)_minmax(0,10.5rem)_minmax(0,10.5rem)_auto]">
+            <div className="min-w-0 min-[420px]:col-span-2 sm:col-span-1">
+              <label
+                htmlFor="audit-entity-filter"
+                className="block text-xs font-medium text-muted-foreground"
+              >
+                Entitas
+              </label>
+              <select
+                id="audit-entity-filter"
+                aria-label="Filter entitas"
+                value={entityFilter}
+                onChange={(e) => {
+                  const nextEntity = e.target.value;
+                  if (nextEntity === entityFilter && page === 1) return;
+                  if (!isDateRangeInvalid) {
+                    setData(null);
+                    setLoading(true);
+                  }
+                  setEntityFilter(nextEntity);
+                  setPage(1);
+                }}
+                className="input-field mt-1 min-w-0 w-full max-w-full"
+              >
+                {entityOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+                {!entityOptions.some((item) => item.id === entityFilter) && (
+                  <option value={entityFilter}>
+                    {formatEntityLabel(entityFilter)}
+                  </option>
+                )}
+              </select>
+            </div>
+
             <div className="min-w-0">
               <label
                 htmlFor="audit-date-from"
@@ -320,6 +468,7 @@ export default function AdminAuditLogsPage() {
                   setDateFrom(e.target.value);
                   setPage(1);
                   if (!e.target.value || !dateTo || e.target.value <= dateTo) {
+                    setData(null);
                     setLoading(true);
                   }
                 }}
@@ -343,6 +492,7 @@ export default function AdminAuditLogsPage() {
                   setDateTo(e.target.value);
                   setPage(1);
                   if (!dateFrom || !e.target.value || dateFrom <= e.target.value) {
+                    setData(null);
                     setLoading(true);
                   }
                 }}
@@ -354,6 +504,7 @@ export default function AdminAuditLogsPage() {
               <button
                 type="button"
                 onClick={() => {
+                  setData(null);
                   setLoading(true);
                   setDateFrom("");
                   setDateTo("");
@@ -376,67 +527,132 @@ export default function AdminAuditLogsPage() {
           </div>
         )}
 
-        <div className="space-y-2 border-t border-border pt-3.5">
-          <p className="text-xs font-semibold text-muted-foreground">Aksi</p>
-          <FilterBar
-            filters={actionFilters.map((f) => ({
-              ...f,
-              count: data?.actionCounts?.[f.id as AdminAuditAction | "ALL"],
-            }))}
-            activeFilter={actionFilter}
-            onChange={(nextAction) => {
-              if (nextAction === actionFilter) return;
-              setLoading(true);
-              setActionFilter(nextAction);
-              setPage(1);
-            }}
-          />
-        </div>
+        {(entityIdFilter || userIdFilter) && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3.5">
+            <span className="text-xs font-semibold text-muted-foreground">
+              Filter Aktif:
+            </span>
+            {entityIdFilter && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                <span className="font-mono break-all">
+                  Entity ID: {entityIdFilter}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Hapus filter Entity ID"
+                  onClick={() => {
+                    setEntityIdFilter("");
+                    setPage(1);
+                    if (!isDateRangeInvalid) {
+                      setData(null);
+                      setLoading(true);
+                    }
+                  }}
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full transition-colors hover:bg-primary/20"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </span>
+            )}
+            {userIdFilter && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                <span className="font-mono break-all">
+                  User ID: {userIdFilter}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Hapus filter User ID"
+                  onClick={() => {
+                    setUserIdFilter("");
+                    setPage(1);
+                    if (!isDateRangeInvalid) {
+                      setData(null);
+                      setLoading(true);
+                    }
+                  }}
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full transition-colors hover:bg-primary/20"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="space-y-2 border-t border-border pt-3.5">
-          <p className="text-xs font-semibold text-muted-foreground">Entitas</p>
+          <p className="text-xs font-semibold text-muted-foreground">Aksi</p>
           <div className="flex flex-wrap gap-1.5">
-            {entityOptions.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={entityFilter === item.id}
-                onClick={() => {
-                  if (item.id === entityFilter) return;
-                  setLoading(true);
-                  setEntityFilter(item.id);
-                  setPage(1);
-                }}
-                className={`min-h-9 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-8 ${
-                  entityFilter === item.id
-                    ? "bg-primary font-semibold text-primary-foreground"
-                    : "border border-border bg-surface-container-low text-muted-foreground hover:bg-surface-container hover:text-foreground"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            {actionFilters.map((f) => {
+              const isActive = actionFilter === f.id;
+              const count =
+                data?.actionCounts?.[f.id as AdminAuditAction | "ALL"];
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => {
+                    const nextAction = f.id;
+                    if (nextAction === actionFilter) return;
+                    if (!isDateRangeInvalid) {
+                      setData(null);
+                      setLoading(true);
+                    }
+                    setActionFilter(nextAction);
+                    setPage(1);
+                  }}
+                  className={`min-h-9 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-8 ${
+                    isActive
+                      ? "bg-primary font-semibold text-primary-foreground"
+                      : "border border-border bg-surface-container-low text-muted-foreground hover:bg-surface-container hover:text-foreground"
+                  }`}
+                >
+                  {f.label}
+                  {count !== undefined && count > 0 && (
+                    <span className="tabular-nums"> ({count})</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
+      {!isDateRangeInvalid && error && data && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
+        >
+          <span className="min-w-0 break-words">{error}</span>
+          <button
+            type="button"
+            onClick={() => reload(true)}
+            className="shrink-0 text-xs font-semibold underline"
+          >
+            Coba Lagi
+          </button>
+        </div>
+      )}
+
       {/* Konten Utama */}
-      {isDateRangeInvalid ? null : loading ? (
+      {isDateRangeInvalid ? null : loading && !data ? (
         <div className="surface-panel py-14">
           <LoadingSpinner message="Memuat log audit..." />
         </div>
-      ) : error ? (
-        <ErrorState error={error} onRetry={reload} />
+      ) : error && !data ? (
+        <ErrorState error={error} onRetry={() => reload(false)} />
       ) : !data || data.logs.length === 0 ? (
         <EmptyState
           title={
             actionFilter !== "ALL"
-              ? `Belum ada rekaman ${actionFilter}`
+              ? `Belum ada rekaman ${formatActionLabel(actionFilter as AdminAuditAction)}`
               : "Tidak ada log yang sesuai"
           }
           description={
             actionFilter !== "ALL" ||
             entityFilter !== "ALL" ||
+            Boolean(entityIdFilter) ||
+            Boolean(userIdFilter) ||
             Boolean(dateFrom) ||
             Boolean(dateTo) ||
             Boolean(query)
@@ -446,15 +662,20 @@ export default function AdminAuditLogsPage() {
           action={
             actionFilter !== "ALL" ||
             entityFilter !== "ALL" ||
+            Boolean(entityIdFilter) ||
+            Boolean(userIdFilter) ||
             Boolean(dateFrom) ||
             Boolean(dateTo) ||
             Boolean(query)
               ? {
                   label: "Reset Filter",
                   onClick: () => {
+                    setData(null);
                     setLoading(true);
                     setActionFilter("ALL");
                     setEntityFilter("ALL");
+                    setEntityIdFilter("");
+                    setUserIdFilter("");
                     setDateFrom("");
                     setDateTo("");
                     setQuery("");
@@ -543,7 +764,13 @@ export default function AdminAuditLogsPage() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           {renderActionBadge(log.action)}
                           {typeof log.statusCode === "number" && (
-                            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                            <span
+                              className={`font-mono text-[11px] font-semibold tabular-nums ${
+                                isFailedLog(log)
+                                  ? "text-error"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
                               {log.statusCode}
                             </span>
                           )}
@@ -589,57 +816,84 @@ export default function AdminAuditLogsPage() {
 
           {/* Kartu Mobile */}
           <div className="space-y-3 md:hidden">
-            {data.logs.map((log) => (
-              <article key={log.id} className="surface-panel space-y-2.5 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words font-semibold text-foreground">
-                      {formatEntityLabel(log.entity)}
-                    </p>
-                    <p className="break-all font-mono text-xs text-muted-foreground">
-                      {log.entityId ?? "—"}
-                    </p>
-                    {log.path && (
-                      <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
-                        {log.method ? `${log.method} ` : ""}
-                        {log.path}
+            {data.logs.map((log) => {
+              const summary = summarizePayload(log.newValue ?? log.oldValue);
+              return (
+                <article
+                  key={log.id}
+                  className="surface-panel space-y-2.5 p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-semibold text-foreground">
+                        {formatEntityLabel(log.entity)}
                       </p>
-                    )}
-                  </div>
-                  <div className="shrink-0">
-                    {renderActionBadge(log.action)}
-                  </div>
-                </div>
-                <div className="break-words text-xs text-muted-foreground">
-                  {log.actor ? (
-                    <>
-                      {log.actor.name} ({log.actorRole || log.actor.role})
-                      {log.actor.maskedEmail && (
-                        <span className="break-all">
-                          {" "}
-                          · {log.actor.maskedEmail}
+                      <p className="break-all font-mono text-xs text-muted-foreground">
+                        {log.entityId ?? "—"}
+                      </p>
+                      {log.path && (
+                        <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
+                          {log.method ? `${log.method} ` : ""}
+                          {log.path}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {renderActionBadge(log.action)}
+                      {typeof log.statusCode === "number" && (
+                        <span
+                          className={`font-mono text-[11px] font-semibold tabular-nums ${
+                            isFailedLog(log)
+                              ? "text-error"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          {log.statusCode}
                         </span>
                       )}
-                    </>
-                  ) : log.actorRole === "ANONYMOUS" ? (
-                    "Anonim"
-                  ) : (
-                    log.actorRole || "Sistem / Otomatis"
-                  )}{" "}
-                  ·{" "}
-                  <time dateTime={log.createdAt} className="tabular-nums">
-                    {formatDateTime(log.createdAt)}
-                  </time>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedLog(log)}
-                  className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
-                >
-                  Detail
-                </button>
-              </article>
-            ))}
+                    </div>
+                  </div>
+                  <div className="break-words text-xs text-muted-foreground">
+                    {log.actor ? (
+                      <>
+                        {log.actor.name} ({log.actorRole || log.actor.role})
+                        {log.actor.maskedEmail && (
+                          <span className="break-all">
+                            {" "}
+                            · {log.actor.maskedEmail}
+                          </span>
+                        )}
+                      </>
+                    ) : log.actorRole === "ANONYMOUS" ? (
+                      "Anonim"
+                    ) : (
+                      log.actorRole || "Sistem / Otomatis"
+                    )}{" "}
+                    ·{" "}
+                    <time dateTime={log.createdAt} className="tabular-nums">
+                      {formatDateTime(log.createdAt)}
+                    </time>
+                  </div>
+                  {log.maskedIpAddress && (
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      IP: {log.maskedIpAddress}
+                    </p>
+                  )}
+                  {summary !== "-" && (
+                    <p className="truncate rounded-xs bg-surface-container-low px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
+                      {summary}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLog(log)}
+                    className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    Detail
+                  </button>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}
@@ -654,9 +908,13 @@ export default function AdminAuditLogsPage() {
           <Pagination
             currentPage={data.pagination.page}
             totalPages={data.pagination.totalPages}
-            disabled={loading}
+            disabled={loading || refreshing}
             onPageChange={(nextPage) => {
-              setLoading(true);
+              if (nextPage === page) return;
+              if (!isDateRangeInvalid) {
+                setData(null);
+                setLoading(true);
+              }
               setPage(nextPage);
             }}
           />
@@ -724,11 +982,32 @@ export default function AdminAuditLogsPage() {
                   <dd className="break-all font-mono text-xs text-muted-foreground">
                     {selectedLog.method ? `${selectedLog.method} ` : ""}
                     {selectedLog.path}
-                    {typeof selectedLog.statusCode === "number"
-                      ? ` (${selectedLog.statusCode})`
-                      : ""}
+                    {typeof selectedLog.statusCode === "number" && (
+                      <span
+                        className={
+                          isFailedLog(selectedLog)
+                            ? "font-semibold text-error"
+                            : ""
+                        }
+                      >
+                        {" "}
+                        ({selectedLog.statusCode})
+                      </span>
+                    )}
                   </dd>
                 )}
+                {!selectedLog.path &&
+                  typeof selectedLog.statusCode === "number" && (
+                    <dd
+                      className={`font-mono text-xs tabular-nums ${
+                        isFailedLog(selectedLog)
+                          ? "font-semibold text-error"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      Status: {selectedLog.statusCode}
+                    </dd>
+                  )}
                 {typeof selectedLog.durationMs === "number" && (
                   <dd className="font-mono text-xs tabular-nums text-muted-foreground">
                     Durasi: {selectedLog.durationMs} ms
@@ -753,7 +1032,7 @@ export default function AdminAuditLogsPage() {
                 <p className="text-xs font-semibold uppercase text-muted-foreground">
                   Sebelum
                 </p>
-                <pre className="max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap break-all rounded-md border border-border bg-card p-3.5 font-mono text-xs text-foreground">
+                <pre className="max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-border bg-card p-3.5 font-mono text-xs text-foreground">
                   {selectedLog.oldValue
                     ? JSON.stringify(selectedLog.oldValue, null, 2)
                     : "—"}
@@ -764,7 +1043,7 @@ export default function AdminAuditLogsPage() {
                 <p className="text-xs font-semibold uppercase text-muted-foreground">
                   Sesudah
                 </p>
-                <pre className="max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap break-all rounded-md border border-border bg-card p-3.5 font-mono text-xs text-foreground">
+                <pre className="max-h-72 overflow-x-auto overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-border bg-card p-3.5 font-mono text-xs text-foreground">
                   {selectedLog.newValue
                     ? JSON.stringify(selectedLog.newValue, null, 2)
                     : "—"}
@@ -786,5 +1065,19 @@ export default function AdminAuditLogsPage() {
         )}
       </Modal>
     </div>
+  );
+}
+
+export default function AdminAuditLogsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="surface-panel py-14">
+          <LoadingSpinner message="Memuat log audit..." />
+        </div>
+      }
+    >
+      <AdminAuditLogsContent />
+    </Suspense>
   );
 }

@@ -12,10 +12,12 @@ export const GET = withApiGuard(async (request: Request) => {
     await requireAuth(request, ["ADMIN"]);
 
     const { searchParams } = new URL(request.url);
+    const rawIsActive = searchParams.get("isActive")?.trim();
     const parsed = adminUserQuerySchema.safeParse({
       page: searchParams.get("page") ?? undefined,
       limit: searchParams.get("limit") ?? undefined,
       role: searchParams.get("role") ?? undefined,
+      isActive: rawIsActive || undefined,
       search: searchParams.get("search") ?? undefined,
     });
     if (!parsed.success) {
@@ -25,9 +27,10 @@ export const GET = withApiGuard(async (request: Request) => {
       );
     }
 
-    const { page, limit, role, search } = parsed.data;
+    const { page, limit, role, isActive, search } = parsed.data;
     const where: Prisma.UserWhereInput = {
       ...(role ? { role } : {}),
+      ...(isActive !== undefined ? { isActive } : {}),
       ...(search
         ? {
             OR: [

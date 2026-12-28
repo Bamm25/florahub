@@ -131,13 +131,6 @@ export default function BOMModal({
       return;
     }
 
-    // Validasi: quantity tidak boleh melebihi stok tersedia
-    const selectedInventory = inventoryList.find(inv => inv.id === newComponent.inventoryId);
-    if (selectedInventory && qty > selectedInventory.quantity) {
-      setError(`Jumlah komponen (${qty}) melebihi stok tersedia (${selectedInventory.quantity} ${selectedInventory.stock.unit})`);
-      return;
-    }
-
     setIsAdding(true);
     setError("");
 
@@ -269,12 +262,19 @@ export default function BOMModal({
                   }
                   placeholder="Contoh: 10"
                   min="1"
-                  max={selectedInventory?.quantity || undefined}
                   className="input-field min-h-10 w-full text-sm tabular-nums"
                   disabled={isAdding}
                 />
               </div>
             </div>
+
+            {selectedInventory &&
+              Number(newComponent.quantity) > selectedInventory.quantity && (
+                <p className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs font-medium text-warning">
+                  Stok saat ini kurang dari kebutuhan 1 buket. Resep tetap bisa
+                  disimpan; lakukan restock sebelum produksi.
+                </p>
+              )}
 
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs tabular-nums text-muted-foreground">

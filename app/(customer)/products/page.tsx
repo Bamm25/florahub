@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import ProductGrid from "@/components/customer/ProductGrid";
 import {
   EmptyState,
@@ -39,13 +39,15 @@ function ProductsPageContent() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   // State filter pencarian, kategori, ketersediaan, dan pengurutan
-  const [searchQuery, setSearchQuery] = useState(
-    searchParams.get("search") || "",
-  );
+  const initialSearch = searchParams.get("search") || "";
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch.trim());
+  const prevSearchRef = useRef(initialSearch.trim());
   const [selectedCategory, setSelectedCategory] = useState(
     searchParams.get("category") || "all",
   );
@@ -81,6 +83,19 @@ function ProductsPageContent() {
     return () => controller.abort();
   }, []);
 
+  // Debounce pencarian agar tidak memicu request dan pembaruan URL pada setiap ketukan tombol
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    const timer = window.setTimeout(() => {
+      if (trimmed !== prevSearchRef.current) {
+        prevSearchRef.current = trimmed;
+        setDebouncedSearch(trimmed);
+        setCurrentPage(1);
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
   // Fetch produk dengan filter search, kategori, siap kirim, dan sorting
   useEffect(() => {
     const controller = new AbortController();
@@ -93,7 +108,7 @@ function ProductsPageContent() {
           {
             page: currentPage,
             limit: PRODUCTS_PER_PAGE,
-            search: searchQuery || undefined,
+            search: debouncedSearch || undefined,
             categoryId:
               selectedCategory && selectedCategory !== "all"
                 ? selectedCategory
@@ -108,6 +123,7 @@ function ProductsPageContent() {
           setProducts(data.items || []);
           setTotalProducts(data.pagination.total);
           setTotalPages(data.pagination.totalPages);
+          setHasLoadedOnce(true);
         }
       } catch (err) {
         if (
@@ -131,7 +147,7 @@ function ProductsPageContent() {
 
     void fetchProducts();
     return () => controller.abort();
-  }, [searchQuery, selectedCategory, inStockOnly, sortBy, currentPage, refreshKey]);
+  }, [debouncedSearch, selectedCategory, inStockOnly, sortBy, currentPage, refreshKey]);
 
   const handleRetry = useCallback(() => {
     setRefreshKey((prev) => prev + 1);
@@ -140,7 +156,7 @@ function ProductsPageContent() {
   // Update URL query params saat filter berubah untuk shareable links
   useEffect(() => {
     const params = new URLSearchParams();
-    if (searchQuery) params.set("search", searchQuery);
+    if (debouncedSearch) params.set("search", debouncedSearch);
     if (selectedCategory !== "all") params.set("category", selectedCategory);
     if (inStockOnly) params.set("inStock", "true");
     if (sortBy !== "newest") params.set("sortBy", sortBy);
@@ -150,17 +166,23 @@ function ProductsPageContent() {
     router.replace(`/products${queryString ? `?${queryString}` : ""}`, {
       scroll: false,
     });
-  }, [searchQuery, selectedCategory, inStockOnly, sortBy, currentPage, router]);
+  }, [debouncedSearch, selectedCategory, inStockOnly, sortBy, currentPage, router]);
 
   const clearFilter = (filterType: "search" | "category" | "inStock") => {
     setCurrentPage(1);
-    if (filterType === "search") setSearchQuery("");
+    if (filterType === "search") {
+      prevSearchRef.current = "";
+      setSearchQuery("");
+      setDebouncedSearch("");
+    }
     if (filterType === "category") setSelectedCategory("all");
     if (filterType === "inStock") setInStockOnly(false);
   };
 
   const clearAllFilters = () => {
+    prevSearchRef.current = "";
     setSearchQuery("");
+    setDebouncedSearch("");
     setSelectedCategory("all");
     setInStockOnly(false);
     setSortBy("newest");
@@ -168,12 +190,11 @@ function ProductsPageContent() {
   };
 
   const hasActiveFilters = Boolean(
-    searchQuery || selectedCategory !== "all" || inStockOnly,
+    debouncedSearch || selectedCategory !== "all" || inStockOnly,
   );
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
-    setCurrentPage(1);
   };
 
   const handleCategoryChange = (value: string) => {
@@ -191,6 +212,7 @@ function ProductsPageContent() {
     setCurrentPage(1);
   };
 
+  const isRefreshing = isLoading && hasLoadedOnce;
   const startResult =
     totalProducts === 0 ? 0 : (currentPage - 1) * PRODUCTS_PER_PAGE + 1;
   const endResult = Math.min(currentPage * PRODUCTS_PER_PAGE, totalProducts);
@@ -207,7 +229,7 @@ function ProductsPageContent() {
             </span>
           </h1>
           <p className="mt-2.5 text-sm tabular-nums text-white/70 sm:text-base">
-            {isLoading
+            {!hasLoadedOnce && isLoading
               ? "Memuat pilihan florist lokal..."
               : `${totalProducts} rangkaian dari florist lokal`}
           </p>
@@ -303,14 +325,14 @@ function ProductsPageContent() {
             <span className="text-sm font-medium text-muted-foreground">
               Filter aktif:
             </span>
-            {searchQuery && (
+            {debouncedSearch && (
               <button
                 type="button"
                 onClick={() => clearFilter("search")}
                 className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 sm:text-sm"
               >
                 <span className="max-w-[180px] truncate sm:max-w-[260px]">
-                  Pencarian: &ldquo;{searchQuery}&rdquo;
+                  Pencarian: &ldquo;{debouncedSearch}&rdquo;
                 </span>
                 <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </button>
@@ -349,8 +371,13 @@ function ProductsPageContent() {
         {/* Result Count */}
         <div className="mb-6 flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            {isLoading ? (
+            {!hasLoadedOnce && isLoading ? (
               "Memuat produk..."
+            ) : isRefreshing ? (
+              <span role="status" className="inline-flex items-center gap-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                Memperbarui katalog...
+              </span>
             ) : totalProducts === 0 ? (
               "Tidak ada produk ditemukan"
             ) : (
@@ -369,8 +396,10 @@ function ProductsPageContent() {
           </p>
         </div>
 
-        {/* Loading State */}
-        {isLoading && <LoadingSpinner message="Memuat katalog produk..." />}
+        {/* Loading State (initial load or empty refresh) */}
+        {isLoading && (!hasLoadedOnce || products.length === 0) && (
+          <LoadingSpinner message="Memuat katalog produk..." />
+        )}
 
         {/* Error State */}
         {error && !isLoading && (
@@ -382,9 +411,9 @@ function ProductsPageContent() {
         )}
 
         {/* Products Grid or Empty State */}
-        {!isLoading && !error && (
+        {!error && (!isLoading || (hasLoadedOnce && products.length > 0)) && (
           <>
-            {totalProducts === 0 ? (
+            {totalProducts === 0 && !isLoading ? (
               <EmptyState
                 title="Produk tidak ditemukan"
                 description="Coba kata kunci atau filter lain."
@@ -394,20 +423,29 @@ function ProductsPageContent() {
                 }}
               />
             ) : (
-              <ProductGrid
-                products={products}
-                featuredFirst={!hasActiveFilters && currentPage === 1}
-              />
+              <div
+                className={`transition-opacity ${
+                  isRefreshing ? "opacity-60" : ""
+                }`}
+              >
+                <ProductGrid
+                  products={products}
+                  featuredFirst={!hasActiveFilters && currentPage === 1}
+                />
+              </div>
             )}
           </>
         )}
 
         {/* Pagination */}
-        {!isLoading && !error && (
+        {!error && totalPages > 1 && (!isLoading || hasLoadedOnce) && (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
-            onPageChange={setCurrentPage}
+            onPageChange={(page) => {
+              setCurrentPage(page);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
             ariaLabel="Navigasi halaman produk"
             className="mt-10"
           />

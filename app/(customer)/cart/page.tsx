@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import CartTable from "@/components/customer/CartTable";
 import { ConfirmDialog, LoadingSpinner } from "@/components/ui";
-import { useCartStore } from "@/lib/stores/cartStore";
+import {
+  useCartStore,
+  type CatalogSyncProduct,
+} from "@/lib/stores/cartStore";
 import { formatRupiah } from "@/lib/utils/formatters";
 import type { CartItem } from "@/types";
 
@@ -16,14 +19,117 @@ interface FloristGroupSummary {
   subtotal: number;
 }
 
-// Halaman keranjang belanja editorial dengan pengelompokan per toko florist dan resolusi cepat 1-toko
+interface CatalogSyncResponse {
+  success?: boolean;
+  data?: {
+    products?: Array<{
+      id: string;
+      name?: string;
+      price?: number;
+      stock?: number;
+      isActive?: boolean;
+      slug?: string;
+      florist?: {
+        name?: string;
+        floristProfile?: {
+          shopName?: string;
+        } | null;
+      } | null;
+    }>;
+  };
+}
+
+// Halaman keranjang belanja editorial dengan pengelompokan per toko florist dan sinkronisasi katalog langsung
 export default function CartPage() {
   const items = useCartStore((state) => state.items);
   const hasHydrated = useCartStore((state) => state._hasHydrated);
   const total = useCartStore((state) => state.getTotal());
   const clearCart = useCartStore((state) => state.clearCart);
   const keepOnlyFlorist = useCartStore((state) => state.keepOnlyFlorist);
+  const syncCatalogItems = useCartStore((state) => state.syncCatalogItems);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [pendingKeepFlorist, setPendingKeepFlorist] = useState<{
+    floristId: string;
+    floristName: string;
+    removedCount: number;
+    otherStoreCount: number;
+  } | null>(null);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const lastSyncedKeyRef = useRef<string>("");
+
+  const productIdsKey = useMemo(() => {
+    const unique = Array.from(new Set(items.map((item) => item.productId)));
+    unique.sort();
+    return unique.join(",");
+  }, [items]);
+
+  // Sinkronkan harga, stok, & status aktif seluruh item di keranjang dari katalog saat halaman dimuat
+  useEffect(() => {
+    if (!hasHydrated || !productIdsKey) return;
+    if (lastSyncedKeyRef.current === productIdsKey) return;
+
+    const uniqueIds = productIdsKey.split(",").filter(Boolean);
+    if (uniqueIds.length === 0) return;
+
+    const controller = new AbortController();
+
+    async function syncLiveCatalog() {
+      try {
+        const res = await fetch(
+          `/api/products?ids=${encodeURIComponent(uniqueIds.join(","))}&limit=100`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          },
+        );
+        if (!res.ok || controller.signal.aborted) return;
+        const payload = (await res.json()) as CatalogSyncResponse;
+        const products = payload.data?.products ?? [];
+        if (controller.signal.aborted) return;
+
+        const catalogById: Record<string, CatalogSyncProduct> = {};
+        for (const prod of products) {
+          catalogById[prod.id] = {
+            id: prod.id,
+            name: prod.name,
+            price: prod.price,
+            stock: prod.stock,
+            isActive: prod.isActive ?? true,
+            slug: prod.slug,
+            floristName:
+              prod.florist?.floristProfile?.shopName || prod.florist?.name,
+          };
+        }
+
+        lastSyncedKeyRef.current = productIdsKey;
+        const summary = syncCatalogItems(catalogById, uniqueIds);
+        const parts: string[] = [];
+        if (summary.priceChangedCount > 0) {
+          parts.push(
+            `${summary.priceChangedCount} produk mengalami perubahan harga`,
+          );
+        }
+        if (summary.stockAdjustedCount > 0) {
+          parts.push(
+            `jumlah ${summary.stockAdjustedCount} produk disesuaikan dengan stok tersedia`,
+          );
+        }
+        if (summary.unavailableCount > 0) {
+          parts.push(
+            `${summary.unavailableCount} produk tidak tersedia atau stok habis`,
+          );
+        }
+        if (parts.length > 0 && !controller.signal.aborted) {
+          setSyncNotice(`Data keranjang diperbarui: ${parts.join(", ")}.`);
+        }
+      } catch {
+        // Biarkan isi keranjang tetap tampil jika jaringan sementara terganggu
+      }
+    }
+
+    void syncLiveCatalog();
+    return () => controller.abort();
+  }, [hasHydrated, productIdsKey, syncCatalogItems]);
 
   if (!hasHydrated) {
     return (
@@ -59,6 +165,10 @@ export default function CartPage() {
 
   const distinctFlorists = floristGroups.length;
   const hasMultipleFlorists = distinctFlorists > 1;
+  const unavailableItems = items.filter(
+    (item) => item.stock <= 0 || item.isActive === false,
+  );
+  const hasUnavailableItems = unavailableItems.length > 0;
 
   return (
     <main className="min-h-dvh bg-background pb-16 sm:pb-24">
@@ -142,6 +252,22 @@ export default function CartPage() {
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10 xl:gap-14">
             {/* Items Column */}
             <div className="min-w-0 space-y-5">
+              {syncNotice && (
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface-container-low p-4 text-sm text-foreground"
+                >
+                  <span className="min-w-0 flex-1">{syncNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSyncNotice(null)}
+                    className="min-h-9 shrink-0 px-2 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              )}
+
               {hasMultipleFlorists && (
                 <div
                   role="alert"
@@ -161,10 +287,19 @@ export default function CartPage() {
                           <button
                             key={group.floristId}
                             type="button"
-                            onClick={() => keepOnlyFlorist(group.floristId)}
+                            onClick={() =>
+                              setPendingKeepFlorist({
+                                floristId: group.floristId,
+                                floristName: group.floristName,
+                                removedCount: itemCount - group.itemCount,
+                                otherStoreCount: floristGroups.length - 1,
+                              })
+                            }
                             className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
                           >
-                            <span className="truncate">Pakai {group.floristName}</span>
+                            <span className="truncate">
+                              Pakai {group.floristName}
+                            </span>
                             <span className="shrink-0 tabular-nums text-muted-foreground">
                               ({group.itemCount})
                             </span>
@@ -247,6 +382,23 @@ export default function CartPage() {
                   >
                     Pilih 1 Toko untuk Checkout
                   </button>
+                ) : hasUnavailableItems ? (
+                  <div className="mt-6 space-y-2.5">
+                    <button
+                      type="button"
+                      disabled
+                      className="btn-primary w-full cursor-not-allowed px-5 text-sm font-semibold opacity-60"
+                    >
+                      Checkout Tidak Tersedia
+                    </button>
+                    <p
+                      role="alert"
+                      className="text-center text-xs text-warning"
+                    >
+                      Hapus {unavailableItems.length} produk yang stoknya habis
+                      atau tidak tersedia untuk melanjutkan checkout.
+                    </p>
+                  </div>
                 ) : (
                   <Link
                     href="/checkout"
@@ -261,6 +413,29 @@ export default function CartPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingKeepFlorist)}
+        onClose={() => setPendingKeepFlorist(null)}
+        onConfirm={() => {
+          if (!pendingKeepFlorist) return;
+          keepOnlyFlorist(pendingKeepFlorist.floristId);
+          setPendingKeepFlorist(null);
+        }}
+        title={
+          pendingKeepFlorist
+            ? `Sisakan produk dari ${pendingKeepFlorist.floristName}?`
+            : ""
+        }
+        description={
+          pendingKeepFlorist
+            ? `${pendingKeepFlorist.removedCount} produk dari ${pendingKeepFlorist.otherStoreCount} toko lain akan dihapus dari keranjang Anda.`
+            : ""
+        }
+        confirmLabel="Sisakan Toko Ini"
+        cancelLabel="Batal"
+        variant="danger"
+      />
 
       <ConfirmDialog
         isOpen={confirmClearOpen}

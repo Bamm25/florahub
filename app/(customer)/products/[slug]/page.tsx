@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  AlertCircle,
   ArrowLeft,
   Check,
   ChevronLeft,
@@ -67,7 +68,10 @@ export default function ProductDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [addedMessage, setAddedMessage] = useState<string | null>(null);
+  const [addedFeedback, setAddedFeedback] = useState<{
+    message: string;
+    tone: "success" | "warning";
+  } | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
 
   const addItem = useCartStore((state) => state.addItem);
@@ -91,7 +95,7 @@ export default function ProductDetailPage() {
 
         setError(null);
         setSelectedImage(null);
-        setAddedMessage(null);
+        setAddedFeedback(null);
         setQuantity(1);
         setProduct(productRes.data);
 
@@ -123,9 +127,21 @@ export default function ProductDetailPage() {
     return () => controller.abort();
   }, [slug]);
 
+  const refreshProductAndReviews = useCallback(async () => {
+    try {
+      const productRes = await getProductBySlug(slug);
+      setProduct(productRes.data);
+
+      const actualReviews = await getProductReviews(productRes.data.id);
+      setReviews(actualReviews.data.reviews);
+    } catch {
+      // Abaikan gangguan sementara saat menyegarkan ulasan produk
+    }
+  }, [slug]);
+
   const handleAddToCart = () => {
     if (!product || product.stock <= 0) return;
-    addItem(
+    const { added, capped } = addItem(
       {
         id: product.id,
         name: product.name,
@@ -138,13 +154,28 @@ export default function ProductDetailPage() {
       },
       quantity,
     );
-    setAddedMessage(`${quantity}x ${product.name} masuk ke keranjang.`);
+    if (added === 0) {
+      setAddedFeedback({
+        message: `Stok maksimal (${product.stock}) sudah ada di keranjang.`,
+        tone: "warning",
+      });
+    } else if (capped && added > 0) {
+      setAddedFeedback({
+        message: `Ditambahkan ${added}x (mencapai batas stok ${product.stock}).`,
+        tone: "warning",
+      });
+    } else {
+      setAddedFeedback({
+        message: `${added}x ${product.name} masuk ke keranjang.`,
+        tone: "success",
+      });
+    }
     setQuantity(1);
     if (noticeTimerRef.current !== null) {
       window.clearTimeout(noticeTimerRef.current);
     }
     noticeTimerRef.current = window.setTimeout(() => {
-      setAddedMessage(null);
+      setAddedFeedback(null);
     }, 5000);
   };
 
@@ -473,14 +504,28 @@ export default function ProductDetailPage() {
               </button>
 
               <div aria-live="polite">
-                {addedMessage && (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary-container/60 px-4 py-3 text-sm">
+                {addedFeedback && (
+                  <div
+                    role="status"
+                    className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+                      addedFeedback.tone === "warning"
+                        ? "border-warning/30 bg-warning/10"
+                        : "border-primary/20 bg-primary-container/60"
+                    }`}
+                  >
                     <span className="inline-flex min-w-0 items-center gap-2 break-words font-medium text-foreground">
-                      <Check
-                        className="h-4 w-4 shrink-0 text-primary"
-                        aria-hidden="true"
-                      />
-                      <span>{addedMessage}</span>
+                      {addedFeedback.tone === "warning" ? (
+                        <AlertCircle
+                          className="h-4 w-4 shrink-0 text-warning"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Check
+                          className="h-4 w-4 shrink-0 text-primary"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{addedFeedback.message}</span>
                     </span>
                     <Link
                       href="/cart"
@@ -577,6 +622,7 @@ export default function ProductDetailPage() {
             reviews={reviews}
             averageRating={product.averageRating}
             totalReviews={product.totalReviews}
+            onReviewSubmitted={refreshProductAndReviews}
           />
         </div>
       </section>

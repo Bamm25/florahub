@@ -1,7 +1,14 @@
 "use client";
 
-import { use, useEffect, useRef, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import {
+  Suspense,
+  use,
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
@@ -11,6 +18,7 @@ import {
   getOrderDetail,
   getOrderShipment,
   cancelOrder,
+  verifyOrderPayment,
   type OrderDetail,
   type Shipment,
 } from "@/lib/api/orders";
@@ -75,19 +83,22 @@ function formatShipmentStatus(status: string): string {
 }
 
 // Halaman detail pesanan editorial dengan pelacakan progres, rincian produk, dan ringkasan pembayaran
-export default function OrderDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+function OrderDetailPageContent({ orderId }: { orderId: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { status } = useSession();
-  const resolvedParams = use(params);
-  const orderId = resolvedParams.id;
+  const paymentParam = searchParams.get("payment");
 
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
+  const [hasCompletedUrlVerification, setHasCompletedUrlVerification] =
+    useState(false);
+  const [paymentNotice, setPaymentNotice] = useState<{
+    type: "info" | "success" | "warning";
+    message: string;
+  } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -104,10 +115,85 @@ export default function OrderDetailPage({
   } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasAutoVerifiedRef = useRef(false);
+
+  const isAwaitingVerification =
+    isVerifyingPayment ||
+    (paymentParam === "verifying" && !hasCompletedUrlVerification);
 
   const handleRetry = useCallback(() => {
     setRefreshKey((prev) => prev + 1);
   }, []);
+
+  const fetchLatestOrder = useCallback(async (): Promise<OrderDetail | null> => {
+    const result = await getOrderDetail(orderId);
+    let latestOrder = result.success ? result.data.order : null;
+    if (latestOrder) {
+      setOrder(latestOrder);
+    }
+    try {
+      const shipmentRes = await getOrderShipment(orderId);
+      setShipment(shipmentRes.data.shipment);
+      const syncedOrderStatus = shipmentRes.data.orderStatus;
+      if (syncedOrderStatus) {
+        if (latestOrder && latestOrder.status !== syncedOrderStatus) {
+          latestOrder = { ...latestOrder, status: syncedOrderStatus };
+        }
+        setOrder((prev) =>
+          prev && prev.status !== syncedOrderStatus
+            ? { ...prev, status: syncedOrderStatus }
+            : prev,
+        );
+      }
+    } catch {
+      // Pengiriman belum dibuat atau belum tersedia
+    }
+    return latestOrder;
+  }, [orderId]);
+
+  const runPaymentVerification = useCallback(
+    async (options?: { clearQueryParam?: boolean }) => {
+      try {
+        setIsVerifyingPayment(true);
+        setPaymentFeedback(null);
+        const verifyRes = await verifyOrderPayment(orderId);
+        const updatedOrder = await fetchLatestOrder();
+
+        if (verifyRes.data.verified || updatedOrder?.status === "PAID") {
+          setPaymentNotice({
+            type: "success",
+            message:
+              "Pembayaran berhasil dikonfirmasi. Pesanan Anda segera diproses oleh florist.",
+          });
+        } else if (updatedOrder?.status === "CANCELLED") {
+          setPaymentNotice({
+            type: "warning",
+            message:
+              "Pembayaran tidak berhasil atau telah kedaluwarsa. Pesanan dibatalkan.",
+          });
+        } else {
+          setPaymentNotice({
+            type: "info",
+            message:
+              "Pembayaran masih menunggu konfirmasi. Pilih Perbarui beberapa saat lagi bila Anda sudah menyelesaikan pembayaran.",
+          });
+        }
+      } catch (err) {
+        setPaymentFeedback(
+          err instanceof Error
+            ? err.message
+            : "Gagal memverifikasi status pembayaran. Silakan coba lagi.",
+        );
+      } finally {
+        setIsVerifyingPayment(false);
+        if (options?.clearQueryParam) {
+          setHasCompletedUrlVerification(true);
+          router.replace(`/orders/${orderId}`, { scroll: false });
+        }
+      }
+    },
+    [orderId, fetchLatestOrder, router],
+  );
 
   useEffect(() => {
     return () => {
@@ -141,6 +227,14 @@ export default function OrderDetailPage({
           const shipmentRes = await getOrderShipment(orderId, controller.signal);
           if (!controller.signal.aborted) {
             setShipment(shipmentRes.data.shipment);
+            const syncedOrderStatus = shipmentRes.data.orderStatus;
+            if (syncedOrderStatus) {
+              setOrder((prev) =>
+                prev && prev.status !== syncedOrderStatus
+                  ? { ...prev, status: syncedOrderStatus }
+                  : prev,
+              );
+            }
           }
         } catch {
           if (!controller.signal.aborted) {
@@ -168,19 +262,39 @@ export default function OrderDetailPage({
     return () => controller.abort();
   }, [status, orderId, router, refreshKey]);
 
+  useEffect(() => {
+    if (
+      status !== "authenticated" ||
+      isLoading ||
+      !order ||
+      paymentParam !== "verifying" ||
+      hasAutoVerifiedRef.current
+    ) {
+      return;
+    }
+
+    hasAutoVerifiedRef.current = true;
+    void runPaymentVerification({ clearQueryParam: true });
+  }, [status, isLoading, order, paymentParam, runPaymentVerification]);
+
   const handleRefreshOrder = async () => {
     try {
       setIsRefreshing(true);
-      const result = await getOrderDetail(orderId);
-      if (result.success) {
-        setOrder(result.data.order);
+      if (order?.status === "PENDING" && order.payment?.transactionId) {
+        try {
+          const verifyRes = await verifyOrderPayment(orderId);
+          if (verifyRes.data.verified) {
+            setPaymentNotice({
+              type: "success",
+              message:
+                "Pembayaran berhasil dikonfirmasi. Pesanan Anda segera diproses oleh florist.",
+            });
+          }
+        } catch {
+          // Lanjutkan memuat detail pesanan terbaru meski verifikasi sementara gagal
+        }
       }
-      try {
-        const shipmentRes = await getOrderShipment(orderId);
-        setShipment(shipmentRes.data.shipment);
-      } catch {
-        // Pengiriman belum dibuat atau belum tersedia
-      }
+      await fetchLatestOrder();
     } catch {
       // Abaikan gangguan sementara saat refresh manual
     } finally {
@@ -190,8 +304,9 @@ export default function OrderDetailPage({
 
   // Mulai transaksi Snap untuk pesanan PENDING
   const handlePayNow = async () => {
-    if (!order) return;
+    if (!order || isAwaitingVerification) return;
     setPaymentFeedback(null);
+    setPaymentNotice(null);
     try {
       setIsPaying(true);
       const res = await createPaymentToken(order.id);
@@ -199,9 +314,14 @@ export default function OrderDetailPage({
       if (typeof window !== "undefined" && window.snap) {
         window.snap.pay(snapToken, {
           onSuccess: function (): void {
-            void handleRefreshOrder();
+            void runPaymentVerification();
           },
           onPending: function (): void {
+            setPaymentNotice({
+              type: "info",
+              message:
+                "Pesanan menunggu penyelesaian pembayaran. Setelah membayar, pilih Perbarui untuk memeriksa status terbaru.",
+            });
             void handleRefreshOrder();
           },
           onError: function (): void {
@@ -401,12 +521,12 @@ export default function OrderDetailPage({
 
             {/* Tombol Aksi */}
             <div className="flex flex-wrap items-center gap-2.5">
-              {order.status === "PENDING" && (
+              {order.status === "PENDING" && !isAwaitingVerification && (
                 <>
                   <button
                     type="button"
                     onClick={handlePayNow}
-                    disabled={isPaying}
+                    disabled={isPaying || isAwaitingVerification}
                     className="btn-primary h-11 px-5 py-0 text-sm font-semibold disabled:opacity-50"
                   >
                     {isPaying ? "Menyiapkan..." : "Bayar Sekarang"}
@@ -414,11 +534,12 @@ export default function OrderDetailPage({
 
                   <button
                     type="button"
+                    disabled={isAwaitingVerification}
                     onClick={() => {
                       setCancelError(null);
                       setShowCancelModal(true);
                     }}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-white/20 px-4 text-sm font-medium text-white/85 transition-colors hover:border-error/40 hover:bg-error/10 hover:text-error"
+                    className="inline-flex min-h-11 items-center rounded-xl border border-white/20 px-4 text-sm font-medium text-white/85 transition-colors hover:border-error/40 hover:bg-error/10 hover:text-error disabled:opacity-50"
                   >
                     Batalkan
                   </button>
@@ -450,7 +571,7 @@ export default function OrderDetailPage({
               <button
                 type="button"
                 onClick={handleRefreshOrder}
-                disabled={isRefreshing}
+                disabled={isRefreshing || isAwaitingVerification}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-50"
               >
                 {isRefreshing && (
@@ -521,6 +642,69 @@ export default function OrderDetailPage({
 
       <div className="container-custom pt-8 sm:pt-10">
         <div aria-live="polite" className="space-y-4">
+          {isAwaitingVerification && (
+            <div
+              role="status"
+              className="mb-6 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-medium text-foreground"
+            >
+              <Loader2
+                className="h-4 w-4 shrink-0 animate-spin text-primary"
+                aria-hidden="true"
+              />
+              <span>Memverifikasi status pembayaran...</span>
+            </div>
+          )}
+
+          {!isAwaitingVerification &&
+            !paymentNotice &&
+            paymentParam === "retry" &&
+            order.status === "PENDING" && (
+              <div
+                role="status"
+                className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground"
+              >
+                <span className="min-w-0 flex-1">
+                  Pesanan Anda sudah dibuat dan siap dibayar. Pilih Bayar
+                  Sekarang untuk melanjutkan pembayaran.
+                </span>
+              </div>
+            )}
+
+          {!isAwaitingVerification &&
+            !paymentNotice &&
+            paymentParam === "pending" &&
+            order.status === "PENDING" && (
+              <div
+                role="status"
+                className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground"
+              >
+                <span className="min-w-0 flex-1">
+                  Pesanan menunggu penyelesaian pembayaran. Setelah membayar,
+                  pilih Perbarui untuk memeriksa status terbaru.
+                </span>
+              </div>
+            )}
+
+          {!isAwaitingVerification && paymentNotice && (
+            <div
+              role="status"
+              className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm text-foreground ${
+                paymentNotice.type === "warning"
+                  ? "border-warning/40 bg-warning/10"
+                  : "border-primary/30 bg-primary/10"
+              }`}
+            >
+              <span className="min-w-0 flex-1">{paymentNotice.message}</span>
+              <button
+                type="button"
+                onClick={() => setPaymentNotice(null)}
+                className="min-h-9 shrink-0 px-1 text-xs font-semibold underline"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
+
           {deliveryFeedback && (
             <div
               role={deliveryFeedback.type === "error" ? "alert" : "status"}
@@ -621,7 +805,7 @@ export default function OrderDetailPage({
                       </p>
                       {order.status === "DELIVERED" && item.product.slug && (
                         <Link
-                          href={`/products/${item.product.slug}`}
+                          href={`/products/${item.product.slug}#ulasan`}
                           className="mt-1.5 inline-flex min-h-9 items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
                         >
                           Tulis Ulasan
@@ -695,13 +879,22 @@ export default function OrderDetailPage({
                 aria-labelledby="shipment-heading"
                 className="rounded-2xl border border-border bg-card p-4 sm:p-6"
               >
-                <div className="mb-4 border-b border-border pb-3">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <h2
                     id="shipment-heading"
                     className="text-base font-semibold text-foreground"
                   >
                     Pengiriman
                   </h2>
+                  {canTrackShipment && (
+                    <Link
+                      href={`/orders/${order.id}/tracking`}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                    >
+                      <span>Lacak Pengiriman</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
                 </div>
 
                 <dl className="grid gap-4 text-sm sm:grid-cols-2">
@@ -774,13 +967,22 @@ export default function OrderDetailPage({
                 aria-labelledby="shipment-heading"
                 className="rounded-2xl border border-border bg-card p-4 sm:p-6"
               >
-                <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <h2
                     id="shipment-heading"
                     className="text-base font-semibold text-foreground"
                   >
                     Pengiriman
                   </h2>
+                  {canTrackShipment && (
+                    <Link
+                      href={`/orders/${order.id}/tracking`}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                    >
+                      <span>Lacak Pengiriman</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
                 </div>
                 <dl className="grid gap-4 text-sm sm:grid-cols-2">
                   <div>
@@ -861,6 +1063,17 @@ export default function OrderDetailPage({
                 </div>
               )}
 
+              {order.status === "PENDING" && !isAwaitingVerification && (
+                <button
+                  type="button"
+                  onClick={handlePayNow}
+                  disabled={isPaying || isAwaitingVerification}
+                  className="btn-primary mt-5 h-11 w-full px-5 py-0 text-sm font-semibold disabled:opacity-50"
+                >
+                  {isPaying ? "Menyiapkan..." : "Bayar Sekarang"}
+                </button>
+              )}
+
               <div className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-white/60">
                 Butuh bantuan?{" "}
                 <a
@@ -933,6 +1146,27 @@ export default function OrderDetailPage({
         loading={isConfirmingDelivery}
       />
     </main>
+  );
+}
+
+export default function OrderDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const resolvedParams = use(params);
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-dvh bg-background">
+          <div className="container-custom section-spacing">
+            <LoadingSpinner message="Memuat detail pesanan..." />
+          </div>
+        </main>
+      }
+    >
+      <OrderDetailPageContent orderId={resolvedParams.id} />
+    </Suspense>
   );
 }
 

@@ -1,5 +1,59 @@
 import { fetchJson } from "./client";
 import type { TrackingTimelineEvent } from "@/lib/order-tracking-timeline";
+import type { SupplierPickupReadiness } from "@/lib/supply-chain/supplier-readiness";
+
+export type { SupplierPickupReadiness };
+
+export interface SupplierAddress {
+  id: string;
+  userId: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  fullAddress: string;
+  city: string;
+  province: string;
+  postalCode: string;
+  latitude: number | null;
+  longitude: number | null;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SupplierProfileUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  defaultAddressId: string | null;
+}
+
+export interface SupplierProfilePayload {
+  user: SupplierProfileUser;
+  addresses: SupplierAddress[];
+  pickupReadiness: SupplierPickupReadiness;
+}
+
+export interface UpdateSupplierProfileInput {
+  name: string;
+  phone: string;
+}
+
+export interface SupplierAddressInput {
+  label: string;
+  recipientName: string;
+  phone: string;
+  fullAddress: string;
+  city: string;
+  province: string;
+  postalCode: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  isDefault?: boolean;
+}
+
+export type UpdateSupplierAddressInput = Partial<SupplierAddressInput>;
 
 export interface SupplierDashboardData {
   summary: {
@@ -30,6 +84,7 @@ export interface SupplierDashboardData {
     }>;
   };
   recentSales: Array<StockTransactionItem>;
+  pickupReadiness?: SupplierPickupReadiness;
 }
 
 export interface StockItem {
@@ -47,7 +102,14 @@ export interface StockItem {
   isAvailable: boolean;
   createdAt: string;
   updatedAt: string;
+  _count?: {
+    stockTransactions?: number;
+    transactions?: number;
+    floristInventories?: number;
+  };
 }
+
+export type SupplierStockItem = StockItem;
 
 export interface CreateStockInput {
   name: string;
@@ -82,6 +144,9 @@ export interface HarvestAnnouncementItem {
   image: string | null;
   isActive: boolean;
   totalReservedQuantity?: number;
+  pendingPreOrderCount?: number;
+  readyToShipPreOrderCount?: number;
+  committedPreOrderCount?: number;
   transferredToStockQty?: number | null;
   transferredStockId?: string | null;
   transferredAt?: string | null;
@@ -121,6 +186,9 @@ export interface HarvestPreOrderItem {
   depositProof?: string | null;
   depositPaidAt?: string | null;
   remainingAmount?: number | null;
+  selectedCourier?: string | null;
+  selectedService?: string | null;
+  quotedShippingCost?: number | null;
   finalProof?: string | null;
   finalPaidAt?: string | null;
   finalDeadline?: string | null;
@@ -532,7 +600,7 @@ export async function getPreOrderFinalSnapToken(
   return result.data;
 }
 
-// Sinkronisasi status DEPOSIT_PAID setelah pembayaran Midtrans Snap sukses
+// Sinkronisasi status DEPOSIT_PAID setelah pembayaran Midtrans Snap sukses atau cek status manual
 export async function confirmPreOrderDepositMidtrans(
   preOrderId: string,
   transactionId?: string,
@@ -542,12 +610,12 @@ export async function confirmPreOrderDepositMidtrans(
     data: { preOrder: HarvestPreOrderItem };
   }>(`/api/florist/preorders/${preOrderId}/confirm-deposit-midtrans`, {
     method: "PATCH",
-    body: JSON.stringify({ transactionId }),
+    body: JSON.stringify(transactionId ? { transactionId } : {}),
   });
   return result.data.preOrder;
 }
 
-// Sinkronisasi status PAID setelah pelunasan Midtrans Snap sukses
+// Sinkronisasi status PAID setelah pelunasan Midtrans Snap sukses atau cek status manual
 export async function confirmPreOrderFinalMidtrans(
   preOrderId: string,
   transactionId?: string,
@@ -557,7 +625,7 @@ export async function confirmPreOrderFinalMidtrans(
     data: { preOrder: HarvestPreOrderItem };
   }>(`/api/florist/preorders/${preOrderId}/confirm-final-midtrans`, {
     method: "PATCH",
-    body: JSON.stringify({ transactionId }),
+    body: JSON.stringify(transactionId ? { transactionId } : {}),
   });
   return result.data.preOrder;
 }
@@ -645,6 +713,7 @@ export interface SupplierUnifiedShipment {
   shippedAt: string | null;
   deliveredAt: string | null;
   createdAt: string;
+  updatedAt?: string;
   itemName: string;
   totalAmount: number;
   recipient: {
@@ -664,6 +733,7 @@ export interface SupplierReadyToShipOrder {
   selectedService?: string | null;
   quotedShippingCost?: number | null;
   quantity: number;
+  unit?: string;
   itemName: string;
   weight: number;
   buyer: {
@@ -1060,5 +1130,73 @@ export async function confirmSupplierShipmentHandover(
     method: "POST",
   });
   return result.data;
+}
+
+// Mengambil profil kebun supplier, daftar alamat penjemputan, dan status kesiapan pickup
+export async function getSupplierProfile(
+  signal?: AbortSignal,
+): Promise<SupplierProfilePayload> {
+  const result = await fetchJson<{
+    success: boolean;
+    data: SupplierProfilePayload;
+  }>("/api/supplier/profile", {
+    method: "GET",
+    cache: "no-store",
+    signal,
+  });
+  return result.data;
+}
+
+// Memperbarui nama kebun dan nomor telepon kontak supplier
+export async function updateSupplierProfile(
+  input: UpdateSupplierProfileInput,
+): Promise<SupplierProfilePayload> {
+  const result = await fetchJson<{
+    success: boolean;
+    data: SupplierProfilePayload;
+  }>("/api/supplier/profile", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+  return result.data;
+}
+
+// Menambahkan alamat penjemputan kebun baru
+export async function createSupplierAddress(
+  input: SupplierAddressInput,
+): Promise<SupplierAddress> {
+  const result = await fetchJson<{
+    success: boolean;
+    data: { address: SupplierAddress };
+  }>("/api/supplier/addresses", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return result.data.address;
+}
+
+// Memperbarui alamat penjemputan kebun (termasuk menjadikannya alamat utama)
+export async function updateSupplierAddress(
+  id: string,
+  input: UpdateSupplierAddressInput,
+): Promise<SupplierAddress> {
+  const result = await fetchJson<{
+    success: boolean;
+    data: { address: SupplierAddress };
+  }>(`/api/supplier/addresses/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+  return result.data.address;
+}
+
+// Menghapus alamat penjemputan kebun
+export async function deleteSupplierAddress(id: string): Promise<void> {
+  await fetchJson<{ success: boolean; message: string }>(
+    `/api/supplier/addresses/${id}`,
+    {
+      method: "DELETE",
+    },
+  );
 }
 

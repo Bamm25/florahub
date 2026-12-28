@@ -6,6 +6,7 @@ import { isValidShippingLabelUrl } from "@/lib/config/domain";
 import { renderPrintableShippingLabelHtml } from "@/lib/shipping-label-html";
 import { NextResponse } from "next/server";
 import { withApiGuard } from "@/lib/middleware/withApiGuard";
+import { formatDirectSaleOrderNumber } from "@/lib/utils/formatters";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
@@ -170,7 +171,9 @@ export const GET = withApiGuard(async (request: Request, { params }: RouteParams
     const itemUnit = preOrder ? "tangkai" : directSale!.stock.unit || "tangkai";
 
     const html = renderPrintableShippingLabelHtml({
-      orderNumber: `${preOrder ? "PO" : "SO"}-${record.id.slice(-8).toUpperCase()}`,
+      orderNumber: preOrder
+        ? `PO-${record.id.slice(-8).toUpperCase()}`
+        : formatDirectSaleOrderNumber(record.id),
       orderTypeLabel: preOrder
         ? "Pre-Order Panen Kebun B2B"
         : "Pasokan Bunga Kebun B2B",

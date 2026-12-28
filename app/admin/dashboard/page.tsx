@@ -134,10 +134,21 @@ export default function AdminDashboardPage() {
             </h2>
             <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-surface sm:grid-cols-2 xl:grid-cols-4">
               {/* Total Pengguna */}
-              <div className="min-w-0 border-b border-border p-4 sm:border-r sm:p-5 xl:border-b-0">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Total Pengguna
-                </p>
+              <Link
+                href="/admin/users"
+                className="group block min-w-0 border-b border-border p-4 transition-colors hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:border-r sm:p-5 xl:border-b-0"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors group-hover:text-primary">
+                    Total Pengguna
+                  </p>
+                  <span
+                    aria-hidden="true"
+                    className="text-xs text-muted-foreground transition-colors group-hover:text-primary"
+                  >
+                    →
+                  </span>
+                </div>
                 <p className="mt-2 break-words text-xl font-bold leading-tight tabular-nums text-foreground sm:mt-2.5 sm:text-2xl 2xl:text-3xl">
                   {stats.users.total.toLocaleString("id-ID")}
                 </p>
@@ -147,7 +158,7 @@ export default function AdminDashboardPage() {
                   </span>{" "}
                   · {stats.users.customers.toLocaleString("id-ID")} pelanggan
                 </p>
-              </div>
+              </Link>
 
               {/* GMV Lunas Customer (B2C) */}
               <div className="min-w-0 border-b border-border p-4 sm:p-5 xl:border-b-0 xl:border-r">
@@ -163,10 +174,21 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Nilai Penjualan Stok B2B */}
-              <div className="min-w-0 border-b border-border p-4 sm:border-b-0 sm:border-r sm:p-5">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Pasokan Stok B2B
-                </p>
+              <Link
+                href="/admin/orders?tab=B2B&type=DIRECT"
+                className="group block min-w-0 border-b border-border p-4 transition-colors hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:border-b-0 sm:border-r sm:p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors group-hover:text-primary">
+                    Pasokan Stok B2B
+                  </p>
+                  <span
+                    aria-hidden="true"
+                    className="text-xs text-muted-foreground transition-colors group-hover:text-primary"
+                  >
+                    →
+                  </span>
+                </div>
                 <p className="mt-2 break-words text-xl font-bold leading-tight tabular-nums text-foreground sm:mt-2.5 sm:text-2xl 2xl:text-3xl">
                   {formatRupiah(stats.b2bSupply.directSales.settledRevenue)}
                 </p>
@@ -174,13 +196,24 @@ export default function AdminDashboardPage() {
                   {stats.b2bSupply.directSales.total.toLocaleString("id-ID")}{" "}
                   transaksi
                 </p>
-              </div>
+              </Link>
 
               {/* Komitmen Pre-Order Panen B2B */}
-              <div className="min-w-0 p-4 sm:p-5">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Komitmen Panen B2B
-                </p>
+              <Link
+                href="/admin/orders?tab=B2B&type=PREORDER"
+                className="group block min-w-0 p-4 transition-colors hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors group-hover:text-primary">
+                    Komitmen Panen B2B
+                  </p>
+                  <span
+                    aria-hidden="true"
+                    className="text-xs text-muted-foreground transition-colors group-hover:text-primary"
+                  >
+                    →
+                  </span>
+                </div>
                 <p className="mt-2 break-words text-xl font-bold leading-tight tabular-nums text-foreground sm:mt-2.5 sm:text-2xl 2xl:text-3xl">
                   {formatRupiah(stats.b2bSupply.preOrders.committedValue)}
                 </p>
@@ -188,7 +221,7 @@ export default function AdminDashboardPage() {
                   {stats.b2bSupply.preOrders.total.toLocaleString("id-ID")}{" "}
                   pre-order
                 </p>
-              </div>
+              </Link>
             </div>
           </section>
 
@@ -226,33 +259,58 @@ export default function AdminDashboardPage() {
                     {stats.b2cOrders.deliveredCount.toLocaleString("id-ID")}
                   </p>
                 </div>
-                <div className="min-w-0 rounded-lg border border-border bg-surface-container-low/50 p-3.5">
-                  <span className="text-xs font-medium text-warning">
-                    Menunggu Bayar
-                  </span>
+                <Link
+                  href="/admin/orders?tab=B2C&status=PENDING"
+                  className="group block min-w-0 rounded-lg border border-border bg-surface-container-low/50 p-3.5 transition-colors hover:border-primary/40 hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-warning">
+                      Menunggu Bayar
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-xs text-muted-foreground transition-colors group-hover:text-primary"
+                    >
+                      →
+                    </span>
+                  </div>
                   <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
                     {stats.b2cOrders.pendingCount.toLocaleString("id-ID")}
                   </p>
-                </div>
-                <div className="min-w-0 rounded-lg border border-border bg-surface-container-low/50 p-3.5">
-                  <span className="text-xs font-medium text-error">
-                    Dibatalkan
-                  </span>
+                </Link>
+                <Link
+                  href="/admin/orders?tab=B2C&status=CANCELLED"
+                  className="group block min-w-0 rounded-lg border border-border bg-surface-container-low/50 p-3.5 transition-colors hover:border-primary/40 hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-error">
+                      Dibatalkan
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-xs text-muted-foreground transition-colors group-hover:text-primary"
+                    >
+                      →
+                    </span>
+                  </div>
                   <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
                     {stats.b2cOrders.cancelledCount.toLocaleString("id-ID")}
                   </p>
-                </div>
+                </Link>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-xs text-muted-foreground">
-                <span>Katalog aktif</span>
-                <span className="break-words font-semibold tabular-nums text-foreground">
+              <Link
+                href="/admin/coupons?tab=CATEGORIES"
+                className="group mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-xs text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <span className="group-hover:underline">Katalog aktif</span>
+                <span className="break-words font-semibold tabular-nums text-foreground transition-colors group-hover:text-primary">
                   {stats.catalog.activeProducts.toLocaleString("id-ID")}/
                   {stats.catalog.totalProducts.toLocaleString("id-ID")} produk ·{" "}
                   {stats.catalog.totalCategories.toLocaleString("id-ID")}{" "}
-                  kategori
+                  kategori →
                 </span>
-              </div>
+              </Link>
             </section>
 
             {/* Panel Rantai Pasok B2B */}
@@ -301,25 +359,39 @@ export default function AdminDashboardPage() {
                     menunggu DP
                   </span>
                 </div>
-                <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-surface-container-low/50 px-3.5 py-3 min-[380px]:col-span-2">
-                  <span className="min-w-0 break-words text-xs font-medium text-foreground">
+                <Link
+                  href="/admin/orders?tab=B2B&type=PREORDER&status=PENDING"
+                  className="group flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-surface-container-low/50 px-3.5 py-3 transition-colors hover:border-primary/40 hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary min-[380px]:col-span-2"
+                >
+                  <span className="min-w-0 break-words text-xs font-medium text-foreground transition-colors group-hover:text-primary">
                     Pre-order menunggu konfirmasi kebun
                   </span>
-                  <span className="shrink-0 rounded-full border border-warning/25 bg-warning/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-warning">
-                    {stats.b2bSupply.preOrders.pendingApprovalCount.toLocaleString(
-                      "id-ID",
-                    )}
+                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                    <span className="rounded-full border border-warning/25 bg-warning/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-warning">
+                      {stats.b2bSupply.preOrders.pendingApprovalCount.toLocaleString(
+                        "id-ID",
+                      )}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-xs text-muted-foreground transition-colors group-hover:text-primary"
+                    >
+                      →
+                    </span>
                   </span>
-                </div>
+                </Link>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-xs text-muted-foreground">
-                <span>Mitra terdaftar</span>
-                <span className="break-words font-semibold tabular-nums text-foreground">
+              <Link
+                href="/admin/users?role=FLORIST"
+                className="group mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-xs text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <span className="group-hover:underline">Mitra terdaftar</span>
+                <span className="break-words font-semibold tabular-nums text-foreground transition-colors group-hover:text-primary">
                   {stats.users.florists.toLocaleString("id-ID")} florist ·{" "}
-                  {stats.users.suppliers.toLocaleString("id-ID")} supplier
+                  {stats.users.suppliers.toLocaleString("id-ID")} supplier →
                 </span>
-              </div>
+              </Link>
             </section>
           </div>
         </>

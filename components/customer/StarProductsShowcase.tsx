@@ -24,7 +24,10 @@ export default function StarProductsShowcase({
   mode,
 }: StarProductsShowcaseProps) {
   const addItem = useCartStore((state) => state.addItem);
-  const [addedId, setAddedId] = useState<string | null>(null);
+  const [addFeedback, setAddFeedback] = useState<{
+    id: string;
+    status: "added" | "max";
+  } | null>(null);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -41,7 +44,7 @@ export default function StarProductsShowcase({
       product.florist?.floristProfile?.shopName ||
       product.florist?.name ||
       "Toko Florist";
-    addItem({
+    const { added } = addItem({
       id: product.id,
       name: product.name,
       price: product.price,
@@ -51,12 +54,17 @@ export default function StarProductsShowcase({
       floristName,
       slug: product.slug,
     });
-    setAddedId(product.id);
+    setAddFeedback({
+      id: product.id,
+      status: added === 0 ? "max" : "added",
+    });
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
     }
     timerRef.current = window.setTimeout(() => {
-      setAddedId((current) => (current === product.id ? null : current));
+      setAddFeedback((current) =>
+        current?.id === product.id ? null : current,
+      );
     }, 1500);
   };
 
@@ -82,7 +90,8 @@ export default function StarProductsShowcase({
   const leadOutOfStock = lead.stock === 0;
   const leadLowStock =
     lead.stock > 0 && lead.stock < PRODUCT_LOW_STOCK_THRESHOLD;
-  const leadJustAdded = addedId === lead.id;
+  const leadFeedback =
+    addFeedback?.id === lead.id ? addFeedback.status : null;
 
   const restGridCols =
     rest.length === 1
@@ -211,7 +220,9 @@ export default function StarProductsShowcase({
               >
                 {leadOutOfStock ? (
                   "Stok habis"
-                ) : leadJustAdded ? (
+                ) : leadFeedback === "max" ? (
+                  "Maks. stok"
+                ) : leadFeedback === "added" ? (
                   <>
                     <Check className="h-4 w-4" aria-hidden="true" />
                     Ditambahkan
@@ -246,7 +257,8 @@ export default function StarProductsShowcase({
               const isOutOfStock = product.stock === 0;
               const isLowStock =
                 product.stock > 0 && product.stock < PRODUCT_LOW_STOCK_THRESHOLD;
-              const justAdded = addedId === product.id;
+              const itemFeedback =
+                addFeedback?.id === product.id ? addFeedback.status : null;
 
               return (
                 <article
@@ -348,7 +360,9 @@ export default function StarProductsShowcase({
                       }
                       className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {justAdded ? (
+                      {itemFeedback === "max" ? (
+                        "Maks. stok"
+                      ) : itemFeedback === "added" ? (
                         <>
                           <Check className="h-4 w-4" aria-hidden="true" />
                           Masuk

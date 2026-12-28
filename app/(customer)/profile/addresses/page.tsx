@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
+import { Check, Loader2 } from "lucide-react";
 import {
   getAddresses,
   createAddress,
@@ -33,7 +34,9 @@ export default function AddressManagementPage() {
 
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editingAddress, setEditingAddress] = useState<Address | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -47,6 +50,7 @@ export default function AddressManagementPage() {
       const response = await getAddresses(signal);
       if (!signal?.aborted) {
         setAddresses(response.data.items);
+        setHasLoadedOnce(true);
       }
     } catch (error) {
       if (
@@ -86,21 +90,27 @@ export default function AddressManagementPage() {
   }, [status, router, loadAddresses]);
 
   const handleSubmit = async (data: AddressFormData): Promise<void> => {
+    const isEdit = Boolean(editingAddress);
     if (editingAddress) {
       await updateAddress(editingAddress.id, data);
     } else {
       await createAddress(data);
     }
-    await loadAddresses();
     setShowForm(false);
     setEditingAddress(null);
+    setSuccessMessage(
+      isEdit ? "Alamat berhasil diperbarui." : "Alamat baru berhasil ditambahkan.",
+    );
+    await loadAddresses();
   };
 
   const handleSetDefault = async (addressId: string): Promise<void> => {
     try {
       setErrorMessage(null);
+      setSuccessMessage(null);
       setSettingDefaultId(addressId);
       await updateAddress(addressId, { isDefault: true });
+      setSuccessMessage("Alamat utama berhasil diperbarui.");
       await loadAddresses();
     } catch (error) {
       setErrorMessage(
@@ -118,8 +128,10 @@ export default function AddressManagementPage() {
 
     try {
       setErrorMessage(null);
+      setSuccessMessage(null);
       setDeletingId(pendingDeleteId);
       await deleteAddress(pendingDeleteId);
+      setSuccessMessage("Alamat berhasil dihapus.");
       await loadAddresses();
     } catch (error) {
       setErrorMessage(
@@ -131,7 +143,7 @@ export default function AddressManagementPage() {
     }
   };
 
-  if (status === "loading" || isLoading) {
+  if (status === "loading" || (isLoading && !hasLoadedOnce)) {
     return (
       <main className="min-h-dvh bg-background">
         <div className="container-custom section-spacing">
@@ -150,6 +162,7 @@ export default function AddressManagementPage() {
     );
   }
 
+  const isRefreshing = isLoading && hasLoadedOnce;
   const sortedAddresses = addresses.toSorted(
     (a, b) => Number(b.isDefault) - Number(a.isDefault),
   );
@@ -217,12 +230,46 @@ export default function AddressManagementPage() {
       </section>
 
       <div className="container-custom pt-8 sm:pt-10">
+        <div aria-live="polite">
+          {successMessage && (
+            <div
+              role="status"
+              className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-foreground"
+            >
+              <span className="inline-flex min-w-0 items-center gap-2 font-medium">
+                <Check
+                  className="h-4 w-4 shrink-0 text-success"
+                  aria-hidden="true"
+                />
+                <span>{successMessage}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setSuccessMessage(null)}
+                className="min-h-9 shrink-0 px-1 text-xs font-semibold text-foreground underline underline-offset-4"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
+        </div>
+
         {errorMessage && (
           <div
             role="alert"
             className="mb-6 rounded-xl border border-error/30 bg-error/10 p-4 text-sm text-error"
           >
             {errorMessage}
+          </div>
+        )}
+
+        {isRefreshing && (
+          <div
+            role="status"
+            className="mb-4 inline-flex items-center gap-2 text-xs font-medium text-muted-foreground"
+          >
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <span>Memperbarui daftar alamat...</span>
           </div>
         )}
 
@@ -246,7 +293,11 @@ export default function AddressManagementPage() {
             </button>
           </section>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2">
+          <div
+            className={`grid gap-5 transition-opacity md:grid-cols-2 ${
+              isRefreshing ? "opacity-60" : ""
+            }`}
+          >
             {sortedAddresses.map((address) => (
               <AddressCard
                 key={address.id}

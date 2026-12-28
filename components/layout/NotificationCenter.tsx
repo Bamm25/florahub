@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Check, Trash2 } from "lucide-react";
+import { Check, Loader2, Trash2 } from "lucide-react";
 import {
   ConfirmDialog,
   EmptyState,
@@ -65,9 +65,11 @@ export function NotificationCenter({
   const {
     notifications,
     unreadCount,
+    totalCount,
     filter,
     setFilter,
     isLoading,
+    hasLoadedOnce,
     error,
     actionError,
     clearActionError,
@@ -78,6 +80,8 @@ export function NotificationCenter({
   } = useNotifications(
     requireSessionGate ? { enabled: status === "authenticated" } : undefined,
   );
+
+  const isRefreshing = isLoading && hasLoadedOnce;
 
   const NOTIFICATIONS_PER_PAGE = 10;
   const [currentPage, setCurrentPage] = useState(1);
@@ -112,7 +116,7 @@ export function NotificationCenter({
     }
   };
 
-  if ((requireSessionGate && status === "loading") || isLoading) {
+  if ((requireSessionGate && status === "loading") || (isLoading && !hasLoadedOnce)) {
     if (variant === "customer") {
       return (
         <main className="min-h-dvh bg-background">
@@ -125,7 +129,7 @@ export function NotificationCenter({
     return <LoadingSpinner message={loadingMessage} />;
   }
 
-  if (error) {
+  if (error && !hasLoadedOnce) {
     const errorNode = (
       <ErrorState
         title="Gagal Memuat Notifikasi"
@@ -164,7 +168,7 @@ export function NotificationCenter({
               : "border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"
           }`}
         >
-          Semua ({notifications.length})
+          Semua ({totalCount})
         </button>
         <button
           type="button"
@@ -199,7 +203,17 @@ export function NotificationCenter({
         </div>
       )}
 
-      {notifications.length === 0 ? (
+      {error && hasLoadedOnce ? (
+        <ErrorState
+          title="Gagal Memuat Notifikasi"
+          error={error}
+          onRetry={refetch}
+        />
+      ) : isRefreshing && notifications.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-card p-10">
+          <LoadingSpinner message="Memuat notifikasi..." />
+        </div>
+      ) : notifications.length === 0 ? (
         <EmptyState
           title={
             filter === "UNREAD"
@@ -210,7 +224,20 @@ export function NotificationCenter({
         />
       ) : (
         <div className="space-y-4">
-          <div className="space-y-3">
+          {isRefreshing && (
+            <div
+              role="status"
+              className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground"
+            >
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span>Memperbarui notifikasi...</span>
+            </div>
+          )}
+          <div
+            className={`space-y-3 transition-opacity ${
+              isRefreshing ? "opacity-60" : ""
+            }`}
+          >
             {paginatedNotifications.map((notification) => {
               const isUnread = !notification.isRead;
               return (
@@ -371,8 +398,8 @@ export function NotificationCenter({
                 </h1>
                 <p className="mt-2 text-base tabular-nums text-white/70">
                   {unreadCount > 0
-                    ? `${unreadCount} belum dibaca · ${notifications.length} total`
-                    : `${notifications.length} notifikasi`}
+                    ? `${unreadCount} belum dibaca · ${totalCount} total`
+                    : `${totalCount} notifikasi`}
                 </p>
               </div>
 
@@ -410,8 +437,8 @@ export function NotificationCenter({
             </h1>
             <span className="rounded-full border border-white/15 bg-white/5 px-3 py-0.5 text-xs font-semibold tabular-nums text-white/80">
               {unreadCount > 0
-                ? `${unreadCount} belum dibaca · ${notifications.length} total`
-                : `${notifications.length} notifikasi`}
+                ? `${unreadCount} belum dibaca · ${totalCount} total`
+                : `${totalCount} notifikasi`}
             </span>
           </div>
           {subtitle && (

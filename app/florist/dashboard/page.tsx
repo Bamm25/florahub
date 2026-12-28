@@ -84,6 +84,11 @@ export default function FloristDashboardPage() {
 
   const recentOrders = data?.recentOrders || [];
   const floristInfo = data?.floristInfo;
+  const hasValidPostalCode = Boolean(
+    floristInfo?.address &&
+      /^\d{5}$/.test(floristInfo.address.postalCode?.trim() || ""),
+  );
+  const needsAddressSetup = !floristInfo?.address || !hasValidPostalCode;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
@@ -104,14 +109,16 @@ export default function FloristDashboardPage() {
         )}
       </section>
 
-      {/* Peringatan Alamat Belum Diatur */}
-      {!floristInfo?.address && (
+      {/* Peringatan Alamat atau Kode Pos Belum Valid */}
+      {needsAddressSetup && (
         <div className="flex flex-col gap-3 rounded-2xl border border-warning/35 bg-warning/[0.05] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <p className="min-w-0 text-sm font-medium text-foreground">
-            Alamat asal pengiriman belum diatur. Lengkapi agar tarif kurir dapat dihitung otomatis.
+            {!floristInfo?.address
+              ? "Alamat asal pengiriman belum diatur. Lengkapi alamat dan kode pos 5 digit agar tarif kurir dapat dihitung otomatis."
+              : "Kode pos alamat toko belum valid. Gunakan tepat 5 digit kode pos Indonesia agar tarif kurir dapat dihitung otomatis."}
           </p>
           <Link
-            href="/florist/settings/shop"
+            href="/florist/settings/shop?returnTo=/florist/dashboard"
             className="inline-flex min-h-10 w-full shrink-0 items-center justify-center rounded-sm bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
           >
             Atur Alamat
@@ -125,7 +132,7 @@ export default function FloristDashboardPage() {
           Prioritas Hari Ini
         </h2>
         <Link
-          href="/florist/orders"
+          href="/florist/orders?status=PAID"
           className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-4 sm:p-6 ${
             summary.pendingOrders > 0
               ? "border-warning/35 bg-warning/[0.04] hover:border-warning/60"

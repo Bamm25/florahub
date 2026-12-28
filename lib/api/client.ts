@@ -8,12 +8,19 @@ export interface ApiFieldIssue {
 export class ApiClientError extends Error {
   status: number;
   errors?: ApiFieldIssue[];
+  data?: unknown;
 
-  constructor(message: string, status: number, errors?: ApiFieldIssue[]) {
+  constructor(
+    message: string,
+    status: number,
+    errors?: ApiFieldIssue[],
+    data?: unknown,
+  ) {
     super(message);
     this.name = "ApiClientError";
     this.status = status;
     this.errors = errors;
+    this.data = data;
   }
 }
 
@@ -47,7 +54,12 @@ export async function fetchJson<T>(
       payload?.message ||
       payload?.error ||
       `Permintaan gagal dengan status ${response.status}`;
-    throw new ApiClientError(errorMessage, response.status, issues);
+    throw new ApiClientError(
+      errorMessage,
+      response.status,
+      issues,
+      payload?.data,
+    );
   }
 
   return payload as T;

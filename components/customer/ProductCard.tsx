@@ -22,7 +22,7 @@ export default function ProductCard({
   rankLabel,
 }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
-  const [justAdded, setJustAdded] = useState(false);
+  const [addStatus, setAddStatus] = useState<"idle" | "added" | "max">("idle");
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export default function ProductCard({
     e.preventDefault();
     e.stopPropagation();
     if (isOutOfStock) return;
-    addItem({
+    const { added } = addItem({
       id: product.id,
       name: product.name,
       price: product.price,
@@ -57,12 +57,12 @@ export default function ProductCard({
       floristName: shopName,
       slug: product.slug,
     });
-    setJustAdded(true);
+    setAddStatus(added === 0 ? "max" : "added");
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
     }
     timerRef.current = window.setTimeout(() => {
-      setJustAdded(false);
+      setAddStatus("idle");
     }, 1500);
   };
 
@@ -186,7 +186,9 @@ export default function ProductCard({
               >
                 {isOutOfStock ? (
                   "Stok habis"
-                ) : justAdded ? (
+                ) : addStatus === "max" ? (
+                  "Maks. stok"
+                ) : addStatus === "added" ? (
                   <>
                     <Check className="h-4 w-4" aria-hidden="true" />
                     Ditambahkan
@@ -310,7 +312,9 @@ export default function ProductCard({
           }
           className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {justAdded ? (
+          {addStatus === "max" ? (
+            "Maks. stok"
+          ) : addStatus === "added" ? (
             <>
               <Check className="h-4 w-4" aria-hidden="true" />
               Masuk

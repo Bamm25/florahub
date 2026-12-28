@@ -263,6 +263,7 @@ export default function ProductModal({
           type="number"
           value={formData.weight}
           onChange={(value) => onChange("weight", value)}
+          error={formErrors.weight}
           placeholder="500"
           min={0}
         />

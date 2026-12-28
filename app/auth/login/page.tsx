@@ -86,10 +86,18 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedCallback = searchParams.get("callbackUrl");
+  const isRegistered = searchParams.get("registered") === "true";
   const isSafeRelativeCallback =
     typeof requestedCallback === "string" &&
     /^\/(?!\/|\\)[^\s\\]*$/.test(requestedCallback);
   const callbackUrl = isSafeRelativeCallback ? requestedCallback : "/";
+  const hasValidCallback = isSafeRelativeCallback && callbackUrl !== "/";
+  const loginHref = hasValidCallback
+    ? `/auth/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+    : "/auth/login";
+  const registerHref = hasValidCallback
+    ? `/auth/register?callbackUrl=${encodeURIComponent(callbackUrl)}`
+    : "/auth/register";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -200,14 +208,14 @@ function LoginForm() {
             className="ml-auto inline-flex items-center rounded-full border border-border bg-card p-1"
           >
             <Link
-              href="/auth/login"
+              href={loginHref}
               aria-current="page"
               className="inline-flex min-h-9 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground"
             >
               Masuk
             </Link>
             <Link
-              href="/auth/register"
+              href={registerHref}
               className="inline-flex min-h-9 items-center rounded-full px-4 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
             >
               Daftar
@@ -225,6 +233,16 @@ function LoginForm() {
           <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
             Masukkan email dan kata sandi akun Anda.
           </p>
+
+          {isRegistered && !errorMessage && (
+            <div
+              role="status"
+              className="mt-7 rounded-xl border border-success/40 bg-success/10 p-4 text-sm font-medium text-foreground"
+            >
+              Akun berhasil dibuat. Silakan masuk dengan email dan kata sandi
+              Anda.
+            </div>
+          )}
 
           {errorMessage && (
             <div
@@ -349,7 +367,7 @@ function LoginForm() {
           <p className="mt-8 text-center text-sm text-muted-foreground sm:text-base">
             Belum punya akun?{" "}
             <Link
-              href="/auth/register"
+              href={registerHref}
               className="font-semibold text-primary underline-offset-4 hover:underline"
             >
               Daftar gratis

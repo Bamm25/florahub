@@ -142,6 +142,20 @@ function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedRole = searchParams.get("role");
+  const requestedCallback = searchParams.get("callbackUrl");
+  const isSafeRelativeCallback =
+    typeof requestedCallback === "string" &&
+    /^\/(?!\/|\\)[^\s\\]*$/.test(requestedCallback);
+  const safeCallbackUrl =
+    isSafeRelativeCallback && requestedCallback !== "/"
+      ? requestedCallback
+      : null;
+  const loginHref = safeCallbackUrl
+    ? `/auth/login?callbackUrl=${encodeURIComponent(safeCallbackUrl)}`
+    : "/auth/login";
+  const registerHref = safeCallbackUrl
+    ? `/auth/register?callbackUrl=${encodeURIComponent(safeCallbackUrl)}`
+    : "/auth/register";
   const initialRole: PublicRole =
     requestedRole === "FLORIST" || requestedRole === "SUPPLIER"
       ? requestedRole
@@ -226,8 +240,11 @@ function RegisterForm() {
       });
 
       setSuccessMessage("Akun berhasil dibuat. Mengarahkan ke halaman masuk…");
+      const postRegisterLoginUrl = safeCallbackUrl
+        ? `/auth/login?registered=true&callbackUrl=${encodeURIComponent(safeCallbackUrl)}`
+        : "/auth/login?registered=true";
       redirectTimerRef.current = window.setTimeout(() => {
-        router.push("/auth/login");
+        router.push(postRegisterLoginUrl);
       }, 1500);
     } catch (error) {
       if (error instanceof ApiClientError) {
@@ -267,13 +284,13 @@ function RegisterForm() {
             className="ml-auto inline-flex items-center rounded-full border border-border bg-card p-1"
           >
             <Link
-              href="/auth/login"
+              href={loginHref}
               className="inline-flex min-h-9 items-center rounded-full px-4 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
             >
               Masuk
             </Link>
             <Link
-              href="/auth/register"
+              href={registerHref}
               aria-current="page"
               className="inline-flex min-h-9 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground"
             >
@@ -504,7 +521,7 @@ function RegisterForm() {
           <p className="mt-6 text-center text-sm text-muted-foreground sm:text-base">
             Sudah punya akun?{" "}
             <Link
-              href="/auth/login"
+              href={loginHref}
               className="font-semibold text-primary underline-offset-4 hover:underline"
             >
               Masuk

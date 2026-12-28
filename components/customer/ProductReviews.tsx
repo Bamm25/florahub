@@ -13,6 +13,7 @@ interface ProductReviewsProps {
   reviews: Review[];
   averageRating: number;
   totalReviews: number;
+  onReviewSubmitted?: () => Promise<void> | void;
 }
 
 // Component display list review dan form input review baru
@@ -21,14 +22,30 @@ export default function ProductReviews({
   reviews,
   averageRating,
   totalReviews,
+  onReviewSubmitted,
 }: ProductReviewsProps) {
   const router = useRouter();
   const { data: session } = useSession();
 
-  // Check apakah user sudah pernah review produk ini
-  const hasUserReviewed = reviews.some(
-    (review) => review.user.name === session?.user?.name,
+  // Check apakah user sudah pernah review produk ini berdasarkan user.id (fallback ke name jika id kosong)
+  const currentUserId = session?.user?.id;
+  const currentUserName = session?.user?.name;
+  const hasUserReviewed = Boolean(
+    session?.user &&
+      reviews.some((review) =>
+        review.user.id && currentUserId
+          ? review.user.id === currentUserId
+          : Boolean(currentUserName) && review.user.name === currentUserName,
+      ),
   );
+
+  const handleReviewSubmitted = async () => {
+    if (onReviewSubmitted) {
+      await onReviewSubmitted();
+    } else {
+      router.refresh();
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -58,7 +75,7 @@ export default function ProductReviews({
       ) : (
         <ReviewForm
           productId={productId}
-          onReviewSubmitted={() => router.refresh()}
+          onReviewSubmitted={() => void handleReviewSubmitted()}
         />
       )}
 

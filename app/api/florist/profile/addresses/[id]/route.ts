@@ -6,6 +6,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
+const floristUpdateAddressSchema = updateAddressSchema.extend({
+  postalCode: z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/, "Kode pos harus terdiri dari tepat 5 digit angka.")
+    .optional(),
+});
+
 // Handler HTTP PUT untuk memperbarui data alamat florist berdasarkan ID
 export const PUT = withApiGuard(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   try {
@@ -16,7 +24,7 @@ export const PUT = withApiGuard(async (request: Request, { params }: { params: P
 
     // Parsing dan validasi request body menggunakan skema Zod
     const body = await request.json();
-    const validated = updateAddressSchema.parse(body);
+    const validated = floristUpdateAddressSchema.parse(body);
 
     // Cari data alamat eksisting di database
     const existingAddress = await prisma.address.findUnique({
@@ -65,7 +73,7 @@ export const PUT = withApiGuard(async (request: Request, { params }: { params: P
       return NextResponse.json(
         {
           success: false,
-          message: "Validation error",
+          message: error.issues[0]?.message || "Validation error",
           errors: error.issues,
         },
         { status: 400 },

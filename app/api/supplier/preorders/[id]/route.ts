@@ -6,6 +6,7 @@ import {
 } from "@/lib/config/domain";
 import prisma from "@/lib/prisma";
 import { harvestDayEndWib } from "@/lib/supply-chain/midtrans-payments";
+import { COMMITTED_PREORDER_STATUSES } from "@/lib/supply-chain/harvest-schedule";
 import { HarvestPreOrderStatus, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { updatePreorderSchema } from "@/lib/validations/schemas";
@@ -103,10 +104,19 @@ export const PATCH = withApiGuard(async (request: Request, { params }: RoutePara
       now.getTime() + depositWindowMs >
         harvestDayEndWib(existingPreOrder.announcement.harvestDate).getTime()
     ) {
+      const committedCount = await prisma.harvestPreOrder.count({
+        where: {
+          announcementId: existingPreOrder.announcementId,
+          status: { in: [...COMMITTED_PREORDER_STATUSES] },
+        },
+      });
       return NextResponse.json(
         {
           success: false,
-          message: `Tidak dapat menyetujui: batas DP ${PREORDER_DEPOSIT_DEADLINE_DAYS} hari melampaui hari panen. Perbarui jadwal panen sebelum menerima pesanan.`,
+          message:
+            committedCount > 0
+              ? `Tidak dapat menyetujui: batas DP ${PREORDER_DEPOSIT_DEADLINE_DAYS} hari melampaui hari panen dan jadwal panen sudah terkunci oleh pre-order lain. Tolak pre-order ini.`
+              : `Tidak dapat menyetujui: batas DP ${PREORDER_DEPOSIT_DEADLINE_DAYS} hari melampaui hari panen. Mundurkan tanggal panen melalui Edit Jadwal terlebih dahulu atau tolak pre-order ini.`,
         },
         { status: 409 },
       );
@@ -210,6 +220,8 @@ export const PATCH = withApiGuard(async (request: Request, { params }: RoutePara
         });
         if (
           !latest?.isActive ||
+          now.getTime() + depositWindowMs >
+            harvestDayEndWib(latest.harvestDate).getTime() ||
           (active._sum.quantity ?? 0) > latest.estimatedQuantity
         ) {
           return null;

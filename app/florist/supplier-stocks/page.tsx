@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Search, Loader2 } from "lucide-react";
 import Modal from "@/components/forms/Modal";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import DataStateWrapper from "@/components/ui/DataStateWrapper";
 import Pagination from "@/components/ui/Pagination";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -47,6 +49,7 @@ export default function FloristSupplierStocksPage() {
   const [shippingWeightGrams, setShippingWeightGrams] = useState<number | null>(null);
   const [isFetchingRates, setIsFetchingRates] = useState(false);
   const [ratesError, setRatesError] = useState<string | null>(null);
+  const [ratesRetryTick, setRatesRetryTick] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [buySuccess, setBuySuccess] = useState<string | null>(null);
   const [purchases, setPurchases] = useState<FloristStockPurchase[]>([]);
@@ -55,9 +58,21 @@ export default function FloristSupplierStocksPage() {
   const [payingId, setPayingId] = useState<string | null>(null);
   const [checkingId, setCheckingId] = useState<string | null>(null);
   const [receivingId, setReceivingId] = useState<string | null>(null);
+  const [pendingReceivePurchase, setPendingReceivePurchase] =
+    useState<FloristStockPurchase | null>(null);
   const [trackingPurchase, setTrackingPurchase] = useState<FloristStockPurchase | null>(null);
   const [activeTab, setActiveTab] = useState<"catalog" | "orders">("catalog");
   const [buyError, setBuyError] = useState<string | null>(null);
+
+  const showBuySuccess = (message: string) => {
+    setBuyError(null);
+    setBuySuccess(message);
+  };
+
+  const showBuyError = (message: string) => {
+    setBuySuccess(null);
+    setBuyError(message);
+  };
 
   const fetchStocks = async () => {
     setIsLoading(true);
@@ -106,20 +121,20 @@ export default function FloristSupplierStocksPage() {
         onSuccess: async (result: { transaction_id?: string; order_id?: string }) => {
           try {
             await confirmDirectPurchaseMidtrans(id, result?.transaction_id || result?.order_id);
-            setBuySuccess("Pembayaran berhasil diverifikasi! Pesanan Anda kini berstatus Lunas.");
+            showBuySuccess("Pembayaran berhasil diverifikasi! Pesanan Anda kini berstatus Lunas.");
           } catch {
-            setBuySuccess("Pembayaran diterima. Klik 'Cek Status Pembayaran' jika status belum berubah.");
+            showBuySuccess("Pembayaran diterima. Klik 'Cek Status Pembayaran' jika status belum berubah.");
           }
           setActiveTab("orders");
           void fetchPurchases();
         },
         onPending: () => {
-          setBuySuccess("Pembayaran masih menunggu penyelesaian. Selesaikan sesuai instruksi yang muncul.");
+          showBuySuccess("Pembayaran masih menunggu penyelesaian. Selesaikan sesuai instruksi yang muncul.");
           setActiveTab("orders");
           void fetchPurchases();
         },
         onError: () => {
-          setBuyError("Pembayaran gagal atau dibatalkan.");
+          showBuyError("Pembayaran gagal atau dibatalkan.");
           void fetchPurchases();
         },
         onClose: () => {
@@ -127,7 +142,7 @@ export default function FloristSupplierStocksPage() {
         },
       });
     } catch (err) {
-      setBuyError(err instanceof Error ? err.message : "Gagal membuka pembayaran");
+      showBuyError(err instanceof Error ? err.message : "Gagal membuka pembayaran");
       setActiveTab("orders");
     } finally {
       setPayingId(null);
@@ -138,27 +153,38 @@ export default function FloristSupplierStocksPage() {
     try {
       setCheckingId(id);
       setBuyError(null);
+      setBuySuccess(null);
       await confirmDirectPurchaseMidtrans(id);
-      setBuySuccess("Status pembayaran berhasil diverifikasi! Pesanan Anda kini Lunas.");
+      showBuySuccess("Status pembayaran berhasil diverifikasi! Pesanan Anda kini Lunas.");
       await fetchPurchases();
     } catch (err) {
-      setBuyError(err instanceof Error ? err.message : "Pembayaran belum terverifikasi.");
+      showBuyError(err instanceof Error ? err.message : "Pembayaran belum terverifikasi.");
     } finally {
       setCheckingId(null);
     }
   };
 
-  const handleReceivePurchase = async (purchase: FloristStockPurchase) => {
+  const handleConfirmReceivePurchase = async () => {
+    if (!pendingReceivePurchase) return;
+    const purchase = pendingReceivePurchase;
     try {
       setReceivingId(purchase.id);
       setBuyError(null);
+      setBuySuccess(null);
       await receiveDirectPurchase(purchase.id);
-      setBuySuccess(`Bunga ${purchase.stock.name} berhasil dikonfirmasi diterima! Stok telah otomatis ditambahkan ke inventaris florist Anda.`);
+      showBuySuccess(
+        `Bunga ${purchase.stock.name} berhasil dikonfirmasi diterima! Stok telah otomatis ditambahkan ke inventaris florist Anda.`,
+      );
       await fetchPurchases();
     } catch (err) {
-      setBuyError(err instanceof Error ? err.message : "Gagal mengonfirmasi penerimaan bunga");
+      showBuyError(
+        err instanceof Error
+          ? err.message
+          : "Gagal mengonfirmasi penerimaan bunga",
+      );
     } finally {
       setReceivingId(null);
+      setPendingReceivePurchase(null);
     }
   };
 
@@ -196,6 +222,7 @@ export default function FloristSupplierStocksPage() {
     setShippingRates([]);
     setSelectedRateId("");
     setShippingWeightGrams(null);
+    setIsFetchingRates(false);
     setRatesError(null);
     setBuySuccess(null);
     setBuyError(null);
@@ -245,7 +272,7 @@ export default function FloristSupplierStocksPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isBuyModalOpen, selectedStock, buyQuantity]);
+  }, [isBuyModalOpen, selectedStock, buyQuantity, ratesRetryTick]);
 
   const selectedShippingRate =
     shippingRates.find((rate) => rate.rate_id === selectedRateId) ?? null;
@@ -256,35 +283,36 @@ export default function FloristSupplierStocksPage() {
 
     const qty = Number(buyQuantity);
     if (!Number.isSafeInteger(qty) || qty <= 0) {
-      setBuyError("Kuantitas harus berupa angka positif");
+      showBuyError("Kuantitas harus berupa angka positif");
       return;
     }
 
     if (qty > selectedStock.quantity) {
-      setBuyError(`Stok kebun tidak mencukupi (tersedia: ${selectedStock.quantity} tangkai)`);
+      showBuyError(`Stok kebun tidak mencukupi (tersedia: ${selectedStock.quantity} tangkai)`);
       return;
     }
 
     if (!selectedShippingRate) {
-      setBuyError("Pilih kurir pengiriman terlebih dahulu.");
+      showBuyError("Pilih kurir pengiriman terlebih dahulu.");
       return;
     }
 
     try {
       setIsSubmitting(true);
       setBuyError(null);
+      setBuySuccess(null);
       const transaction = await purchaseSupplierStock(selectedStock.id, qty, {
         courier: selectedShippingRate.courier.code,
         service: selectedShippingRate.courier.service_code,
       });
-      setBuySuccess(`Pesanan ${qty} tangkai ${selectedStock.name} dibuat. Pembayaran belum lunas; silakan lanjutkan pembayaran.`);
+      showBuySuccess(`Pesanan ${qty} tangkai ${selectedStock.name} dibuat. Pembayaran belum lunas; silakan lanjutkan pembayaran.`);
       void fetchStocks();
       void fetchPurchases();
       setIsBuyModalOpen(false);
       setActiveTab("orders");
       await openPayment(transaction.id);
     } catch (err) {
-      setBuyError(
+      showBuyError(
         err instanceof Error ? err.message : "Gagal melakukan pembelian stok",
       );
     } finally {
@@ -567,31 +595,54 @@ export default function FloristSupplierStocksPage() {
 
                 {(order.biteshipOrderId ||
                   order.trackingNumber ||
-                  order.courier) && (
+                  order.courier ||
+                  order.status === "SHIPPED") && (
                   <div className="space-y-2 border-t border-border pt-2">
+                    {!order.biteshipOrderId &&
+                      (order.courier || order.trackingNumber) && (
+                        <div className="break-all font-mono text-[11px] text-muted-foreground">
+                          {order.courier && (
+                            <span className="font-semibold text-foreground">
+                              {order.courier}
+                            </span>
+                          )}
+                          {order.trackingNumber && (
+                            <span>
+                              {order.courier ? " · " : ""}Resi:{" "}
+                              {order.trackingNumber}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setTrackingPurchase(order)}
-                        className="inline-flex min-h-10 items-center justify-center rounded-sm border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 sm:min-h-8"
-                      >
-                        Lacak Posisi Bunga
-                      </button>
-                      <a
-                        href={`/api/supplier/shipments/${order.id}/label`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:min-h-8"
-                        title="Cetak Label Pengiriman AWB"
-                      >
-                        Label
-                      </a>
+                      {Boolean(order.biteshipOrderId) && (
+                        <button
+                          type="button"
+                          onClick={() => setTrackingPurchase(order)}
+                          className="inline-flex min-h-10 items-center justify-center rounded-sm border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 sm:min-h-8"
+                        >
+                          Lacak Posisi Bunga
+                        </button>
+                      )}
+                      {(order.biteshipOrderId ||
+                        order.trackingNumber ||
+                        order.courier) && (
+                        <a
+                          href={`/api/supplier/shipments/${order.id}/label`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-10 items-center justify-center rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:min-h-8"
+                          title="Cetak Label Pengiriman AWB"
+                        >
+                          Label
+                        </a>
+                      )}
 
                       {order.status === "SHIPPED" && (
                         <button
                           type="button"
                           disabled={receivingId === order.id}
-                          onClick={() => handleReceivePurchase(order)}
+                          onClick={() => setPendingReceivePurchase(order)}
                           className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:min-h-8"
                         >
                           {receivingId === order.id && (
@@ -860,9 +911,31 @@ export default function FloristSupplierStocksPage() {
               ) : ratesError ? (
                 <div
                   role="alert"
-                  className="rounded-xl border border-error/30 bg-error/5 p-3 text-xs text-error"
+                  className="space-y-2.5 rounded-xl border border-error/30 bg-error/5 p-3 text-xs text-error"
                 >
-                  {ratesError}
+                  <p className="font-medium">{ratesError}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isFetchingRates}
+                      onClick={() => {
+                        setRatesError(null);
+                        setIsFetchingRates(true);
+                        setRatesRetryTick((prev) => prev + 1);
+                      }}
+                      className="inline-flex min-h-8 items-center justify-center rounded-sm border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                    >
+                      Coba Lagi
+                    </button>
+                    {/alamat|kode pos|toko|florist|pickup/i.test(ratesError) && (
+                      <Link
+                        href="/florist/settings/shop?returnTo=/florist/supplier-stocks"
+                        className="inline-flex min-h-8 items-center justify-center rounded-sm border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+                      >
+                        Atur Alamat Toko
+                      </Link>
+                    )}
+                  </div>
                 </div>
               ) : shippingRates.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
@@ -981,6 +1054,20 @@ export default function FloristSupplierStocksPage() {
           }}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingReceivePurchase)}
+        onClose={() => setPendingReceivePurchase(null)}
+        onConfirm={handleConfirmReceivePurchase}
+        title="Konfirmasi Penerimaan Bunga"
+        description={
+          pendingReceivePurchase
+            ? `Pastikan bunga "${pendingReceivePurchase.stock.name}" (${pendingReceivePurchase.quantity} ${pendingReceivePurchase.stock.unit || "tangkai"}) sudah diterima secara fisik dengan baik. Setelah dikonfirmasi, stok akan langsung ditambahkan ke inventaris florist Anda.`
+            : ""
+        }
+        confirmLabel="Konfirmasi Diterima"
+        loading={Boolean(receivingId)}
+      />
     </div>
   );
 }

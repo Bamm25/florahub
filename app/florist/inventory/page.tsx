@@ -44,7 +44,7 @@ const CATEGORY_OPTIONS = [
   "Lily",
   "Krisan",
   "Anyelir",
-  "Filler Segar",
+  "Daun & Filler Segar",
 ];
 
 const QUICK_PRESETS = [
@@ -105,7 +105,7 @@ export default function RawMaterialsPage() {
   const [editForm, setEditForm] = useState({
     name: "",
     category: "",
-    unit: "",
+    unit: "tangkai",
     pricePerUnit: "",
     minThreshold: "",
     location: "",
@@ -114,6 +114,7 @@ export default function RawMaterialsPage() {
 
   // Modal Info BOM & Non-blocking Feedback/Confirm Dialog State
   const [selectedBOMInfo, setSelectedBOMInfo] = useState<RawMaterialItem | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [adjustError, setAdjustError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
@@ -208,12 +209,13 @@ export default function RawMaterialsPage() {
 
     setIsSubmittingAdd(true);
     try {
+      const addedName = addForm.name.trim();
       await createFloristRawMaterial({
-        name: addForm.name.trim(),
+        name: addedName,
         category: addForm.category.trim(),
         variety: addForm.category.trim(),
         quantity: qty,
-        unit: addForm.unit.trim().toLowerCase(),
+        unit: "tangkai",
         pricePerUnit: price,
         minThreshold: isNaN(minThresh) ? 10 : minThresh,
         location: addForm.location.trim() || null,
@@ -230,6 +232,8 @@ export default function RawMaterialsPage() {
         location: "Gudang / Storage Florist",
       });
       await fetchInventoryData();
+      setActionError(null);
+      setActionSuccess(`Bahan baku "${addedName}" berhasil ditambahkan.`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Gagal menyimpan bahan baku";
       setAddErrors({ submit: message });
@@ -265,6 +269,7 @@ export default function RawMaterialsPage() {
     setIsSubmittingAdjust(true);
     setAdjustError(null);
     try {
+      const materialName = selectedForAdjust.name;
       await updateFloristRawMaterial(selectedForAdjust.id, {
         action: "ADJUST_STOCK",
         adjustmentType: effectiveType,
@@ -280,6 +285,10 @@ export default function RawMaterialsPage() {
       setSelectedForAdjust(null);
       setAdjustReason("");
       await fetchInventoryData();
+      setActionError(null);
+      setActionSuccess(
+        `Stok "${materialName}" berhasil ${effectiveType === "ADD" ? "ditambahkan" : "dikurangi"} sebesar ${amount} ${unitLabel}.`
+      );
     } catch (err) {
       const message = err instanceof Error ? err.message : "Gagal memperbarui stok";
       setAdjustError(message);
@@ -296,11 +305,12 @@ export default function RawMaterialsPage() {
     setIsSubmittingEdit(true);
     setEditError(null);
     try {
+      const updatedName = editForm.name.trim() || selectedForEdit.name;
       await updateFloristRawMaterial(selectedForEdit.id, {
         action: "UPDATE_DETAILS",
-        name: editForm.name.trim(),
+        name: updatedName,
         category: editForm.category.trim(),
-        unit: editForm.unit.trim().toLowerCase(),
+        unit: "tangkai",
         pricePerUnit: parseInt(editForm.pricePerUnit, 10) || 0,
         minThreshold: parseInt(editForm.minThreshold, 10) || 10,
         location: editForm.location.trim() || null,
@@ -309,6 +319,8 @@ export default function RawMaterialsPage() {
       setIsEditModalOpen(false);
       setSelectedForEdit(null);
       await fetchInventoryData();
+      setActionError(null);
+      setActionSuccess(`Detail bahan baku "${updatedName}" berhasil diperbarui.`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Gagal menyimpan perubahan";
       setEditError(message);
@@ -320,6 +332,7 @@ export default function RawMaterialsPage() {
   // Handle hapus bahan baku
   const handleDelete = (material: RawMaterialItem) => {
     setActionError(null);
+    setActionSuccess(null);
     if (material.usedInBOMCount > 0) {
       const names = material.usedInProducts.map((p) => p.name).join(", ");
       setActionError(
@@ -333,12 +346,15 @@ export default function RawMaterialsPage() {
 
   const handleConfirmDeleteMaterial = async () => {
     if (!pendingDeleteMaterial) return;
+    const deletedName = pendingDeleteMaterial.name;
     setIsDeletingMaterial(true);
     setActionError(null);
+    setActionSuccess(null);
     try {
       await deleteFloristRawMaterial(pendingDeleteMaterial.id);
       setPendingDeleteMaterial(null);
       await fetchInventoryData();
+      setActionSuccess(`Bahan baku "${deletedName}" berhasil dihapus.`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Gagal menghapus bahan baku";
       setActionError(message);
@@ -367,7 +383,7 @@ export default function RawMaterialsPage() {
     setEditForm({
       name: material.name,
       category: material.category,
-      unit: material.unit,
+      unit: "tangkai",
       pricePerUnit: material.pricePerUnit.toString(),
       minThreshold: material.minThreshold.toString(),
       location: material.location === "-" ? "" : material.location,
@@ -387,7 +403,7 @@ export default function RawMaterialsPage() {
   };
 
   const lowStockFinishedProducts = products.filter(
-    (product) => product.stock <= LOW_STOCK_THRESHOLD,
+    (product) => product.stock < LOW_STOCK_THRESHOLD,
   );
 
   return (
@@ -447,7 +463,7 @@ export default function RawMaterialsPage() {
               Stok Produk Jadi:{" "}
               <span className="font-normal text-muted-foreground">
                 {lowStockFinishedProducts.length > 0
-                  ? `${lowStockFinishedProducts.length} produk perlu dirakit (≤ ${LOW_STOCK_THRESHOLD} unit)`
+                  ? `${lowStockFinishedProducts.length} produk perlu dirakit (< ${LOW_STOCK_THRESHOLD} unit)`
                   : `Semua ${products.length} produk siap jual`}
               </span>
             </p>
@@ -460,7 +476,7 @@ export default function RawMaterialsPage() {
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {products.slice(0, 6).map((product) => {
-              const isLow = product.stock <= LOW_STOCK_THRESHOLD;
+              const isLow = product.stock < LOW_STOCK_THRESHOLD;
               return (
                 <span
                   key={product.id}
@@ -484,6 +500,22 @@ export default function RawMaterialsPage() {
       )}
 
       {/* Filter & Search Bar */}
+      {actionSuccess && (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-foreground"
+        >
+          <span>{actionSuccess}</span>
+          <button
+            type="button"
+            onClick={() => setActionSuccess(null)}
+            className="shrink-0 text-xs font-semibold text-success hover:underline"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
       {actionError && (
         <div
           role="alert"
@@ -1385,13 +1417,10 @@ export default function RawMaterialsPage() {
                 <input
                   id="edit-material-unit"
                   type="text"
-                  value={editForm.unit}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, unit: e.target.value })
-                  }
-                  disabled={!selectedForEdit.isSelfSupplied}
-                  className="input-field w-full text-sm"
-                  required
+                  value="tangkai"
+                  readOnly
+                  className="input-field w-full cursor-not-allowed bg-surface-container-low font-mono text-sm text-foreground"
+                  title="Satuan baku inventori bunga Florahub adalah tangkai"
                 />
               </div>
             </div>

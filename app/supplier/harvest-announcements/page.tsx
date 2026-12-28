@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Edit2,
   ImagePlus,
@@ -21,12 +22,16 @@ import {
   updatePreOrderStatus,
   HarvestAnnouncementItem,
   HarvestPreOrderItem,
-  CreateHarvestAnnouncementInput,
   UpdateHarvestAnnouncementInput,
 } from "@/lib/api/supplier";
 import { uploadMediaFile } from "@/lib/api/florist";
+import { PREORDER_DEPOSIT_DEADLINE_DAYS } from "@/lib/config/domain";
 import { fetchPaginatedCollection } from "@/lib/fetchPaginatedCollection";
-import { getHarvestLeftoverTransferEligibility } from "@/lib/supply-chain/harvest-schedule";
+import {
+  COMMITTED_PREORDER_STATUSES,
+  getHarvestLeftoverTransferEligibility,
+  isHarvestWithinDepositWindow,
+} from "@/lib/supply-chain/harvest-schedule";
 import { formatRupiah, formatDate } from "@/lib/utils/formatters";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorState from "@/components/ui/ErrorState";
@@ -40,6 +45,13 @@ import Pagination from "@/components/ui/Pagination";
 
 const ITEMS_PER_PAGE = 9;
 
+function parseNonNegativeInt(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+}
+
 function getMinHarvestDateString(): string {
   const target = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000);
   return target.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
@@ -51,7 +63,11 @@ function getAnnouncementStatus(item: HarvestAnnouncementItem): "ACTIVE" | "INACT
   return "ACTIVE";
 }
 
-export default function SupplierHarvestAnnouncementsPage() {
+function SupplierHarvestAnnouncementsContent() {
+  const searchParams = useSearchParams();
+  const initialFilter =
+    searchParams.get("filter") === "pending" ? "PENDING_PREORDERS" : "ALL";
+
   const [announcements, setAnnouncements] = useState<HarvestAnnouncementItem[]>(
     [],
   );
@@ -61,7 +77,7 @@ export default function SupplierHarvestAnnouncementsPage() {
 
   // Filter, Pencarian & Paginasi
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState("ALL");
+  const [activeFilter, setActiveFilter] = useState(initialFilter);
   const [currentPage, setCurrentPage] = useState(1);
 
   const minHarvestDate = useMemo(() => getMinHarvestDateString(), []);
@@ -71,11 +87,20 @@ export default function SupplierHarvestAnnouncementsPage() {
   const [isSubmittingAdd, setIsSubmittingAdd] = useState(false);
   const [isUploadingAddImage, setIsUploadingAddImage] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
-  const [addForm, setAddForm] = useState<CreateHarvestAnnouncementInput>({
+  const [addForm, setAddForm] = useState<{
+    flowerName: string;
+    variety: string;
+    estimatedQuantity: string;
+    pricePerUnit: string;
+    harvestDate: string;
+    description: string;
+    location: string;
+    image: string | null;
+  }>({
     flowerName: "",
     variety: "",
-    estimatedQuantity: 200,
-    pricePerUnit: 12000,
+    estimatedQuantity: "200",
+    pricePerUnit: "12000",
     harvestDate: "",
     description: "",
     location: "Kebun Mitra",
@@ -91,8 +116,8 @@ export default function SupplierHarvestAnnouncementsPage() {
   const [editForm, setEditForm] = useState<{
     flowerName: string;
     variety: string;
-    estimatedQuantity: number;
-    pricePerUnit: number;
+    estimatedQuantity: string;
+    pricePerUnit: string;
     harvestDate: string;
     location: string;
     description: string;
@@ -101,8 +126,8 @@ export default function SupplierHarvestAnnouncementsPage() {
   }>({
     flowerName: "",
     variety: "",
-    estimatedQuantity: 100,
-    pricePerUnit: 10000,
+    estimatedQuantity: "100",
+    pricePerUnit: "10000",
     harvestDate: "",
     location: "",
     description: "",
@@ -136,12 +161,17 @@ export default function SupplierHarvestAnnouncementsPage() {
     useState<HarvestPreOrderItem | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailSuccess, setDetailSuccess] = useState<string | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [pendingCancelPreOrderId, setPendingCancelPreOrderId] = useState<
     string | null
   >(null);
+  const [cancelReasonDraft, setCancelReasonDraft] = useState("");
+  const [cancelDialogError, setCancelDialogError] = useState<string | null>(
+    null,
+  );
   const [pendingDeleteAnnouncement, setPendingDeleteAnnouncement] = useState<{
     id: string;
     name: string;
@@ -199,7 +229,9 @@ export default function SupplierHarvestAnnouncementsPage() {
     const keyword = searchQuery.trim().toLowerCase();
     return announcements.filter((item) => {
       const status = getAnnouncementStatus(item);
-      if (activeFilter !== "ALL" && status !== activeFilter) {
+      if (activeFilter === "PENDING_PREORDERS") {
+        if ((item.pendingPreOrderCount ?? 0) <= 0) return false;
+      } else if (activeFilter !== "ALL" && status !== activeFilter) {
         return false;
       }
       if (!keyword) return true;
@@ -223,6 +255,13 @@ export default function SupplierHarvestAnnouncementsPage() {
 
   const filterOptions = [
     { id: "ALL", label: "Semua", count: announcements.length },
+    {
+      id: "PENDING_PREORDERS",
+      label: "Perlu Konfirmasi",
+      count: announcements.filter(
+        (item) => (item.pendingPreOrderCount ?? 0) > 0,
+      ).length,
+    },
     {
       id: "ACTIVE",
       label: "Siap Dipesan",
@@ -263,22 +302,24 @@ export default function SupplierHarvestAnnouncementsPage() {
           "Tanggal panen minimal 4 hari dari sekarang agar florist sempat melunasi DP.",
         );
       }
-      if (addForm.estimatedQuantity <= 0)
+      const parsedQty = parseNonNegativeInt(addForm.estimatedQuantity);
+      const parsedPrice = parseNonNegativeInt(addForm.pricePerUnit);
+      if (parsedQty === null || parsedQty <= 0)
         throw new Error("Estimasi hasil panen minimal 1 tangkai");
-      if (addForm.pricePerUnit < 0)
-        throw new Error("Harga per satuan tidak boleh negatif");
+      if (parsedPrice === null)
+        throw new Error("Harga per satuan wajib berupa angka bulat minimal 0");
       if (trimmedDesc && trimmedDesc.length < 10) {
         throw new Error("Deskripsi minimal 10 karakter jika diisi");
       }
 
       await createHarvestAnnouncement({
         flowerName: trimmedName,
-        variety: addForm.variety?.trim() || undefined,
-        estimatedQuantity: Number(addForm.estimatedQuantity),
-        pricePerUnit: Number(addForm.pricePerUnit),
+        variety: addForm.variety.trim() || undefined,
+        estimatedQuantity: parsedQty,
+        pricePerUnit: parsedPrice,
         harvestDate: new Date(`${addForm.harvestDate}T00:00:00.000Z`).toISOString(),
         description: trimmedDesc || undefined,
-        location: addForm.location?.trim() || "Kebun Mitra",
+        location: addForm.location.trim() || "Kebun Mitra",
         image: addForm.image || undefined,
       });
 
@@ -286,8 +327,8 @@ export default function SupplierHarvestAnnouncementsPage() {
       setAddForm({
         flowerName: "",
         variety: "",
-        estimatedQuantity: 200,
-        pricePerUnit: 12000,
+        estimatedQuantity: "200",
+        pricePerUnit: "12000",
         harvestDate: "",
         description: "",
         location: "Kebun Mitra",
@@ -341,8 +382,8 @@ export default function SupplierHarvestAnnouncementsPage() {
     setEditForm({
       flowerName: item.flowerName,
       variety: item.variety || "",
-      estimatedQuantity: item.estimatedQuantity,
-      pricePerUnit: item.pricePerUnit,
+      estimatedQuantity: String(item.estimatedQuantity),
+      pricePerUnit: String(item.pricePerUnit),
       harvestDate: item.harvestDate.slice(0, 10),
       location: item.location || "",
       description: item.description || "",
@@ -356,8 +397,11 @@ export default function SupplierHarvestAnnouncementsPage() {
     e.preventDefault();
     if (!editingItem) return;
 
-    const hasPreOrders = (editingItem._count?.preOrders ?? 0) > 0;
+    const hasAnyPreOrders = (editingItem._count?.preOrders ?? 0) > 0;
+    const hasCommittedPreOrders = (editingItem.committedPreOrderCount ?? 0) > 0;
+    const hasPendingPreOrders = (editingItem.pendingPreOrderCount ?? 0) > 0;
     const minReserved = editingItem.totalReservedQuantity ?? 0;
+    const originalDateStr = editingItem.harvestDate.slice(0, 10);
 
     try {
       setIsSubmittingEdit(true);
@@ -366,22 +410,22 @@ export default function SupplierHarvestAnnouncementsPage() {
 
       const trimmedName = editForm.flowerName.trim();
       const trimmedDesc = editForm.description.trim();
+      const parsedQty = parseNonNegativeInt(editForm.estimatedQuantity);
+      const parsedPrice = parseNonNegativeInt(editForm.pricePerUnit);
       if (!trimmedName) throw new Error("Nama bunga wajib diisi");
-      if (editForm.estimatedQuantity < minReserved) {
+      if (parsedQty === null || parsedQty < 1) {
+        throw new Error("Estimasi hasil panen minimal 1 tangkai");
+      }
+      if (parsedQty < minReserved) {
         throw new Error(
           `Estimasi hasil panen tidak boleh kurang dari ${minReserved} tangkai yang sudah dipesan.`,
         );
       }
-      if (editForm.estimatedQuantity < 1) {
-        throw new Error("Estimasi hasil panen minimal 1 tangkai");
+      if (!hasAnyPreOrders && parsedPrice === null) {
+        throw new Error("Harga per satuan wajib berupa angka bulat minimal 0");
       }
-      if (!hasPreOrders) {
-        if (!editForm.harvestDate) {
-          throw new Error("Tanggal panen wajib ditentukan");
-        }
-        if (editForm.pricePerUnit < 0) {
-          throw new Error("Harga per satuan tidak boleh negatif");
-        }
+      if (!hasCommittedPreOrders && !editForm.harvestDate) {
+        throw new Error("Tanggal panen wajib ditentukan");
       }
       if (trimmedDesc && trimmedDesc.length < 10) {
         throw new Error("Deskripsi minimal 10 karakter jika diisi");
@@ -390,7 +434,7 @@ export default function SupplierHarvestAnnouncementsPage() {
       const payload: UpdateHarvestAnnouncementInput = {
         flowerName: trimmedName,
         variety: editForm.variety.trim(),
-        estimatedQuantity: Number(editForm.estimatedQuantity),
+        estimatedQuantity: parsedQty,
         location: editForm.location.trim(),
         image: editForm.image ?? null,
         isActive: editForm.isActive,
@@ -398,18 +442,23 @@ export default function SupplierHarvestAnnouncementsPage() {
       if (trimmedDesc) {
         payload.description = trimmedDesc;
       }
-      if (!hasPreOrders) {
-        payload.pricePerUnit = Number(editForm.pricePerUnit);
-        if (editForm.harvestDate !== editingItem.harvestDate.slice(0, 10)) {
-          if (editForm.harvestDate < minHarvestDate) {
-            throw new Error(
-              "Tanggal panen baru minimal 4 hari dari sekarang agar florist sempat melunasi DP.",
-            );
-          }
-          payload.harvestDate = new Date(
-            `${editForm.harvestDate}T00:00:00.000Z`,
-          ).toISOString();
+      if (!hasAnyPreOrders && parsedPrice !== null) {
+        payload.pricePerUnit = parsedPrice;
+      }
+      if (!hasCommittedPreOrders && editForm.harvestDate !== originalDateStr) {
+        if (editForm.harvestDate < minHarvestDate) {
+          throw new Error(
+            "Tanggal panen baru minimal 4 hari dari sekarang agar florist sempat melunasi DP.",
+          );
         }
+        if (hasPendingPreOrders && editForm.harvestDate < originalDateStr) {
+          throw new Error(
+            "Tanggal panen hanya dapat dimundurkan saat masih ada pre-order menunggu.",
+          );
+        }
+        payload.harvestDate = new Date(
+          `${editForm.harvestDate}T00:00:00.000Z`,
+        ).toISOString();
       }
 
       await updateHarvestAnnouncement(editingItem.id, payload);
@@ -500,6 +549,7 @@ export default function SupplierHarvestAnnouncementsPage() {
   const handleOpenDetail = async (id: string) => {
     setActionError(null);
     setDetailError(null);
+    setDetailSuccess(null);
     try {
       setIsDetailModalOpen(true);
       setIsLoadingDetail(true);
@@ -517,6 +567,13 @@ export default function SupplierHarvestAnnouncementsPage() {
     }
   };
 
+  // Handler tutup modal detail pre-order
+  const handleCloseDetailModal = () => {
+    setIsDetailModalOpen(false);
+    setDetailError(null);
+    setDetailSuccess(null);
+  };
+
   // Handler ubah status pre-order florist (Konfirmasi / Batalkan)
   const submitPreOrderUpdate = async (
     preOrderId: string,
@@ -524,30 +581,43 @@ export default function SupplierHarvestAnnouncementsPage() {
     cancelReason?: string,
   ) => {
     setDetailError(null);
+    setDetailSuccess(null);
+    setCancelDialogError(null);
+    if (status === "CANCELLED" && cancelReason !== undefined) {
+      setCancelReasonDraft(cancelReason);
+    }
     try {
       setActionLoadingId(preOrderId);
       await updatePreOrderStatus(preOrderId, status, cancelReason);
+      if (status === "CANCELLED") {
+        setPendingCancelPreOrderId(null);
+        setCancelReasonDraft("");
+        setCancelDialogError(null);
+      }
       if (selectedAnnouncement) {
         const updatedDetail = await getSupplierHarvestAnnouncementDetail(
           selectedAnnouncement.id,
         );
         setSelectedAnnouncement(updatedDetail);
       }
-      setActionSuccess(
+      const feedbackMsg =
         status === "CONFIRMED"
           ? "Pre-order berhasil dikonfirmasi. Florist kini dapat membayar DP."
-          : "Pre-order berhasil ditolak dan notifikasi telah dikirim ke florist.",
-      );
+          : "Pre-order berhasil ditolak dan notifikasi telah dikirim ke florist.";
+      setDetailSuccess(feedbackMsg);
+      setActionSuccess(feedbackMsg);
       await fetchAnnouncements(true);
     } catch (err) {
-      setDetailError(
+      const errorMsg =
         err instanceof Error
           ? err.message
-          : "Gagal memperbarui status pre-order",
-      );
+          : "Gagal memperbarui status pre-order";
+      setDetailError(errorMsg);
+      if (status === "CANCELLED") {
+        setCancelDialogError(errorMsg);
+      }
     } finally {
       setActionLoadingId(null);
-      setPendingCancelPreOrderId(null);
     }
   };
 
@@ -556,6 +626,8 @@ export default function SupplierHarvestAnnouncementsPage() {
     status: "CONFIRMED" | "CANCELLED",
   ) => {
     if (status === "CANCELLED") {
+      setCancelDialogError(null);
+      setCancelReasonDraft("");
       setPendingCancelPreOrderId(preOrderId);
       return;
     }
@@ -597,7 +669,34 @@ export default function SupplierHarvestAnnouncementsPage() {
   }
 
   const editingHasPreOrders = (editingItem?._count?.preOrders ?? 0) > 0;
+  const editingHasCommittedPreOrders =
+    (editingItem?.committedPreOrderCount ?? 0) > 0;
+  const editingHasPendingPreOrders =
+    (editingItem?.pendingPreOrderCount ?? 0) > 0;
   const editingMinReserved = editingItem?.totalReservedQuantity ?? 0;
+  const editingMinHarvestDate =
+    editingItem &&
+    editingHasPendingPreOrders &&
+    editingItem.harvestDate.slice(0, 10) > minHarvestDate
+      ? editingItem.harvestDate.slice(0, 10)
+      : minHarvestDate;
+
+  const selectedPreOrders = selectedAnnouncement?.preOrders ?? [];
+  const selectedHasPendingPreOrders = selectedPreOrders.some(
+    (order) => order.status === "PENDING",
+  );
+  const selectedHasCommittedPreOrders = selectedPreOrders.some((order) =>
+    (COMMITTED_PREORDER_STATUSES as readonly string[]).includes(order.status),
+  );
+  const selectedWithinDepositWindow = selectedAnnouncement
+    ? isHarvestWithinDepositWindow(
+        selectedAnnouncement.harvestDate,
+        PREORDER_DEPOSIT_DEADLINE_DAYS,
+      )
+    : false;
+  const isTransferringPreHarvest = transferringItem
+    ? new Date(transferringItem.harvestDate) > new Date()
+    : false;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
@@ -748,10 +847,14 @@ export default function SupplierHarvestAnnouncementsPage() {
               const remaining = Math.max(0, item.estimatedQuantity - reserved);
               const status = getAnnouncementStatus(item);
               const hasPreOrders = (item._count?.preOrders ?? 0) > 0;
+              const pendingPreOrderCount = item.pendingPreOrderCount ?? 0;
+              const readyToShipPreOrderCount =
+                item.readyToShipPreOrderCount ?? 0;
               const eligibility = getHarvestLeftoverTransferEligibility({
                 estimatedQuantity: item.estimatedQuantity,
                 totalReservedQuantity: reserved,
                 transferredAt: item.transferredAt,
+                pendingPreOrderCount,
               });
 
               return (
@@ -846,6 +949,23 @@ export default function SupplierHarvestAnnouncementsPage() {
                         </div>
                       </div>
 
+                      {/* Badge Aksi Pre-Order Menunggu & Perlu Resi */}
+                      {(pendingPreOrderCount > 0 ||
+                        readyToShipPreOrderCount > 0) && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {pendingPreOrderCount > 0 && (
+                            <span className="inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-warning">
+                              {pendingPreOrderCount} Perlu Konfirmasi
+                            </span>
+                          )}
+                          {readyToShipPreOrderCount > 0 && (
+                            <span className="inline-flex items-center rounded-full border border-info/30 bg-info/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-info">
+                              {readyToShipPreOrderCount} Perlu Resi
+                            </span>
+                          )}
+                        </div>
+                      )}
+
                       {/* Informasi Tanggal & Lokasi */}
                       <div className="mt-3.5 space-y-1.5 border-y border-border py-3 text-xs">
                         <div className="flex items-center justify-between gap-2">
@@ -915,19 +1035,33 @@ export default function SupplierHarvestAnnouncementsPage() {
                         tangkai)
                       </Link>
                     ) : (
-                      eligibility.canTransfer && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleOpenTransfer(
-                              item,
-                              eligibility.remainingQuantity,
-                            )
-                          }
-                          className="flex min-h-10 w-full items-center justify-center rounded-sm border border-primary/30 bg-primary/10 px-3 py-2 text-center text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
-                        >
-                          Masukkan Sisa ke Stok
-                        </button>
+                      eligibility.remainingQuantity > 0 && (
+                        <div className="space-y-1.5">
+                          <button
+                            type="button"
+                            disabled={!eligibility.canTransfer}
+                            title={
+                              eligibility.blockedByPendingPreOrders
+                                ? "Konfirmasi atau tolak semua pre-order yang masih menunggu sebelum memindahkan sisa panen ke stok."
+                                : undefined
+                            }
+                            onClick={() =>
+                              handleOpenTransfer(
+                                item,
+                                eligibility.remainingQuantity,
+                              )
+                            }
+                            className="flex min-h-10 w-full items-center justify-center rounded-sm border border-primary/30 bg-primary/10 px-3 py-2 text-center text-xs font-semibold text-primary transition-colors hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            Masukkan Sisa ke Stok
+                          </button>
+                          {eligibility.blockedByPendingPreOrders && (
+                            <p className="text-[11px] leading-snug text-warning">
+                              Proses {pendingPreOrderCount} pre-order menunggu
+                              sebelum memindahkan sisa ke stok.
+                            </p>
+                          )}
+                        </div>
                       )
                     )}
 
@@ -1054,7 +1188,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                 onChange={(e) =>
                   setAddForm((prev) => ({
                     ...prev,
-                    estimatedQuantity: parseInt(e.target.value, 10) || 0,
+                    estimatedQuantity: e.target.value,
                   }))
                 }
                 className="input-field mt-1.5 w-full tabular-nums"
@@ -1081,7 +1215,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                 onChange={(e) =>
                   setAddForm((prev) => ({
                     ...prev,
-                    pricePerUnit: parseInt(e.target.value, 10) || 0,
+                    pricePerUnit: e.target.value,
                   }))
                 }
                 className="input-field mt-1.5 w-full tabular-nums"
@@ -1263,11 +1397,17 @@ export default function SupplierHarvestAnnouncementsPage() {
                 {editError}
               </div>
             )}
-            {editingHasPreOrders && (
+            {editingHasCommittedPreOrders ? (
               <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
-                Harga dan tanggal terkunci karena sudah ada pre-order.
+                Harga dan tanggal panen terkunci karena sudah ada pre-order yang
+                dikonfirmasi atau dibayar.
               </p>
-            )}
+            ) : editingHasPreOrders ? (
+              <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
+                Harga terkunci karena sudah ada pre-order. Tanggal panen masih
+                dapat dimundurkan karena belum ada pre-order yang dikonfirmasi.
+              </p>
+            ) : null}
             <form id="edit-harvest-form" onSubmit={handleUpdateAnnouncement} className="space-y-4">
               <div>
                 <label
@@ -1331,7 +1471,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                     onChange={(e) =>
                       setEditForm((prev) => ({
                         ...prev,
-                        estimatedQuantity: parseInt(e.target.value, 10) || 0,
+                        estimatedQuantity: e.target.value,
                       }))
                     }
                     className="input-field mt-1.5 w-full tabular-nums"
@@ -1360,7 +1500,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                     onChange={(e) =>
                       setEditForm((prev) => ({
                         ...prev,
-                        pricePerUnit: parseInt(e.target.value, 10) || 0,
+                        pricePerUnit: e.target.value,
                       }))
                     }
                     className="input-field mt-1.5 w-full tabular-nums disabled:opacity-60"
@@ -1377,7 +1517,12 @@ export default function SupplierHarvestAnnouncementsPage() {
                 <input
                   id="edit-harvest-date"
                   type="date"
-                  disabled={editingHasPreOrders}
+                  min={
+                    editingHasCommittedPreOrders
+                      ? undefined
+                      : editingMinHarvestDate
+                  }
+                  disabled={editingHasCommittedPreOrders}
                   value={editForm.harvestDate}
                   onChange={(e) =>
                     setEditForm((prev) => ({
@@ -1387,6 +1532,12 @@ export default function SupplierHarvestAnnouncementsPage() {
                   }
                   className="input-field mt-1.5 w-full tabular-nums disabled:opacity-60"
                 />
+                {!editingHasCommittedPreOrders && editingHasPendingPreOrders && (
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    Tanggal panen hanya dapat dimundurkan (minimal 4 hari dari
+                    hari ini) saat ada pre-order menunggu.
+                  </p>
+                )}
               </div>
               <div>
                 <label
@@ -1523,7 +1674,7 @@ export default function SupplierHarvestAnnouncementsPage() {
       {/* Modal Detail & Daftar Pre-Order Florist */}
       <Modal
         isOpen={isDetailModalOpen}
-        onClose={() => setIsDetailModalOpen(false)}
+        onClose={handleCloseDetailModal}
         headerVariant="dark"
         title="Daftar Pre-Order"
         subtitle={
@@ -1535,7 +1686,7 @@ export default function SupplierHarvestAnnouncementsPage() {
         footer={
           <button
             type="button"
-            onClick={() => setIsDetailModalOpen(false)}
+            onClick={handleCloseDetailModal}
             className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container-low sm:w-auto"
           >
             Tutup
@@ -1543,6 +1694,21 @@ export default function SupplierHarvestAnnouncementsPage() {
         }
       >
         <div className="space-y-4">
+          {detailSuccess && (
+            <div
+              role="status"
+              className="flex items-start justify-between gap-3 rounded-xl border border-success/25 bg-success/10 p-3 text-xs text-success"
+            >
+              <span className="min-w-0 break-words">{detailSuccess}</span>
+              <button
+                type="button"
+                onClick={() => setDetailSuccess(null)}
+                className="shrink-0 font-semibold underline"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
           {detailError && (
             <div
               role="alert"
@@ -1551,6 +1717,63 @@ export default function SupplierHarvestAnnouncementsPage() {
               {detailError}
             </div>
           )}
+          {!isLoadingDetail &&
+            selectedAnnouncement &&
+            selectedHasPendingPreOrders &&
+            selectedWithinDepositWindow && (
+              <div
+                role="alert"
+                className="space-y-2.5 rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-xs leading-relaxed text-warning"
+              >
+                {selectedHasCommittedPreOrders ? (
+                  <p>
+                    Tanggal panen kurang dari {PREORDER_DEPOSIT_DEADLINE_DAYS}{" "}
+                    hari lagi dan sudah terkunci oleh pre-order yang dikonfirmasi
+                    atau dibayar. Pre-order yang masih menunggu tidak dapat
+                    disetujui dan perlu ditolak.
+                  </p>
+                ) : (
+                  <>
+                    <p>
+                      Tanggal panen kurang dari {PREORDER_DEPOSIT_DEADLINE_DAYS}{" "}
+                      hari lagi sehingga pre-order menunggu belum memenuhi masa
+                      bayar DP {PREORDER_DEPOSIT_DEADLINE_DAYS} hari. Anda dapat
+                      memundurkan tanggal panen terlebih dahulu melalui Edit
+                      Jadwal, atau menolak pre-order yang menunggu.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const matched = announcements.find(
+                          (a) => a.id === selectedAnnouncement.id,
+                        );
+                        const fallbackItem: HarvestAnnouncementItem =
+                          matched ?? {
+                            ...selectedAnnouncement,
+                            _count: {
+                              preOrders: selectedPreOrders.length,
+                            },
+                            pendingPreOrderCount: selectedPreOrders.filter(
+                              (o) => o.status === "PENDING",
+                            ).length,
+                            committedPreOrderCount: selectedPreOrders.filter(
+                              (o) =>
+                                (
+                                  COMMITTED_PREORDER_STATUSES as readonly string[]
+                                ).includes(o.status),
+                            ).length,
+                          };
+                        handleCloseDetailModal();
+                        handleOpenEdit(fallbackItem);
+                      }}
+                      className="inline-flex min-h-9 items-center justify-center rounded-sm border border-warning/40 bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low"
+                    >
+                      Mundurkan Tanggal Panen
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           {isLoadingDetail ? (
             <div className="flex justify-center py-12">
               <LoadingSpinner message="Memuat daftar pesanan florist..." />
@@ -1623,6 +1846,38 @@ export default function SupplierHarvestAnnouncementsPage() {
                       </div>
                     </div>
 
+                    {/* Kurir & ongkir pilihan florist jika sudah dipilih saat pelunasan */}
+                    {(order.selectedCourier ||
+                      order.selectedService ||
+                      (order.quotedShippingCost != null &&
+                        order.quotedShippingCost > 0)) && (
+                      <div className="space-y-1 rounded-lg border border-border bg-surface px-3 py-2 text-xs">
+                        {(order.selectedCourier || order.selectedService) && (
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                            <span className="shrink-0 text-muted-foreground">
+                              Kurir Pilihan Florist
+                            </span>
+                            <span className="min-w-0 break-words text-right font-semibold uppercase text-foreground">
+                              {[order.selectedCourier, order.selectedService]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          </div>
+                        )}
+                        {order.quotedShippingCost != null &&
+                          order.quotedShippingCost > 0 && (
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                              <span className="shrink-0 text-muted-foreground">
+                                Ongkir Dibayar
+                              </span>
+                              <span className="text-right font-semibold tabular-nums text-foreground">
+                                {formatRupiah(order.quotedShippingCost)}
+                              </span>
+                            </div>
+                          )}
+                      </div>
+                    )}
+
                     {/* Catatan florist jika ada */}
                     {order.notes && (
                       <p className="break-words rounded-lg border border-border bg-surface px-3 py-2 text-xs italic text-muted-foreground">
@@ -1690,7 +1945,7 @@ export default function SupplierHarvestAnnouncementsPage() {
 
                       {order.status === "PAID" && !order.biteshipOrderId && (
                         <Link
-                          href="/supplier/shipments"
+                          href={`/supplier/shipments?tab=ready&orderId=${order.id}`}
                           className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
                         >
                           Atur Pengiriman
@@ -1714,7 +1969,7 @@ export default function SupplierHarvestAnnouncementsPage() {
                               type="button"
                               onClick={() => {
                                 const ord = order;
-                                setIsDetailModalOpen(false);
+                                handleCloseDetailModal();
                                 setTrackingPreOrder(ord);
                               }}
                               className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 sm:flex-initial"
@@ -1749,10 +2004,15 @@ export default function SupplierHarvestAnnouncementsPage() {
 
       <ConfirmDialog
         isOpen={Boolean(pendingCancelPreOrderId)}
-        onClose={() => setPendingCancelPreOrderId(null)}
+        onClose={() => {
+          if (actionLoadingId) return;
+          setPendingCancelPreOrderId(null);
+          setCancelReasonDraft("");
+          setCancelDialogError(null);
+        }}
         onConfirm={(reason) => {
           if (pendingCancelPreOrderId && reason) {
-            void submitPreOrderUpdate(
+            return submitPreOrderUpdate(
               pendingCancelPreOrderId,
               "CANCELLED",
               reason,
@@ -1760,7 +2020,11 @@ export default function SupplierHarvestAnnouncementsPage() {
           }
         }}
         title="Tolak Pre-Order Florist"
-        description="Berikan alasan pembatalan untuk florist."
+        description={
+          cancelDialogError
+            ? `Gagal menolak pre-order: ${cancelDialogError} Alasan yang Anda ketik tetap tersimpan agar dapat dicoba ulang.`
+            : "Berikan alasan pembatalan untuk florist."
+        }
         confirmLabel="Tolak Pre-Order"
         variant="danger"
         loading={Boolean(actionLoadingId)}
@@ -1768,6 +2032,7 @@ export default function SupplierHarvestAnnouncementsPage() {
           label: "Alasan pembatalan (min. 10 karakter)",
           placeholder:
             "Contoh: Hasil panen terdampak hujan lebat sehingga kuota berkurang.",
+          defaultValue: cancelReasonDraft,
           minLength: 10,
           requiredMessage: "Alasan pembatalan minimal 10 karakter.",
         }}
@@ -1834,6 +2099,18 @@ export default function SupplierHarvestAnnouncementsPage() {
                 className="rounded-md border border-error/30 bg-error/5 p-3.5 text-sm text-error"
               >
                 {transferError}
+              </div>
+            )}
+
+            {isTransferringPreHarvest && (
+              <div
+                role="alert"
+                className="rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-xs leading-relaxed text-warning"
+              >
+                Jadwal panen ini belum tiba (
+                {formatDate(transferringItem.harvestDate)}). Memindahkan sisa
+                panen ke stok biasa bersifat permanen dan langsung menutup
+                jadwal ini untuk pre-order baru.
               </div>
             )}
 
@@ -2021,5 +2298,17 @@ export default function SupplierHarvestAnnouncementsPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function SupplierHarvestAnnouncementsPage() {
+  return (
+    <Suspense
+      fallback={
+        <LoadingSpinner message="Memuat jadwal & rencana panen kebun..." />
+      }
+    >
+      <SupplierHarvestAnnouncementsContent />
+    </Suspense>
   );
 }

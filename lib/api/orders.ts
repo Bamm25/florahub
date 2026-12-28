@@ -160,6 +160,7 @@ interface ShipmentResponse {
   data: {
     shipment: Shipment;
     tracking?: ShipmentTrackingDetails | null;
+    orderStatus?: string;
   };
 }
 
@@ -179,10 +180,11 @@ export async function getOrderDetail(
   );
 }
 
-// Fungsi untuk mengambil riwayat pesanan dengan filter status dan paginasi
+// Fungsi untuk mengambil riwayat pesanan dengan filter status, pencarian, dan paginasi
 export async function getOrderHistory(
   params?: {
     status?: string;
+    search?: string;
     page?: number;
     limit?: number;
   },
@@ -191,6 +193,7 @@ export async function getOrderHistory(
   const searchParams = new URLSearchParams();
 
   if (params?.status) searchParams.append("status", params.status);
+  if (params?.search?.trim()) searchParams.append("search", params.search.trim());
   if (params?.page) searchParams.append("page", params.page.toString());
   if (params?.limit) searchParams.append("limit", params.limit.toString());
   const url = `/api/customer/orders${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
@@ -231,6 +234,32 @@ export async function confirmOrderDelivery(orderId: string): Promise<{
     method: "POST",
     credentials: "include",
   });
+}
+
+export interface VerifyOrderPaymentResponse {
+  success: boolean;
+  message: string;
+  data: {
+    verified: boolean;
+    orderStatus: string;
+    paymentStatus: string | null;
+    transactionStatus?: string;
+  };
+}
+
+// Fungsi untuk memverifikasi status pembayaran pesanan secara langsung ke server
+export async function verifyOrderPayment(
+  orderId: string,
+  signal?: AbortSignal,
+): Promise<VerifyOrderPaymentResponse> {
+  return fetchJson<VerifyOrderPaymentResponse>(
+    `/api/customer/orders/${encodeURIComponent(orderId)}/verify-payment`,
+    {
+      method: "POST",
+      credentials: "include",
+      signal,
+    },
+  );
 }
 
 // Fungsi untuk mengambil informasi status pengiriman berdasarkan ID pesanan

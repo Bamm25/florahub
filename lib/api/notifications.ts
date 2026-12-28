@@ -14,6 +14,7 @@ export interface NotificationItem {
 export interface NotificationsData {
   notifications: NotificationItem[];
   unreadCount: number;
+  totalCount?: number;
   pagination?: {
     page: number;
     limit: number;

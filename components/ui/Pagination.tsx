@@ -40,7 +40,11 @@ export default function Pagination({
           type="button"
           className="btn-secondary h-10 px-3 py-0 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
           disabled={safePage <= 1 || disabled}
-          onClick={() => onPageChange(Math.max(1, safePage - 1))}
+          onClick={() => {
+            const prevPage = Math.max(1, safePage - 1);
+            if (prevPage === safePage) return;
+            onPageChange(prevPage);
+          }}
         >
           Sebelumnya
         </button>
@@ -51,7 +55,11 @@ export default function Pagination({
           type="button"
           className="btn-secondary h-10 px-3 py-0 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
           disabled={safePage >= totalPages || disabled}
-          onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
+          onClick={() => {
+            const nextPage = Math.min(totalPages, safePage + 1);
+            if (nextPage === safePage) return;
+            onPageChange(nextPage);
+          }}
         >
           Berikutnya
         </button>
@@ -66,7 +74,11 @@ export default function Pagination({
     >
       <button
         type="button"
-        onClick={() => onPageChange(Math.max(1, safePage - 1))}
+        onClick={() => {
+          const prevPage = Math.max(1, safePage - 1);
+          if (prevPage === safePage) return;
+          onPageChange(prevPage);
+        }}
         disabled={safePage <= 1 || disabled}
         aria-label="Halaman sebelumnya"
         className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50 sm:h-11 sm:w-11"
@@ -83,17 +95,23 @@ export default function Pagination({
             (page >= safePage - 1 && page <= safePage + 1);
 
           if (showPage) {
+            const isActive = safePage === page;
             return (
               <button
                 key={page}
                 type="button"
-                onClick={() => onPageChange(page)}
-                disabled={disabled}
-                aria-current={safePage === page ? "page" : undefined}
-                className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border text-xs font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:w-10 sm:text-sm ${
-                  safePage === page
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-surface hover:bg-surface-container"
+                onClick={() => {
+                  if (page === safePage) return;
+                  onPageChange(page);
+                }}
+                disabled={disabled || isActive}
+                aria-current={isActive ? "page" : undefined}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border text-xs font-medium tabular-nums transition-colors sm:h-10 sm:w-10 sm:text-sm ${
+                  isActive
+                    ? `cursor-default border-primary bg-primary text-primary-foreground ${
+                        disabled ? "opacity-50" : ""
+                      }`
+                    : "cursor-pointer border-border bg-surface hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
                 }`}
               >
                 {page}
@@ -119,7 +137,11 @@ export default function Pagination({
 
       <button
         type="button"
-        onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
+        onClick={() => {
+          const nextPage = Math.min(totalPages, safePage + 1);
+          if (nextPage === safePage) return;
+          onPageChange(nextPage);
+        }}
         disabled={safePage >= totalPages || disabled}
         aria-label="Halaman berikutnya"
         className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"

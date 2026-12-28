@@ -205,7 +205,7 @@ export const GET = withApiGuard(async (request: Request) => {
       take: 5,
     });
 
-    // Hitung jumlah pesanan yang sedang menunggu atau dalam proses
+    // Hitung jumlah pesanan lunas yang perlu diproses (belum memiliki resi pengiriman)
     const pendingOrders = await prisma.order.count({
       where: {
         items: {
@@ -215,8 +215,9 @@ export const GET = withApiGuard(async (request: Request) => {
             },
           },
         },
-        status: {
-          in: ["PENDING", "PAID", "PROCESSING"],
+        status: "PAID",
+        shipment: {
+          is: null,
         },
       },
     });

@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import Modal from "@/components/forms/Modal";
-import { Pagination } from "@/components/ui";
+import { LoadingSpinner, Pagination } from "@/components/ui";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import TabNavigation from "@/components/ui/TabNavigation";
 import DataStateWrapper from "@/components/ui/DataStateWrapper";
 import { ShipmentTable } from "@/components/florist/ShipmentTable";
@@ -76,7 +79,13 @@ interface Order {
 const SHIPMENTS_PER_PAGE = 10;
 const PAID_ORDERS_PER_PAGE = 9;
 
-export default function FloristShipmentsPage() {
+function FloristShipmentsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialSearch = searchParams.get("search") || "";
+  const initialOrderId = searchParams.get("orderId");
+  const consumedOrderIdRef = useRef<string | null>(null);
+
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [paidOrders, setPaidOrders] = useState<Order[]>([]);
   const [ordersError, setOrdersError] = useState<string | null>(null);
@@ -84,7 +93,7 @@ export default function FloristShipmentsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [shipmentsPage, setShipmentsPage] = useState(1);
   const [paidOrdersPage, setPaidOrdersPage] = useState(1);
@@ -94,6 +103,10 @@ export default function FloristShipmentsPage() {
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string>("");
+  const [pendingStatusConfirm, setPendingStatusConfirm] = useState<{
+    shipment: Shipment;
+    nextStatus: "CANCELLED" | "DELIVERED";
+  } | null>(null);
 
   const [formData, setFormData] = useState({
     courier: "",
@@ -171,16 +184,23 @@ export default function FloristShipmentsPage() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void fetchData();
-      const params = new URLSearchParams(window.location.search);
-      const targetOrderId = params.get("orderId");
-      if (targetOrderId) {
-        setActiveTab("create");
-        void openCreateModal(targetOrderId);
-      }
     }, 0);
     return () => window.clearTimeout(timer);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!initialOrderId || consumedOrderIdRef.current === initialOrderId) {
+      return;
+    }
+    consumedOrderIdRef.current = initialOrderId;
+    const timer = window.setTimeout(() => {
+      setActiveTab("create");
+      void openCreateModal(initialOrderId);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialOrderId]);
 
   const openCreateModal = async (orderId?: string) => {
     setModalMode("create");
@@ -208,6 +228,14 @@ export default function FloristShipmentsPage() {
 
   const fetchRates = async (orderId: string) => {
     setIsFetchingRates(true);
+    setFormErrors((prev) => {
+      const next = { ...prev };
+      delete next.rates;
+      delete next.submit;
+      return next;
+    });
+    setAvailableRates([]);
+    setSelectedRate("");
     try {
       const quote = await getFloristShipmentRateQuote(orderId);
       setAvailableRates(quote.rates);
@@ -215,12 +243,13 @@ export default function FloristShipmentsPage() {
       if (quote.rates.length > 0) {
         setSelectedRate(quote.rates[0].rate_id);
       } else if (quote.lockedCourier && quote.message) {
-        setFormErrors({ rates: quote.message });
+        setFormErrors((prev) => ({ ...prev, rates: quote.message! }));
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Error fetching rates";
+      const message =
+        err instanceof Error ? err.message : "Gagal mengambil tarif kurir";
 
-      setFormErrors({ rates: message });
+      setFormErrors((prev) => ({ ...prev, rates: message }));
     } finally {
       setIsFetchingRates(false);
     }
@@ -241,10 +270,55 @@ export default function FloristShipmentsPage() {
     setIsModalOpen(true);
   };
 
+  const clearOrderIdQuery = () => {
+    if (!searchParams.has("orderId")) return;
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete("orderId");
+    const qs = nextParams.toString();
+    router.replace(qs ? `/florist/shipments?${qs}` : "/florist/shipments", {
+      scroll: false,
+    });
+  };
+
   const closeModal = () => {
     setIsModalOpen(false);
     setSelectedShipment(null);
     setSelectedOrderId("");
+    clearOrderIdQuery();
+  };
+
+  const executeShipmentStatusUpdate = async (
+    shipmentId: string,
+    nextStatus: string,
+  ) => {
+    setIsSubmitting(true);
+    try {
+      await updateFloristShipment(shipmentId, {
+        status: nextStatus,
+      });
+
+      await fetchData();
+      setPendingStatusConfirm(null);
+      closeModal();
+      setActiveTab("shipments");
+    } catch (err) {
+      setPendingStatusConfirm(null);
+      if (err instanceof ApiClientError && Array.isArray(err.errors)) {
+        const fieldErrors: Record<string, string> = {};
+        err.errors.forEach(
+          (fieldErr: { path?: (string | number)[]; message: string }) => {
+            const field = fieldErr.path?.[0] || "submit";
+            fieldErrors[String(field)] = fieldErr.message;
+          },
+        );
+        setFormErrors(fieldErrors);
+        return;
+      }
+      const message = err instanceof Error ? err.message : "Unknown error";
+      setFormErrors({ submit: message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -275,7 +349,6 @@ export default function FloristShipmentsPage() {
         });
 
         await fetchData();
-        await fetchPaidOrders();
         closeModal();
         setActiveTab("shipments");
       } catch (err) {
@@ -293,33 +366,18 @@ export default function FloristShipmentsPage() {
       return;
     }
 
-    setIsSubmitting(true);
-
-    try {
-      await updateFloristShipment(selectedShipment.id, {
-        status: formData.status,
+    if (
+      (formData.status === "CANCELLED" || formData.status === "DELIVERED") &&
+      formData.status !== selectedShipment.status
+    ) {
+      setPendingStatusConfirm({
+        shipment: selectedShipment,
+        nextStatus: formData.status,
       });
-
-      await fetchData();
-      closeModal();
-      setActiveTab("shipments");
-    } catch (err) {
-      if (err instanceof ApiClientError && Array.isArray(err.errors)) {
-        const fieldErrors: Record<string, string> = {};
-        err.errors.forEach(
-          (fieldErr: { path?: (string | number)[]; message: string }) => {
-            const field = fieldErr.path?.[0] || "submit";
-            fieldErrors[String(field)] = fieldErr.message;
-          },
-        );
-        setFormErrors(fieldErrors);
-        return;
-      }
-      const message = err instanceof Error ? err.message : "Unknown error";
-      setFormErrors({ submit: message });
-    } finally {
-      setIsSubmitting(false);
+      return;
     }
+
+    await executeShipmentStatusUpdate(selectedShipment.id, formData.status);
   };
 
   const getNextStatuses = (currentStatus: string): string[] => {
@@ -369,6 +427,10 @@ export default function FloristShipmentsPage() {
     paidOrdersStart,
     paidOrdersStart + PAID_ORDERS_PER_PAGE,
   );
+
+  const shopSettingsHref = selectedOrderId
+    ? `/florist/settings/shop?returnTo=${encodeURIComponent(`/florist/shipments?orderId=${selectedOrderId}`)}`
+    : "/florist/settings/shop?returnTo=/florist/shipments";
 
   const tabs = [
     { id: "shipments", label: `Daftar Pengiriman (${shipments.length})` },
@@ -638,12 +700,81 @@ export default function FloristShipmentsPage() {
                   </span>
                 </div>
               ) : formErrors.rates ? (
-                <div className="rounded-xl border border-error/20 bg-error/5 p-3 text-sm text-error">
-                  {formErrors.rates}
+                <div
+                  role="alert"
+                  className="space-y-3 rounded-xl border border-error/25 bg-error/5 p-4 text-xs"
+                >
+                  <div className="space-y-1">
+                    <p className="font-semibold text-error">
+                      {formErrors.rates}
+                    </p>
+                    <p className="leading-relaxed text-muted-foreground">
+                      Tombol penerbitan resi dinonaktifkan sementara karena tarif
+                      live untuk
+                      {lockedCourier
+                        ? ` kurir pilihan customer (${lockedCourier.courier.toUpperCase()} · ${lockedCourier.service.toUpperCase()})`
+                        : " layanan kurir"}{" "}
+                      sedang tidak tersedia. Coba hitung ulang beberapa saat lagi
+                      atau periksa alamat penjemputan toko Anda.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isFetchingRates || !selectedOrderId}
+                      onClick={() => void fetchRates(selectedOrderId)}
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                    >
+                      <span>Coba Lagi</span>
+                    </button>
+                    {/alamat|kode pos|toko|florist|pickup/i.test(
+                      formErrors.rates,
+                    ) && (
+                      <Link
+                        href={shopSettingsHref}
+                        className="inline-flex min-h-9 items-center justify-center rounded-sm border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+                      >
+                        Atur Alamat Toko
+                      </Link>
+                    )}
+                  </div>
                 </div>
               ) : availableRates.length === 0 ? (
-                <div className="rounded-xl border border-warning/20 bg-warning/5 p-4 text-sm text-warning">
-                  Tidak ada kurir tersedia. Pastikan alamat toko florist dan alamat customer sudah dilengkapi kode pos.
+                <div
+                  role="status"
+                  className="space-y-3 rounded-xl border border-warning/25 bg-warning/5 p-4 text-xs"
+                >
+                  <div className="space-y-1">
+                    <p className="font-semibold text-warning">
+                      Tarif kurir belum tersedia saat ini.
+                    </p>
+                    <p className="leading-relaxed text-muted-foreground">
+                      Tombol penerbitan resi dinonaktifkan sementara karena tarif
+                      live untuk
+                      {lockedCourier
+                        ? ` kurir pilihan customer (${lockedCourier.courier.toUpperCase()} · ${lockedCourier.service.toUpperCase()})`
+                        : " layanan kurir"}{" "}
+                      tidak ditemukan. Coba hitung ulang beberapa saat lagi atau
+                      pastikan alamat penjemputan toko dan alamat customer sudah
+                      dilengkapi kode pos.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isFetchingRates || !selectedOrderId}
+                      onClick={() => void fetchRates(selectedOrderId)}
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                    >
+                      <span>Coba Lagi</span>
+                    </button>
+                    <Link
+                      href={shopSettingsHref}
+                      className="inline-flex min-h-9 items-center justify-center rounded-sm border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+                    >
+                      Atur Alamat Toko
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
@@ -736,6 +867,51 @@ export default function FloristShipmentsPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingStatusConfirm)}
+        onClose={() => {
+          if (!isSubmitting) setPendingStatusConfirm(null);
+        }}
+        onConfirm={() => {
+          if (!pendingStatusConfirm) return;
+          return executeShipmentStatusUpdate(
+            pendingStatusConfirm.shipment.id,
+            pendingStatusConfirm.nextStatus,
+          );
+        }}
+        title={
+          pendingStatusConfirm?.nextStatus === "CANCELLED"
+            ? "Batalkan Pengiriman & Pesanan?"
+            : "Tandai Pengiriman Selesai?"
+        }
+        description={
+          pendingStatusConfirm?.nextStatus === "CANCELLED"
+            ? `Membatalkan pengiriman untuk pesanan #${pendingStatusConfirm.shipment.order.orderNumber} akan membatalkan pengiriman sekaligus pesanan customer yang sudah lunas secara permanen dan tidak dapat dikembalikan.`
+            : pendingStatusConfirm
+              ? `Tandai pengiriman pesanan #${pendingStatusConfirm.shipment.order.orderNumber} telah diterima customer? Status selesai tidak dapat diubah kembali.`
+              : ""
+        }
+        confirmLabel={
+          pendingStatusConfirm?.nextStatus === "CANCELLED"
+            ? "Ya, Batalkan Permanen"
+            : "Ya, Tandai Diterima"
+        }
+        variant={
+          pendingStatusConfirm?.nextStatus === "CANCELLED"
+            ? "danger"
+            : "default"
+        }
+        loading={isSubmitting}
+      />
     </div>
+  );
+}
+
+export default function FloristShipmentsPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner message="Memuat pengiriman..." />}>
+      <FloristShipmentsContent />
+    </Suspense>
   );
 }

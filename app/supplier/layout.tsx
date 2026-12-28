@@ -26,6 +26,10 @@ const navigationSections = [
       { name: "Panen & Pre-order", href: "/supplier/harvest-announcements" },
     ],
   },
+  {
+    title: "Kebun",
+    items: [{ name: "Pengaturan", href: "/supplier/settings" }],
+  },
 ];
 
 export default function SupplierLayout({
@@ -37,6 +41,7 @@ export default function SupplierLayout({
   const router = useRouter();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [liveSupplierName, setLiveSupplierName] = useState<string | null>(null);
   const unreadCount = useUnreadNotificationCount(status, pathname);
 
   const activeNavItem = navigationSections
@@ -60,6 +65,24 @@ export default function SupplierLayout({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    const handleProfileUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ name?: string }>).detail;
+      if (detail?.name?.trim()) {
+        setLiveSupplierName(detail.name.trim());
+      }
+    };
+    window.addEventListener(
+      "florahub:supplier-profile-updated",
+      handleProfileUpdated,
+    );
+    return () =>
+      window.removeEventListener(
+        "florahub:supplier-profile-updated",
+        handleProfileUpdated,
+      );
+  }, []);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -90,7 +113,8 @@ export default function SupplierLayout({
     return null;
   }
 
-  const displaySupplierName = session?.user?.name || "Kebun Mitra Supplier";
+  const displaySupplierName =
+    liveSupplierName || session?.user?.name || "Kebun Mitra Supplier";
 
   return (
     <div className="flex min-h-dvh bg-surface-dim">

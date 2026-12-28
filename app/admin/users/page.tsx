@@ -19,7 +19,8 @@ import { formatDate } from "@/lib/utils/formatters";
 import { maskEmail } from "@/lib/utils/masking";
 import { Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
-import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 const roleFilters = [
   { id: "ALL", label: "Semua" },
@@ -29,6 +30,21 @@ const roleFilters = [
   { id: "ADMIN", label: "Admin" },
 ];
 
+type AccountStatusFilter = "ALL" | "active" | "inactive";
+
+const accountStatusFilters: Array<{ id: AccountStatusFilter; label: string }> = [
+  { id: "ALL", label: "Semua" },
+  { id: "active", label: "Aktif" },
+  { id: "inactive", label: "Nonaktif" },
+];
+
+const validRoleIds = new Set(roleFilters.map((item) => item.id));
+
+function parsePositivePage(raw: string | null): number {
+  const num = Number(raw);
+  return Number.isInteger(num) && num >= 1 ? num : 1;
+}
+
 const roleLabels: Record<AdminUserRole, string> = {
   ADMIN: "Admin",
   CUSTOMER: "Pelanggan",
@@ -36,18 +52,43 @@ const roleLabels: Record<AdminUserRole, string> = {
   SUPPLIER: "Supplier",
 };
 
-const reasons: Array<{ code: AdminUserStatusReason; label: string }> = [
-  { code: "POLICY_VIOLATION", label: "Pelanggaran kebijakan" },
-  { code: "USER_REQUEST", label: "Permintaan pengguna" },
-  { code: "ACCOUNT_RECOVERY", label: "Pemulihan akun" },
-];
+const deactivateReasons: Array<{ code: AdminUserStatusReason; label: string }> =
+  [
+    { code: "POLICY_VIOLATION", label: "Pelanggaran kebijakan" },
+    { code: "USER_REQUEST", label: "Permintaan pengguna" },
+  ];
 
-export default function AdminUsersPage() {
+const reactivateReasons: Array<{ code: AdminUserStatusReason; label: string }> =
+  [
+    { code: "ACCOUNT_RECOVERY", label: "Pemulihan akun" },
+    { code: "USER_REQUEST", label: "Permintaan pengguna" },
+  ];
+
+function getDefaultReason(isActive: boolean): AdminUserStatusReason {
+  return isActive ? "POLICY_VIOLATION" : "ACCOUNT_RECOVERY";
+}
+
+function AdminUsersContent() {
   const { data: session } = useSession();
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [role, setRole] = useState("ALL");
-  const [page, setPage] = useState(1);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const initialSearch = searchParams.get("search")?.trim() ?? "";
+  const [query, setQuery] = useState(() => initialSearch);
+  const [search, setSearch] = useState(() => initialSearch);
+  const [role, setRole] = useState(() => {
+    const rawRole = searchParams.get("role")?.trim().toUpperCase();
+    return rawRole && validRoleIds.has(rawRole) ? rawRole : "ALL";
+  });
+  const [statusFilter, setStatusFilter] = useState<AccountStatusFilter>(() => {
+    const rawStatus = searchParams.get("status")?.trim().toLowerCase();
+    if (rawStatus === "active" || rawStatus === "inactive") return rawStatus;
+    return "ALL";
+  });
+  const [page, setPage] = useState(() =>
+    parsePositivePage(searchParams.get("page")),
+  );
   const [data, setData] = useState<AdminUsersPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -59,6 +100,21 @@ export default function AdminUsersPage() {
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const currentUserId = (session?.user as { id?: string } | undefined)?.id;
+
+  // Sinkronisasi state filter ke URL query string
+  useEffect(() => {
+    const nextParams = new URLSearchParams();
+    if (role !== "ALL") nextParams.set("role", role);
+    if (statusFilter !== "ALL") nextParams.set("status", statusFilter);
+    if (search) nextParams.set("search", search);
+    if (page > 1) nextParams.set("page", String(page));
+
+    const nextQuery = nextParams.toString();
+    if (nextQuery !== searchParams.toString()) {
+      const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
+      router.replace(nextUrl, { scroll: false });
+    }
+  }, [role, statusFilter, search, page, pathname, router, searchParams]);
 
   useEffect(() => {
     if (query.trim() === search) return;
@@ -89,11 +145,22 @@ export default function AdminUsersPage() {
           {
             page,
             role: role === "ALL" ? undefined : (role as AdminUserRole),
+            isActive:
+              statusFilter === "active"
+                ? true
+                : statusFilter === "inactive"
+                  ? false
+                  : undefined,
             search,
           },
           controller.signal,
         );
         if (!controller.signal.aborted) {
+          const safeTotalPages = Math.max(1, result.pagination.totalPages);
+          if (result.pagination.total > 0 && page > safeTotalPages) {
+            setPage(safeTotalPages);
+            return;
+          }
           setData(result);
           setError(null);
           setLoading(false);
@@ -113,7 +180,7 @@ export default function AdminUsersPage() {
       }
     });
     return () => controller.abort();
-  }, [page, role, search, query, refreshKey]);
+  }, [page, role, statusFilter, search, query, refreshKey]);
 
   async function confirmStatusChange(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -176,12 +243,41 @@ export default function AdminUsersPage() {
           filters={roleFilters}
           activeFilter={role}
           onChange={(nextRole) => {
+            if (nextRole === role && page === 1) return;
             setData(null);
             setRole(nextRole);
             setPage(1);
             setLoading(true);
           }}
         />
+        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3.5">
+          <span className="text-xs font-semibold text-muted-foreground">
+            Status:
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {accountStatusFilters.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={statusFilter === item.id}
+                onClick={() => {
+                  if (item.id === statusFilter) return;
+                  setData(null);
+                  setStatusFilter(item.id);
+                  setPage(1);
+                  setLoading(true);
+                }}
+                className={`min-h-9 rounded-sm px-3 py-1 text-xs font-medium transition-colors sm:min-h-8 ${
+                  statusFilter === item.id
+                    ? "bg-primary font-semibold text-primary-foreground"
+                    : "border border-border bg-surface-container-low text-muted-foreground hover:bg-surface-container hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       {notice && (
@@ -228,7 +324,7 @@ export default function AdminUsersPage() {
             {data.users.length === 0 ? (
               <EmptyState
                 title="Tidak ada akun yang sesuai"
-                description="Ubah kata kunci pencarian atau filter peran."
+                description="Ubah kata kunci pencarian, filter peran, atau status akun."
               />
             ) : (
               <section className="space-y-3">
@@ -317,7 +413,7 @@ export default function AdminUsersPage() {
                                   className="inline-flex min-h-10 items-center rounded-sm border border-border bg-surface-container-low px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
                                   onClick={() => {
                                     setSelected(user);
-                                    setReason("");
+                                    setReason(getDefaultReason(user.isActive));
                                     setActionError(null);
                                   }}
                                 >
@@ -381,7 +477,7 @@ export default function AdminUsersPage() {
                           disabled={saving}
                           onClick={() => {
                             setSelected(user);
-                            setReason("");
+                            setReason(getDefaultReason(user.isActive));
                             setActionError(null);
                           }}
                           className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
@@ -402,6 +498,7 @@ export default function AdminUsersPage() {
               totalPages={Math.max(1, data.pagination.totalPages)}
               disabled={loading || refreshing}
               onPageChange={(nextPage) => {
+                if (nextPage === page) return;
                 setData(null);
                 setPage(nextPage);
                 setLoading(true);
@@ -493,8 +590,10 @@ export default function AdminUsersPage() {
                 disabled={saving}
                 className="input-field mt-1.5"
               >
-                <option value="">Pilih alasan</option>
-                {reasons.map((item) => (
+                {(selected.isActive
+                  ? deactivateReasons
+                  : reactivateReasons
+                ).map((item) => (
                   <option key={item.code} value={item.code}>
                     {item.label}
                   </option>
@@ -514,5 +613,19 @@ export default function AdminUsersPage() {
         )}
       </Modal>
     </div>
+  );
+}
+
+export default function AdminUsersPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="surface-panel py-14">
+          <LoadingSpinner message="Memuat daftar pengguna..." />
+        </div>
+      }
+    >
+      <AdminUsersContent />
+    </Suspense>
   );
 }

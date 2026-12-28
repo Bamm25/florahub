@@ -263,6 +263,7 @@ export const POST = withApiGuard(async (req: NextRequest) => {
         type: "SHIPMENT_UPDATE",
         title: "Pesanan Sedang Diproses",
         message: `Pesanan #${order.orderNumber} sedang dipersiapkan oleh ${florist.name}`,
+        link: `/orders/${order.id}/tracking`,
       },
     });
 

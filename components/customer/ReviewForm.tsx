@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { Star, AlertCircle } from "lucide-react";
 import { createProductReview, checkProductPurchase, type CheckPurchaseStatus } from "@/lib/api/products";
 import { useSession } from "next-auth/react";
@@ -17,9 +18,13 @@ export default function ReviewForm({
   productId,
   onReviewSubmitted,
 }: ReviewFormProps) {
-  const { status } = useSession();
+  const pathname = usePathname();
+  const { data: session, status } = useSession();
+  const userRole = session?.user?.role;
   const [purchaseStatus, setPurchaseStatus] = useState<CheckPurchaseStatus | null>(null);
   const [isCheckingPurchase, setIsCheckingPurchase] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const [checkAttempt, setCheckAttempt] = useState(0);
   const [rating, setRating] = useState(5);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -28,9 +33,9 @@ export default function ReviewForm({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  // Check apakah user sudah beli produk ini setelah login
+  // Check apakah user sudah beli produk ini setelah login sebagai customer
   useEffect(() => {
-    if (status !== "authenticated") {
+    if (status !== "authenticated" || (userRole && userRole !== "CUSTOMER")) {
       return;
     }
 
@@ -39,12 +44,24 @@ export default function ReviewForm({
     async function check() {
       try {
         setIsCheckingPurchase(true);
+        setCheckError(null);
         const data = await checkProductPurchase(productId, controller.signal);
         if (!controller.signal.aborted) {
           setPurchaseStatus(data);
         }
-      } catch {
-        // Abaikan error pengecekan ulasan latar belakang
+      } catch (error) {
+        if (
+          controller.signal.aborted ||
+          (error instanceof Error && error.name === "AbortError")
+        ) {
+          return;
+        }
+        setPurchaseStatus(null);
+        setCheckError(
+          error instanceof Error && error.message
+            ? error.message
+            : "Gagal memeriksa status pembelian. Silakan coba lagi.",
+        );
       } finally {
         if (!controller.signal.aborted) {
           setIsCheckingPurchase(false);
@@ -57,14 +74,18 @@ export default function ReviewForm({
     return () => {
       controller.abort();
     };
-  }, [status, productId]);
+  }, [status, userRole, productId, checkAttempt]);
 
   if (status === "unauthenticated") {
+    const loginHref =
+      pathname && pathname.startsWith("/") && !pathname.startsWith("/auth")
+        ? `/auth/login?callbackUrl=${encodeURIComponent(`${pathname}#ulasan`)}`
+        : "/auth/login";
     return (
       <div className="rounded-2xl border border-border bg-card p-6 text-center">
         <p className="text-sm text-muted-foreground">
           <Link
-            href="/auth/login"
+            href={loginHref}
             className="font-semibold text-primary underline-offset-4 hover:underline"
           >
             Masuk
@@ -75,7 +96,11 @@ export default function ReviewForm({
     );
   }
 
-  if (isCheckingPurchase) {
+  if (userRole && userRole !== "CUSTOMER") {
+    return null;
+  }
+
+  if (status === "loading" || isCheckingPurchase) {
     return (
       <div className="rounded-2xl border border-border bg-card p-6 text-center" role="status">
         <p className="text-sm text-muted-foreground">Memeriksa status pesanan...</p>
@@ -83,7 +108,32 @@ export default function ReviewForm({
     );
   }
 
-  if (purchaseStatus && !purchaseStatus.canReview) {
+  if (checkError) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/30 bg-error/10 p-4 text-sm text-error sm:p-5"
+      >
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p className="min-w-0 break-words font-medium">{checkError}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setCheckAttempt((prev) => prev + 1)}
+          className="inline-flex min-h-10 shrink-0 items-center rounded-xl border border-error/30 bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/40"
+        >
+          Coba Lagi
+        </button>
+      </div>
+    );
+  }
+
+  if (!purchaseStatus) {
+    return null;
+  }
+
+  if (!purchaseStatus.canReview) {
     return (
       <div className="rounded-2xl border border-border bg-card p-5">
         <p className="text-sm font-semibold text-foreground">

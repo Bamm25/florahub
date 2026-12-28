@@ -77,6 +77,14 @@ export default function OrderTrackingPage({
           if (!signal?.aborted) {
             setShipment(shipRes.data.shipment);
             setTrackingDetails(shipRes.data.tracking ?? null);
+            const syncedOrderStatus = shipRes.data.orderStatus;
+            if (syncedOrderStatus) {
+              setOrder((prev) =>
+                prev && prev.status !== syncedOrderStatus
+                  ? { ...prev, status: syncedOrderStatus }
+                  : prev,
+              );
+            }
           }
         } catch {
           if (!signal?.aborted) {
@@ -202,14 +210,35 @@ export default function OrderTrackingPage({
     );
   }
 
-  const courierDisplayName = shipment?.courier
-    ? shipment.courier.toUpperCase()
+  const normalizedShipmentCourier =
+    shipment?.courier && shipment.courier.trim().toLowerCase() !== "default"
+      ? shipment.courier.trim()
+      : null;
+  const normalizedOrderCourier =
+    order.shippingCourier &&
+    order.shippingCourier.trim().toLowerCase() !== "default"
+      ? order.shippingCourier.trim()
+      : null;
+  const resolvedCourier = normalizedShipmentCourier ?? normalizedOrderCourier;
+  const resolvedService =
+    (normalizedShipmentCourier ? shipment?.service : null) ||
+    order.shippingService ||
+    null;
+
+  const courierDisplayName = resolvedCourier
+    ? resolvedCourier.toUpperCase()
     : "Menunggu penugasan kurir";
 
-  const createdDate = new Date(order.createdAt);
+  const baseDate = new Date(shipment?.shippedAt || order.createdAt);
   const estDays = shipment?.estimatedDays || 2;
-  const estimatedArrival = new Date(createdDate);
-  estimatedArrival.setDate(createdDate.getDate() + estDays);
+  const estimatedArrival = new Date(baseDate);
+  estimatedArrival.setDate(baseDate.getDate() + estDays);
+
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const arrivalDayStart = new Date(estimatedArrival);
+  arrivalDayStart.setHours(0, 0, 0, 0);
+  const isEstimatedArrivalPast = arrivalDayStart.getTime() < todayStart.getTime();
 
   const formattedEstArrival = estimatedArrival.toLocaleDateString("id-ID", {
     weekday: "long",
@@ -220,6 +249,7 @@ export default function OrderTrackingPage({
   const isCancelled =
     order.status === "CANCELLED" ||
     shipment?.status === "CANCELLED";
+  const isUnpaidPending = order.status === "PENDING" && !isCancelled;
   const isDelivered =
     order.status === "DELIVERED" || shipment?.status === "DELIVERED";
   const isShipped =
@@ -312,8 +342,12 @@ export default function OrderTrackingPage({
               >
                 {isCancelled ? (
                   "Pesanan Dibatalkan"
+                ) : isUnpaidPending ? (
+                  "Menunggu Pembayaran"
                 ) : isDelivered ? (
                   "Pesanan Telah Tiba"
+                ) : isEstimatedArrivalPast ? (
+                  isShipped ? "Sedang dalam perjalanan" : "Dalam proses pengiriman"
                 ) : (
                   <>
                     Estimasi tiba{" "}
@@ -326,10 +360,23 @@ export default function OrderTrackingPage({
               <p className="mt-2 break-words text-xs text-white/70 sm:text-sm">
                 <span className="break-all font-mono">#{order.orderNumber}</span> ·{" "}
                 {courierDisplayName}
+                {resolvedCourier && resolvedService
+                  ? ` (${resolvedService})`
+                  : ""}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              {isUnpaidPending && (
+                <Link
+                  href={`/orders/${orderId}`}
+                  className="btn-primary h-11 px-4 py-0 text-xs font-semibold sm:text-sm"
+                >
+                  <span>Bayar di Rincian Pesanan</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              )}
+
               {canConfirmDelivery && (
                 <button
                   type="button"
@@ -370,7 +417,7 @@ export default function OrderTrackingPage({
           </div>
 
           {/* 3-Step Shipping Progress Track */}
-          {!isCancelled && (
+          {!isCancelled && !isUnpaidPending && (
             <TrackingProgressTrack
               steps={TRACKING_STEPS}
               activeStepIndex={activeStepIndex}
@@ -385,25 +432,78 @@ export default function OrderTrackingPage({
       {/* Grid 2 Kolom: Detail Kurir/Alamat & Timeline */}
       <div className="container-custom pt-8 sm:pt-10">
         <div aria-live="polite">
-          {confirmFeedback && (
+          {isUnpaidPending && (
             <div
-              role={confirmFeedback.type === "error" ? "alert" : "status"}
-              className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
-                confirmFeedback.type === "error"
-                  ? "border-error/30 bg-error/10 text-error"
-                  : "border-primary/30 bg-primary/10 text-foreground"
-              }`}
+              role="status"
+              className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm text-foreground sm:px-5"
             >
-              <span className="min-w-0 flex-1">{confirmFeedback.message}</span>
-              <button
-                type="button"
-                onClick={() => setConfirmFeedback(null)}
-                className="min-h-9 shrink-0 px-1 text-xs font-semibold underline"
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">
+                  Menunggu Pembayaran
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Selesaikan pembayaran terlebih dahulu agar florist dapat
+                  merangkai dan mengirim pesanan Anda.
+                </p>
+              </div>
+              <Link
+                href={`/orders/${orderId}`}
+                className="btn-primary h-10 shrink-0 px-4 py-0 text-xs font-semibold sm:text-sm"
               >
-                Tutup
-              </button>
+                <span>Bayar di Rincian Pesanan</span>
+                <span aria-hidden="true">→</span>
+              </Link>
             </div>
           )}
+
+          {isDelivered && !isCancelled && (
+            <div
+              role="status"
+              className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-success/30 bg-success/10 p-4 text-sm text-foreground sm:px-5"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">
+                  {confirmFeedback?.type === "success"
+                    ? "Pesanan dikonfirmasi diterima"
+                    : "Pesanan telah sampai"}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Bagikan pengalaman Anda dengan menulis ulasan untuk produk
+                  yang dibeli.
+                </p>
+              </div>
+              <Link
+                href={`/orders/${orderId}`}
+                className="btn-primary h-10 shrink-0 px-4 py-0 text-xs font-semibold sm:text-sm"
+              >
+                <span>Lihat Rincian &amp; Tulis Ulasan</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          )}
+
+          {confirmFeedback &&
+            (confirmFeedback.type === "error" || !isDelivered) && (
+              <div
+                role={confirmFeedback.type === "error" ? "alert" : "status"}
+                className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+                  confirmFeedback.type === "error"
+                    ? "border-error/30 bg-error/10 text-error"
+                    : "border-primary/30 bg-primary/10 text-foreground"
+                }`}
+              >
+                <span className="min-w-0 flex-1">
+                  {confirmFeedback.message}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setConfirmFeedback(null)}
+                  className="min-h-9 shrink-0 px-1 text-xs font-semibold underline"
+                >
+                  Tutup
+                </button>
+              </div>
+            )}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-8 xl:gap-12">
@@ -424,9 +524,9 @@ export default function OrderTrackingPage({
                   <dt className="text-xs text-muted-foreground">Kurir</dt>
                   <dd className="mt-0.5 break-words font-semibold text-foreground">
                     {courierDisplayName}
-                    {shipment?.service ? (
+                    {resolvedCourier && resolvedService ? (
                       <span className="ml-1.5 font-normal text-muted-foreground">
-                        ({shipment.service})
+                        ({resolvedService})
                       </span>
                     ) : null}
                   </dd>

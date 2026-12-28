@@ -277,8 +277,14 @@ export default function FloristProductsPage() {
         modalMode === "edit" ? selectedProduct?.id : undefined,
       );
 
-      await fetchProducts();
+      const successMessage =
+        modalMode === "create"
+          ? "Produk berhasil ditambahkan."
+          : "Produk berhasil diperbarui.";
+      await fetchProducts(true);
       closeModal();
+      setActionError(null);
+      setActionSuccess(successMessage);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unknown error";
       setFormErrors({ submit: message });
@@ -296,6 +302,7 @@ export default function FloristProductsPage() {
     try {
       await deleteFloristProduct(pendingDeleteProductId);
       await fetchProducts(true);
+      setActionSuccess("Produk berhasil dihapus.");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unknown error";
       setActionError("Gagal menghapus produk: " + message);
@@ -307,6 +314,13 @@ export default function FloristProductsPage() {
 
   const handleFormChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormErrors((prev) => {
+      if (!prev[field] && !prev.submit) return prev;
+      const next = { ...prev };
+      delete next[field];
+      delete next.submit;
+      return next;
+    });
   };
 
   const filterProduct = (product: Product) => {
@@ -482,6 +496,12 @@ export default function FloristProductsPage() {
           onClose={() => {
             setIsProduceModalOpen(false);
             setSelectedProductForProduce(null);
+          }}
+          onOpenBOM={() => {
+            const targetProduct = selectedProductForProduce;
+            setIsProduceModalOpen(false);
+            setSelectedProductForProduce(null);
+            openComponentsModal(targetProduct);
           }}
           onSuccess={(message) => {
             setActionError(null);

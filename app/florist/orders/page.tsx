@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { Suspense, useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   LoadingSpinner,
   ErrorState,
@@ -49,20 +50,30 @@ const ORDERS_PER_PAGE = 10;
 
 const ORDER_STATUS_FILTERS = [
   { value: "ALL", label: "Semua" },
+  { value: "PENDING", label: "Menunggu Bayar" },
   { value: "PAID", label: "Perlu Diproses" },
   { value: "PROCESSING", label: "Sedang Dirakit" },
-  { value: "READY_TO_SHIP", label: "Siap Dikirim" },
   { value: "SHIPPED", label: "Dalam Pengiriman" },
   { value: "DELIVERED", label: "Selesai" },
   { value: "CANCELLED", label: "Dibatalkan" },
 ] as const;
 
+const VALID_ORDER_STATUS_FILTERS = new Set<string>(
+  ORDER_STATUS_FILTERS.map((f) => f.value),
+);
+
 // Halaman pengelolaan daftar pesanan masuk untuk toko florist
-export default function FloristOrdersPage() {
+function FloristOrdersContent() {
+  const searchParams = useSearchParams();
+  const initialStatusParam = (searchParams.get("status") || "").toUpperCase();
+  const initialStatus = VALID_ORDER_STATUS_FILTERS.has(initialStatusParam)
+    ? initialStatusParam
+    : "ALL";
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -97,10 +108,45 @@ export default function FloristOrdersPage() {
     };
   }, [refreshKey]);
 
+  const matchesOrderStatusFilter = (order: Order, filterValue: string) => {
+    if (filterValue === "ALL") return true;
+    if (filterValue === "CANCELLED") {
+      return order.status === "CANCELLED";
+    }
+    if (order.status === "CANCELLED") {
+      return false;
+    }
+    if (filterValue === "DELIVERED") {
+      return (
+        order.status === "DELIVERED" || order.shipment?.status === "DELIVERED"
+      );
+    }
+    if (order.status === "DELIVERED" || order.shipment?.status === "DELIVERED") {
+      return false;
+    }
+    if (filterValue === "SHIPPED") {
+      return (
+        order.status === "SHIPPED" || order.shipment?.status === "SHIPPED"
+      );
+    }
+    if (order.status === "SHIPPED" || order.shipment?.status === "SHIPPED") {
+      return false;
+    }
+    if (filterValue === "PAID") {
+      return order.status === "PAID" && !order.shipment;
+    }
+    if (filterValue === "PROCESSING") {
+      return (
+        order.status === "PROCESSING" ||
+        order.status === "READY_TO_SHIP" ||
+        (order.status === "PAID" && Boolean(order.shipment))
+      );
+    }
+    return order.status === filterValue;
+  };
+
   const filteredOrders = orders.filter((order) => {
-    const matchesStatus =
-      statusFilter === "ALL" ||
-      order.status === statusFilter;
+    const matchesStatus = matchesOrderStatusFilter(order, statusFilter);
     const query = searchQuery.toLowerCase();
     const matchesSearch =
       searchQuery === "" ||
@@ -140,8 +186,7 @@ export default function FloristOrdersPage() {
   };
 
   const getFulfillmentStatusBadge = (order: Order) => {
-    const effectiveStatus = order.shipment?.status || order.status;
-    const badges: Record<string, { label: string; className: string }> = {
+    const orderBadges: Record<string, { label: string; className: string }> = {
       PENDING: {
         label: "Menunggu Bayar",
         className: "bg-surface-container-low text-muted-foreground border-border",
@@ -171,10 +216,49 @@ export default function FloristOrdersPage() {
         className: "bg-error/10 text-error border-error/25",
       },
     };
-    const badge = badges[effectiveStatus] || {
-      label: effectiveStatus,
-      className: "bg-surface-container-low text-muted-foreground border-border",
+
+    const shipmentBadges: Record<string, { label: string; className: string }> = {
+      PENDING: {
+        label: "Menunggu Penjemputan",
+        className: "bg-info/10 text-info border-info/25",
+      },
+      PROCESSING: {
+        label: "Sedang Dirakit",
+        className: "bg-info/10 text-info border-info/25",
+      },
+      READY_TO_SHIP: {
+        label: "Siap Dikirim",
+        className: "bg-primary/10 text-primary border-primary/20",
+      },
+      SHIPPED: {
+        label: "Dalam Pengiriman",
+        className: "bg-info/10 text-info border-info/25",
+      },
+      DELIVERED: {
+        label: "Selesai",
+        className: "bg-success/10 text-success border-success/20",
+      },
+      CANCELLED: {
+        label: "Dibatalkan",
+        className: "bg-error/10 text-error border-error/25",
+      },
     };
+
+    const badge =
+      order.status === "CANCELLED"
+        ? orderBadges.CANCELLED
+        : order.shipment
+          ? shipmentBadges[order.shipment.status] || {
+              label: order.shipment.status,
+              className:
+                "bg-surface-container-low text-muted-foreground border-border",
+            }
+          : orderBadges[order.status] || {
+              label: order.status,
+              className:
+                "bg-surface-container-low text-muted-foreground border-border",
+            };
+
     return (
       <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badge.className}`}>
         {badge.label}
@@ -192,7 +276,7 @@ export default function FloristOrdersPage() {
 
   const getFilterCount = (filterValue: string) => {
     if (filterValue === "ALL") return orders.length;
-    return orders.filter((o) => o.status === filterValue).length;
+    return orders.filter((o) => matchesOrderStatusFilter(o, filterValue)).length;
   };
 
   return (
@@ -545,5 +629,13 @@ export default function FloristOrdersPage() {
         );
       })()}
     </div>
+  );
+}
+
+export default function FloristOrdersPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner message="Memuat daftar pesanan..." />}>
+      <FloristOrdersContent />
+    </Suspense>
   );
 }

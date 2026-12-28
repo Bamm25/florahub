@@ -79,13 +79,22 @@ export interface AdminUsersPage {
 }
 
 export async function fetchAdminUsers(
-  filters: { page?: number; limit?: number; role?: AdminUserRole; search?: string } = {},
+  filters: {
+    page?: number;
+    limit?: number;
+    role?: AdminUserRole;
+    isActive?: boolean;
+    search?: string;
+  } = {},
   signal?: AbortSignal,
 ): Promise<AdminUsersPage> {
   const params = new URLSearchParams();
   params.set("page", String(filters.page ?? 1));
   params.set("limit", String(filters.limit ?? 20));
   if (filters.role) params.set("role", filters.role);
+  if (filters.isActive !== undefined) {
+    params.set("isActive", String(filters.isActive));
+  }
   if (filters.search?.trim()) params.set("search", filters.search.trim());
 
   const result = await fetchJson<{ success: boolean; data: AdminUsersPage }>(
@@ -264,6 +273,7 @@ export async function fetchAdminOrders(
     limit?: number;
     status?: AdminOrderStatus;
     isPreorder?: boolean;
+    anomalyOnly?: boolean;
     search?: string;
   } = {},
   signal?: AbortSignal,
@@ -274,6 +284,9 @@ export async function fetchAdminOrders(
   if (params.status) query.set("status", params.status);
   if (params.isPreorder !== undefined) {
     query.set("isPreorder", String(params.isPreorder));
+  }
+  if (params.anomalyOnly) {
+    query.set("anomalyOnly", "true");
   }
   if (params.search?.trim()) query.set("search", params.search.trim());
 
@@ -299,6 +312,7 @@ export async function fetchAdminSupplyOrders(
     page?: number;
     limit?: number;
     status?: string;
+    anomalyOnly?: boolean;
     search?: string;
   } = {},
   signal?: AbortSignal,
@@ -308,6 +322,9 @@ export async function fetchAdminSupplyOrders(
   query.set("page", String(params.page ?? 1));
   query.set("limit", String(params.limit ?? 20));
   if (params.status) query.set("status", params.status);
+  if (params.anomalyOnly) {
+    query.set("anomalyOnly", "true");
+  }
   if (params.search?.trim()) query.set("search", params.search.trim());
 
   const result = await fetchJson<{
@@ -413,6 +430,7 @@ export async function fetchAdminAuditLogs(
 }
 
 export type AdminCouponType = "PERCENTAGE" | "FIXED" | "FREE_SHIPPING";
+export type AdminCouponStatus = "ACTIVE" | "EXPIRED" | "INACTIVE";
 
 export interface AdminCouponItem {
   id: string;
@@ -490,12 +508,13 @@ export interface AdminCategoryMutationInput {
   isActive?: boolean;
 }
 
-// Mengambil daftar kupon promosi dengan filter tipe, status aktif, dan pencarian
+// Mengambil daftar kupon promosi dengan filter tipe, status, status aktif, dan pencarian
 export async function fetchAdminCoupons(
   params: {
     page?: number;
     limit?: number;
     type?: AdminCouponType;
+    status?: AdminCouponStatus;
     isActive?: boolean;
     search?: string;
   } = {},
@@ -505,6 +524,7 @@ export async function fetchAdminCoupons(
   query.set("page", String(params.page ?? 1));
   query.set("limit", String(params.limit ?? 20));
   if (params.type) query.set("type", params.type);
+  if (params.status) query.set("status", params.status);
   if (params.isActive !== undefined) {
     query.set("isActive", String(params.isActive));
   }

@@ -240,6 +240,7 @@ components:
             - DELIVERED
             - CANCELLED
         isPreorder: {}
+        anomalyOnly: {}
         search:
           type: string
           maxLength: 100
@@ -288,6 +289,7 @@ components:
           maximum: 100
         status:
           type: string
+        anomalyOnly: {}
         search:
           type: string
           maxLength: 100
@@ -315,6 +317,7 @@ components:
             - SUPPLIER
             - FLORIST
             - CUSTOMER
+        isActive: {}
         search:
           type: string
           maxLength: 100
@@ -779,6 +782,58 @@ components:
         - unit
         - pricePerUnit
         - quantity
+    createSupplierAddressSchema:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 50
+        recipientName:
+          type: string
+          minLength: 3
+          maxLength: 200
+        phone:
+          type: string
+          pattern: ^0\d{9,13}$
+        fullAddress:
+          type: string
+          minLength: 10
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+        province:
+          type: string
+          minLength: 1
+          maxLength: 100
+        postalCode:
+          type: string
+          pattern: ^\d{5}$
+        latitude:
+          anyOf:
+            - type: number
+              minimum: -90
+              maximum: 90
+            - type: 'null'
+        longitude:
+          anyOf:
+            - type: number
+              minimum: -180
+              maximum: 180
+            - type: 'null'
+        isDefault:
+          default: false
+          type: boolean
+      required:
+        - label
+        - recipientName
+        - phone
+        - fullAddress
+        - city
+        - province
+        - postalCode
+        - isDefault
     forgotPasswordSchema:
       type: object
       properties:
@@ -1228,6 +1283,61 @@ components:
             - type: 'null'
         isAvailable:
           type: boolean
+    updateSupplierAddressSchema:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 50
+        recipientName:
+          type: string
+          minLength: 3
+          maxLength: 200
+        phone:
+          type: string
+          pattern: ^0\d{9,13}$
+        fullAddress:
+          type: string
+          minLength: 10
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+        province:
+          type: string
+          minLength: 1
+          maxLength: 100
+        postalCode:
+          type: string
+          pattern: ^\d{5}$
+        latitude:
+          anyOf:
+            - type: number
+              minimum: -90
+              maximum: 90
+            - type: 'null'
+        longitude:
+          anyOf:
+            - type: number
+              minimum: -180
+              maximum: 180
+            - type: 'null'
+        isDefault:
+          type: boolean
+    updateSupplierProfileSchema:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 200
+        phone:
+          type: string
+          pattern: ^0\d{9,13}$
+      required:
+        - name
+        - phone
     updateUserSchema:
       type: object
       properties:
@@ -2865,6 +2975,11 @@ paths:
           schema:
             type: string
             example: PENDING
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
         - name: page
           in: query
           required: false
@@ -3232,6 +3347,123 @@ paths:
               example:
                 success: false
                 message: Gagal mengonfirmasi penerimaan pesanan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+  /api/customer/orders/{id}/verify-payment:
+    post:
+      tags:
+        - Customer
+      summary: POST /api/customer/orders/{id}/verify-payment
+      description: |-
+        Handler HTTP POST untuk memverifikasi status pembayaran pesanan B2C langsung ke server pembayaran
+
+        **Autentikasi:** Bearer JWT / Session (CUSTOMER) · **Rate Limit:** MUTATION (60 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identifier id
+      responses:
+        '200':
+          description: Permintaan berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: Data berhasil dibuat
+                data:
+                  payment:
+                    id: cm0paym000000000000000001
+                    orderId: cm0ordr000000000000000001
+                    amount: 410000
+                    method: MIDTRANS_SNAP
+                    status: PENDING
+                    snapToken: <MIDTRANS_SNAP_TOKEN>
+                    paymentUrl: https://app.sandbox.midtrans.com/snap/v4/redirection/example
+                    expiryTime: '2026-12-19T04:00:00.000Z'
+        '400':
+          description: Input tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Order ID tidak ditemukan
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Order ini bukan milik Anda'
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Order tidak ditemukan
+        '409':
+          description: Konflik data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Referensi pembayaran tidak cocok dengan pesanan
+        '500':
+          description: Kesalahan internal server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Terjadi kesalahan internal server
+        '502':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Tidak dapat memeriksa status pembayaran saat ini
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Konfigurasi pembayaran belum tersedia
       requestBody:
         required: true
         content:
@@ -5820,15 +6052,6 @@ paths:
                     latitude: -7.289166
                     longitude: 112.734398
                     isDefault: true
-        '400':
-          description: Input tidak valid
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Validation error
         '401':
           description: Tidak terautentikasi
           content:
@@ -5848,7 +6071,7 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk florist'
         '500':
-          description: Error
+          description: Kesalahan respons
           content:
             application/json:
               schema:
@@ -5861,7 +6084,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/createAddressSchema'
+              type: object
             example:
               label: Workshop Utama
               recipientName: Toko Bunga Indah
@@ -5916,15 +6139,6 @@ paths:
                     latitude: -7.289166
                     longitude: 112.734398
                     isDefault: true
-        '400':
-          description: Input tidak valid
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Validation error
         '401':
           description: Tidak terautentikasi
           content:
@@ -5935,7 +6149,7 @@ paths:
                 success: false
                 message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
         '403':
-          description: Error
+          description: Akses ditolak
           content:
             application/json:
               schema:
@@ -5966,7 +6180,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/updateAddressSchema'
+              type: object
             example:
               label: Workshop Kemang
               fullAddress: Jl. Kemang Timur No. 12, Jakarta Selatan
@@ -7861,6 +8075,328 @@ paths:
               example:
                 success: false
                 message: Gagal memuat pasokan bunga supplier
+  /api/supplier/addresses:
+    get:
+      tags:
+        - Supplier
+      summary: GET /api/supplier/addresses
+      description: |-
+        Handler HTTP GET untuk mengambil daftar alamat penjemputan kebun milik supplier
+
+        **Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** READ (120 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: Permintaan berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: Daftar alamat penjemputan kebun berhasil diambil
+                data:
+                  items:
+                    - id: cm0addr000000000000000001
+                      userId: cm0user000000000000000001
+                      label: Rumah
+                      recipientName: Siti Rahmawati
+                      phone: '081234567890'
+                      fullAddress: Jl. Raya Darmo No. 45, Wonokromo
+                      city: Surabaya
+                      province: Jawa Timur
+                      postalCode: '60241'
+                      latitude: -7.289166
+                      longitude: 112.734398
+                      isDefault: true
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Peran tidak memiliki wewenang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Endpoint ini khusus untuk supplier'
+        '500':
+          description: Kesalahan respons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Gagal mengambil daftar alamat kebun
+    post:
+      tags:
+        - Supplier
+      summary: POST /api/supplier/addresses
+      description: |-
+        Handler HTTP POST untuk menambahkan alamat penjemputan kebun baru milik supplier
+
+        **Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: Permintaan berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: Alamat penjemputan kebun berhasil ditambahkan
+                data:
+                  address:
+                    id: cm0addr000000000000000001
+                    userId: cm0user000000000000000001
+                    label: Rumah
+                    recipientName: Siti Rahmawati
+                    phone: '081234567890'
+                    fullAddress: Jl. Raya Darmo No. 45, Wonokromo
+                    city: Surabaya
+                    province: Jawa Timur
+                    postalCode: '60241'
+                    latitude: -7.289166
+                    longitude: 112.734398
+                    isDefault: true
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Peran tidak memiliki wewenang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Endpoint ini khusus untuk supplier'
+        '500':
+          description: Kesalahan respons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Gagal menambahkan alamat kebun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/createSupplierAddressSchema'
+            example:
+              label: contoh
+              recipientName: contoh
+              phone: '081234567890'
+              fullAddress: Jl. Raya Darmo No. 45, Wonokromo, Surabaya
+              city: Surabaya
+              province: Jawa Timur
+              postalCode: '60241'
+              latitude: 1
+              longitude: 1
+              isDefault: false
+  /api/supplier/addresses/{id}:
+    put:
+      tags:
+        - Supplier
+      summary: PUT /api/supplier/addresses/{id}
+      description: |-
+        Handler HTTP PUT untuk memperbarui alamat penjemputan kebun milik supplier
+
+        **Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identifier id
+      responses:
+        '200':
+          description: Permintaan berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: Alamat penjemputan kebun berhasil diperbarui
+                data:
+                  address:
+                    id: cm0addr000000000000000001
+                    userId: cm0user000000000000000001
+                    label: Rumah
+                    recipientName: Siti Rahmawati
+                    phone: '081234567890'
+                    fullAddress: Jl. Raya Darmo No. 45, Wonokromo
+                    city: Surabaya
+                    province: Jawa Timur
+                    postalCode: '60241'
+                    latitude: -7.289166
+                    longitude: 112.734398
+                    isDefault: true
+        '400':
+          description: Input tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Alamat penjemputan kebun berhasil diperbarui
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Alamat ini bukan milik Anda'
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Alamat tidak ditemukan
+        '500':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Gagal memperbarui alamat kebun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/updateSupplierAddressSchema'
+            example:
+              label: contoh
+              recipientName: contoh
+              phone: '081234567890'
+              fullAddress: Jl. Raya Darmo No. 45, Wonokromo, Surabaya
+              city: Surabaya
+              province: Jawa Timur
+              postalCode: '60241'
+              latitude: 1
+              longitude: 1
+              isDefault: true
+    delete:
+      tags:
+        - Supplier
+      summary: DELETE /api/supplier/addresses/{id}
+      description: |-
+        Handler HTTP DELETE untuk menghapus alamat penjemputan kebun milik supplier
+
+        **Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identifier id
+      responses:
+        '200':
+          description: Permintaan berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: Alamat penjemputan kebun berhasil dihapus
+        '400':
+          description: Input tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Alamat sudah dipakai oleh pesanan dan tidak dapat dihapus.
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Alamat ini bukan milik Anda'
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Alamat tidak ditemukan
+        '500':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Alamat penjemputan kebun berhasil dihapus
   /api/supplier/dashboard:
     get:
       tags:
@@ -8535,6 +9071,141 @@ paths:
               $ref: '#/components/schemas/updatePreorderSchema'
             example:
               status: CONFIRMED
+  /api/supplier/profile:
+    get:
+      tags:
+        - Supplier
+      summary: GET /api/supplier/profile
+      description: |-
+        Handler HTTP GET untuk mengambil profil akun supplier, daftar alamat kebun, dan status kesiapan pickup
+
+        **Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** READ (120 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: Permintaan berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: Profil supplier berhasil diambil
+                data:
+                  users:
+                    - id: cm0user000000000000000001
+                      name: Siti Rahmawati
+                      email: siti.rahmawati@florahub.biz.id
+                      role: CUSTOMER
+                      phone: '081234567890'
+                      isActive: true
+                      createdAt: '2026-12-03T13:30:00.000Z'
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Peran tidak memiliki wewenang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Endpoint ini khusus untuk supplier'
+        '404':
+          description: Data tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Akun supplier tidak ditemukan
+        '500':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Gagal mengambil profil supplier
+    put:
+      tags:
+        - Supplier
+      summary: PUT /api/supplier/profile
+      description: |-
+        Handler HTTP PUT untuk memperbarui nama kebun dan nomor telepon kontak supplier
+
+        **Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: Permintaan berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                success: true
+                message: Profil dan kontak kebun berhasil diperbarui
+                data:
+                  user:
+                    id: cm0user000000000000000001
+                    name: Siti Rahmawati
+                    email: siti.rahmawati@florahub.biz.id
+                    role: CUSTOMER
+                    phone: '081234567890'
+                    isActive: true
+                    createdAt: '2026-12-03T13:30:00.000Z'
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Peran tidak memiliki wewenang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Endpoint ini khusus untuk supplier'
+        '500':
+          description: Kesalahan respons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: Gagal memperbarui profil supplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/updateSupplierProfileSchema'
+            example:
+              name: contoh
+              phone: '081234567890'
   /api/supplier/sales:
     get:
       tags:
@@ -9920,40 +10591,35 @@ paths:
           required: false
           schema:
             type: string
-            enum:
-              - PERCENTAGE
-              - FIXED
-              - FREE_SHIPPING
             example: PERCENTAGE
         - name: isActive
           in: query
           required: false
           schema:
+            type: string
             example: 'true'
         - name: search
           in: query
           required: false
           schema:
             type: string
-            maxLength: 100
         - name: page
           in: query
           required: false
           schema:
-            default: 1
-            type: integer
-            minimum: 1
-            maximum: 9007199254740991
+            type: string
             example: '1'
         - name: limit
           in: query
           required: false
           schema:
-            default: 20
-            type: integer
-            minimum: 1
-            maximum: 100
+            type: string
             example: '20'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         '200':
           description: Permintaan berhasil
@@ -10414,6 +11080,10 @@ paths:
             minimum: 1
             maximum: 100
             example: '20'
+        - name: anomalyOnly
+          in: query
+          required: false
+          schema: {}
       responses:
         '200':
           description: Permintaan berhasil
@@ -10599,6 +11269,10 @@ paths:
             minimum: 1
             maximum: 100
             example: '20'
+        - name: anomalyOnly
+          in: query
+          required: false
+          schema: {}
       responses:
         '200':
           description: Permintaan berhasil
@@ -10703,6 +11377,10 @@ paths:
           schema:
             type: string
             maxLength: 100
+        - name: isActive
+          in: query
+          required: false
+          schema: {}
       responses:
         '200':
           description: Permintaan berhasil

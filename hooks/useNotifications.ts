@@ -19,9 +19,11 @@ interface UseNotificationsOptions {
 interface UseNotificationsReturn {
   notifications: NotificationItem[];
   unreadCount: number;
+  totalCount: number;
   filter: NotificationFilter;
   setFilter: (filter: NotificationFilter) => void;
   isLoading: boolean;
+  hasLoadedOnce: boolean;
   error: string | null;
   actionError: string | null;
   clearActionError: () => void;
@@ -40,8 +42,10 @@ export function useNotifications(
   const { enabled = true, limit = 100 } = options;
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
   const [filter, setFilter] = useState<NotificationFilter>("ALL");
   const [isLoading, setIsLoading] = useState<boolean>(enabled);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -55,13 +59,22 @@ export function useNotifications(
           signal,
         );
         if (!signal?.aborted) {
+          const nextNotifications = res.notifications ?? [];
           const nextUnread = res.unreadCount ?? 0;
-          setNotifications(res.notifications ?? []);
+          setNotifications(nextNotifications);
           setUnreadCount(nextUnread);
+          setTotalCount((prev) =>
+            typeof res.totalCount === "number"
+              ? res.totalCount
+              : filter === "ALL"
+                ? (res.pagination?.total ?? nextNotifications.length)
+                : prev,
+          );
+          setHasLoadedOnce(true);
           if (typeof window !== "undefined") {
             window.dispatchEvent(
               new CustomEvent("florahub:notifications-updated", {
-                detail: { unreadCount: nextUnread },
+                detail: { unreadCount: nextUnread, source: "useNotifications" },
               }),
             );
           }
@@ -95,9 +108,26 @@ export function useNotifications(
       void loadNotifications(controller.signal);
     }, 0);
 
+    const handleExternalUpdate = (event: Event) => {
+      const detail = (event as CustomEvent<{ source?: string }>).detail;
+      if (detail?.source === "useNotifications") {
+        return;
+      }
+      void loadNotifications();
+    };
+
+    window.addEventListener(
+      "florahub:notifications-updated",
+      handleExternalUpdate,
+    );
+
     return () => {
       window.clearTimeout(timer);
       controller.abort();
+      window.removeEventListener(
+        "florahub:notifications-updated",
+        handleExternalUpdate,
+      );
     };
   }, [enabled, loadNotifications]);
 
@@ -156,9 +186,11 @@ export function useNotifications(
   return {
     notifications,
     unreadCount,
+    totalCount,
     filter,
     setFilter,
     isLoading,
+    hasLoadedOnce,
     error,
     actionError,
     clearActionError,

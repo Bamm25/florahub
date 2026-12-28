@@ -11,6 +11,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
+const couponListQuerySchema = adminCouponQuerySchema.extend({
+  status: z.enum(["ACTIVE", "EXPIRED", "INACTIVE"]).optional(),
+});
+
 // Handler HTTP GET untuk mengambil daftar kupon promosi beserta filter dan paginasi
 export const GET = withApiGuard(async (request: Request) => {
   try {
@@ -18,13 +22,15 @@ export const GET = withApiGuard(async (request: Request) => {
 
     const { searchParams } = new URL(request.url);
     const rawType = searchParams.get("type")?.trim();
+    const rawStatus = searchParams.get("status")?.trim().toUpperCase();
     const rawIsActive = searchParams.get("isActive")?.trim();
     const rawSearch = searchParams.get("search")?.trim();
 
-    const parsed = adminCouponQuerySchema.safeParse({
+    const parsed = couponListQuerySchema.safeParse({
       page: searchParams.get("page") ?? undefined,
       limit: searchParams.get("limit") ?? undefined,
       type: rawType || undefined,
+      status: rawStatus || undefined,
       isActive: rawIsActive || undefined,
       search: rawSearch || undefined,
     });
@@ -36,12 +42,24 @@ export const GET = withApiGuard(async (request: Request) => {
       );
     }
 
-    const { page, limit, type, isActive, search } = parsed.data;
+    const { page, limit, type, status, isActive, search } = parsed.data;
     const skip = (page - 1) * limit;
+    const now = new Date();
+
+    const statusWhere: Prisma.CouponWhereInput =
+      status === "ACTIVE"
+        ? { isActive: true, validUntil: { gte: now } }
+        : status === "EXPIRED"
+          ? { isActive: true, validUntil: { lt: now } }
+          : status === "INACTIVE"
+            ? { isActive: false }
+            : isActive !== undefined
+              ? { isActive }
+              : {};
 
     const whereClause: Prisma.CouponWhereInput = {
       ...(type ? { type } : {}),
-      ...(isActive !== undefined ? { isActive } : {}),
+      ...statusWhere,
       ...(search
         ? {
             OR: [

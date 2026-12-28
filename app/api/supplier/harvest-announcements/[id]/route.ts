@@ -1,6 +1,7 @@
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
 import { harvestDayEndWib } from "@/lib/supply-chain/midtrans-payments";
+import { COMMITTED_PREORDER_STATUSES } from "@/lib/supply-chain/harvest-schedule";
 import { NextResponse } from "next/server";
 import { updateHarvestAnnouncementSchema } from "@/lib/validations/schemas";
 import { safeRevalidatePaths } from "@/lib/revalidate-safe";
@@ -190,7 +191,8 @@ export const PUT = withApiGuard(async (request: Request, { params }: RouteParams
       );
     }
 
-    // Harga dan tanggal panen terkunci setelah ada pemesan agar kontrak DP/pelunasan tetap sah.
+    // Harga terkunci setelah ada pre-order; tanggal panen hanya terkunci jika sudah ada
+    // pre-order terkonfirmasi/dibayar agar supplier masih bisa memundurkan tanggal saat hanya ada PENDING.
     if (existingAnnouncement.transferredAt && isActive === true) {
       return NextResponse.json(
         {
@@ -202,7 +204,15 @@ export const PUT = withApiGuard(async (request: Request, { params }: RouteParams
       );
     }
 
-    if (pricePerUnit !== undefined || harvestDate !== undefined) {
+    const priceChanged =
+      pricePerUnit !== undefined &&
+      Math.round(pricePerUnit) !== existingAnnouncement.pricePerUnit;
+    const harvestDateChanged =
+      harvestDate !== undefined &&
+      parsedHarvestDate.getTime() !==
+        existingAnnouncement.harvestDate.getTime();
+
+    if (priceChanged) {
       const relatedOrders = await prisma.harvestPreOrder.count({
         where: { announcementId },
       });
@@ -211,7 +221,49 @@ export const PUT = withApiGuard(async (request: Request, { params }: RouteParams
           {
             success: false,
             message:
-              "Harga dan tanggal panen tidak dapat diubah setelah ada pre-order.",
+              "Harga per tangkai tidak dapat diubah setelah ada pre-order.",
+          },
+          { status: 409 },
+        );
+      }
+    }
+
+    if (harvestDateChanged) {
+      const [committedOrders, pendingOrders] = await Promise.all([
+        prisma.harvestPreOrder.count({
+          where: {
+            announcementId,
+            status: { in: [...COMMITTED_PREORDER_STATUSES] },
+          },
+        }),
+        prisma.harvestPreOrder.count({
+          where: {
+            announcementId,
+            status: "PENDING",
+          },
+        }),
+      ]);
+
+      if (committedOrders > 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "Tanggal panen tidak dapat diubah setelah ada pre-order yang dikonfirmasi atau dibayar.",
+          },
+          { status: 409 },
+        );
+      }
+
+      if (
+        pendingOrders > 0 &&
+        parsedHarvestDate.getTime() < existingAnnouncement.harvestDate.getTime()
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "Tanggal panen hanya dapat dimundurkan saat masih ada pre-order menunggu.",
           },
           { status: 409 },
         );
@@ -256,11 +308,40 @@ export const PUT = withApiGuard(async (request: Request, { params }: RouteParams
       });
       if (!latest || latest.supplierId !== userId) return null;
       if (latest.transferredAt && isActive === true) return null;
-      if (pricePerUnit !== undefined || harvestDate !== undefined) {
+      if (
+        pricePerUnit !== undefined &&
+        Math.round(pricePerUnit) !== latest.pricePerUnit
+      ) {
         const totalOrders = await tx.harvestPreOrder.count({
           where: { announcementId },
         });
         if (totalOrders > 0) return null;
+      }
+      if (
+        harvestDate !== undefined &&
+        parsedHarvestDate.getTime() !== latest.harvestDate.getTime()
+      ) {
+        const [committedOrders, pendingOrders] = await Promise.all([
+          tx.harvestPreOrder.count({
+            where: {
+              announcementId,
+              status: { in: [...COMMITTED_PREORDER_STATUSES] },
+            },
+          }),
+          tx.harvestPreOrder.count({
+            where: {
+              announcementId,
+              status: "PENDING",
+            },
+          }),
+        ]);
+        if (committedOrders > 0) return null;
+        if (
+          pendingOrders > 0 &&
+          parsedHarvestDate.getTime() < latest.harvestDate.getTime()
+        ) {
+          return null;
+        }
       }
       if (estimatedQuantity !== undefined) {
         const active = await tx.harvestPreOrder.aggregate({

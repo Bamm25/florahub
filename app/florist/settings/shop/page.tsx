@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Edit2, Trash2, Loader2 } from "lucide-react";
 import { ConfirmDialog, LoadingSpinner, ErrorState } from "@/components/ui";
@@ -20,8 +21,18 @@ import {
 type Address = FloristShopAddress;
 type ProfileData = FloristProfilePayload;
 
-export default function FloristSettingsShopPage() {
+function FloristSettingsShopContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawReturnTo = searchParams.get("returnTo");
+  const safeReturnTo =
+    rawReturnTo &&
+    rawReturnTo.startsWith("/florist/") &&
+    !rawReturnTo.startsWith("//") &&
+    !rawReturnTo.includes("//")
+      ? rawReturnTo
+      : null;
+
   const { update: updateSession } = useSession();
   const [data, setData] = useState<ProfileData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,17 +62,32 @@ export default function FloristSettingsShopPage() {
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [pendingMedia, setPendingMedia] = useState<Partial<Record<"logo" | "banner", File>>>({});
   const [mediaPreview, setMediaPreview] = useState<Partial<Record<"logo" | "banner", string>>>({});
-  const [mediaMessage, setMediaMessage] = useState("");
+  const [mediaMessage, setMediaMessage] = useState<{
+    type: "status" | "error";
+    text: string;
+  } | null>(null);
   const [isChangingDefault, setIsChangingDefault] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "status" | "error"; message: string } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "status" | "error";
+    message: string;
+    showReturnLink?: boolean;
+  } | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
   const [pendingDeleteAddressId, setPendingDeleteAddressId] = useState<string | null>(null);
   const [isDeletingAddress, setIsDeletingAddress] = useState(false);
 
   // Pilih gambar dan tampilkan preview sebelum disimpan.
   function handleMediaSelect(file: File, field: "logo" | "banner") {
-    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setMediaMessage("Gunakan JPG, PNG, WebP, atau GIF maksimal 5 MB.");
+    if (
+      !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(
+        file.type,
+      ) ||
+      file.size > 5 * 1024 * 1024
+    ) {
+      setMediaMessage({
+        type: "error",
+        text: "Gunakan JPG, PNG, WebP, atau GIF maksimal 5 MB.",
+      });
       return;
     }
     setPendingMedia((current) => ({ ...current, [field]: file }));
@@ -69,7 +95,10 @@ export default function FloristSettingsShopPage() {
       if (current[field]) URL.revokeObjectURL(current[field]);
       return { ...current, [field]: URL.createObjectURL(file) };
     });
-    setMediaMessage(`${field === "logo" ? "Logo" : "Banner"} dipilih. Klik Simpan untuk mengunggah.`);
+    setMediaMessage({
+      type: "status",
+      text: `${field === "logo" ? "Logo" : "Banner"} dipilih. Klik Simpan untuk mengunggah.`,
+    });
   }
 
   // Upload ke R2 lalu simpan URL pada FloristProfile.
@@ -77,7 +106,10 @@ export default function FloristSettingsShopPage() {
     const file = pendingMedia[field];
     if (!file) return;
     setIsUploadingMedia(true);
-    setMediaMessage(`Mengunggah ${field}...`);
+    setMediaMessage({
+      type: "status",
+      text: `Mengunggah ${field === "logo" ? "logo" : "banner"}...`,
+    });
     try {
       const uploaded = await uploadMediaFile(file);
       if (!uploaded.url) throw new Error(uploaded.error || "Upload gagal");
@@ -88,10 +120,16 @@ export default function FloristSettingsShopPage() {
         if (current[field]) URL.revokeObjectURL(current[field]);
         return { ...current, [field]: undefined };
       });
-      setMediaMessage(`${field === "logo" ? "Logo" : "Banner"} berhasil disimpan dan ditampilkan di toko publik.`);
+      setMediaMessage({
+        type: "status",
+        text: `${field === "logo" ? "Logo" : "Banner"} berhasil disimpan dan ditampilkan di toko publik.`,
+      });
       router.refresh();
     } catch (err) {
-      setMediaMessage(err instanceof Error ? err.message : "Gagal mengunggah gambar");
+      setMediaMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "Gagal mengunggah gambar",
+      });
     } finally {
       setIsUploadingMedia(false);
     }
@@ -197,15 +235,64 @@ export default function FloristSettingsShopPage() {
     setAddressError(null);
   }
 
-  async function handleSaveAddress() {
+  async function handleSaveAddress(e: React.FormEvent) {
+    e.preventDefault();
     setAddressError(null);
+
+    const trimmedLabel = addressForm.label.trim();
+    const trimmedRecipient = addressForm.recipientName.trim();
+    const trimmedPhone = addressForm.phone.trim();
+    const trimmedFullAddress = addressForm.fullAddress.trim();
+    const trimmedCity = addressForm.city.trim();
+    const trimmedProvince = addressForm.province.trim();
+    const trimmedPostalCode = addressForm.postalCode.trim();
+
+    if (
+      !trimmedLabel ||
+      !trimmedRecipient ||
+      !trimmedPhone ||
+      !trimmedFullAddress ||
+      !trimmedCity ||
+      !trimmedProvince ||
+      !trimmedPostalCode
+    ) {
+      setAddressError("Semua kolom alamat wajib diisi.");
+      return;
+    }
+
+    const phoneDigits = trimmedPhone.replace(/\D/g, "");
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      setAddressError("Nomor telepon harus terdiri dari 10–15 digit angka.");
+      return;
+    }
+
+    if (!/^\d{5}$/.test(trimmedPostalCode)) {
+      setAddressError("Kode pos harus terdiri dari tepat 5 digit angka.");
+      return;
+    }
+
     try {
       setIsSavingAddress(true);
-      await saveFloristAddress(addressForm, editingAddress?.id);
+      await saveFloristAddress(
+        {
+          label: trimmedLabel,
+          recipientName: trimmedRecipient,
+          phone: trimmedPhone,
+          fullAddress: trimmedFullAddress,
+          city: trimmedCity,
+          province: trimmedProvince,
+          postalCode: trimmedPostalCode,
+        },
+        editingAddress?.id,
+      );
       await fetchProfile();
       closeAddressModal();
       router.refresh();
-      setFeedback({ type: "status", message: "Alamat penjemputan toko berhasil disimpan." });
+      setFeedback({
+        type: "status",
+        message: "Alamat penjemputan toko berhasil disimpan.",
+        showReturnLink: Boolean(safeReturnTo),
+      });
     } catch (err) {
       setAddressError(
         err instanceof Error ? err.message : "Gagal menyimpan alamat",
@@ -278,9 +365,19 @@ export default function FloristSettingsShopPage() {
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
       {/* Masthead */}
       <section className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-surface-dark px-5 py-6 text-white sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-8">
-        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
-          Profil &amp; Alamat Toko
-        </h1>
+        <div className="space-y-3">
+          {safeReturnTo && (
+            <Link
+              href={safeReturnTo}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              ← Kembali
+            </Link>
+          )}
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+            Profil &amp; Alamat Toko
+          </h1>
+        </div>
         <span
           className={`inline-flex w-fit items-center rounded-full border px-3 py-1 text-xs font-semibold ${
             profile.isActive
@@ -295,20 +392,30 @@ export default function FloristSettingsShopPage() {
       {feedback && (
         <div
           role={feedback.type === "error" ? "alert" : "status"}
-          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
             feedback.type === "error"
               ? "border-error/30 bg-error/5 text-error"
               : "border-success/30 bg-success/10 text-success"
           }`}
         >
           <span>{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="text-xs font-semibold underline"
-          >
-            Tutup
-          </button>
+          <div className="flex items-center gap-3">
+            {feedback.showReturnLink && safeReturnTo && (
+              <Link
+                href={safeReturnTo}
+                className="inline-flex min-h-8 items-center rounded-sm bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                ← Kembali
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="text-xs font-semibold underline"
+            >
+              Tutup
+            </button>
+          </div>
         </div>
       )}
 
@@ -458,15 +565,24 @@ export default function FloristSettingsShopPage() {
             </div>
 
             <div className="space-y-6 p-4 sm:p-6">
-              {mediaMessage && (
-                <p
-                  role="status"
-                  aria-live="polite"
-                  className="rounded-xl border border-border bg-surface-container-low p-3 text-xs font-medium text-foreground"
-                >
-                  {mediaMessage}
-                </p>
-              )}
+              {mediaMessage &&
+                (mediaMessage.type === "error" ? (
+                  <p
+                    role="alert"
+                    aria-live="assertive"
+                    className="rounded-xl border border-error/25 bg-error/10 p-3 text-xs font-medium text-error"
+                  >
+                    {mediaMessage.text}
+                  </p>
+                ) : (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="rounded-xl border border-border bg-surface-container-low p-3 text-xs font-medium text-foreground"
+                  >
+                    {mediaMessage.text}
+                  </p>
+                ))}
 
               {(["logo", "banner"] as const).map((field) => (
                 <div key={field} className="space-y-2.5">
@@ -596,9 +712,15 @@ export default function FloristSettingsShopPage() {
                           </button>
                           <button
                             type="button"
+                            disabled={sortedAddresses.length <= 1}
                             onClick={() => setPendingDeleteAddressId(address.id)}
                             aria-label={`Hapus alamat ${address.label}`}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-error/20 bg-error/5 text-error transition-colors hover:bg-error/10 sm:h-8 sm:w-8"
+                            title={
+                              sortedAddresses.length <= 1
+                                ? "Minimal satu alamat toko harus tersimpan."
+                                : `Hapus alamat ${address.label}`
+                            }
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-error/20 bg-error/5 text-error transition-colors hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:w-8"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -633,7 +755,7 @@ export default function FloristSettingsShopPage() {
         headerVariant="dark"
         title={editingAddress ? "Edit Alamat Toko" : "Tambah Alamat Baru"}
       >
-        <div className="space-y-4">
+        <form onSubmit={handleSaveAddress} noValidate className="space-y-4">
           {addressError && (
             <div
               role="alert"
@@ -654,10 +776,12 @@ export default function FloristSettingsShopPage() {
               <input
                 id="shop-addr-label"
                 type="text"
+                required
                 value={addressForm.label}
-                onChange={(e) =>
-                  setAddressForm({ ...addressForm, label: e.target.value })
-                }
+                onChange={(e) => {
+                  setAddressForm({ ...addressForm, label: e.target.value });
+                  if (addressError) setAddressError(null);
+                }}
                 className="input-field"
                 placeholder="Studio Utama"
               />
@@ -673,14 +797,16 @@ export default function FloristSettingsShopPage() {
               <input
                 id="shop-addr-recipient"
                 type="text"
+                required
                 value={addressForm.recipientName}
                 autoComplete="name"
-                onChange={(e) =>
+                onChange={(e) => {
                   setAddressForm({
                     ...addressForm,
                     recipientName: e.target.value,
-                  })
-                }
+                  });
+                  if (addressError) setAddressError(null);
+                }}
                 className="input-field"
                 placeholder="Nama toko / PIC"
               />
@@ -699,10 +825,12 @@ export default function FloristSettingsShopPage() {
               type="tel"
               inputMode="tel"
               autoComplete="tel"
+              required
               value={addressForm.phone}
-              onChange={(e) =>
-                setAddressForm({ ...addressForm, phone: e.target.value })
-              }
+              onChange={(e) => {
+                setAddressForm({ ...addressForm, phone: e.target.value });
+                if (addressError) setAddressError(null);
+              }}
               className="input-field tabular-nums"
               placeholder="081234567890"
             />
@@ -718,13 +846,15 @@ export default function FloristSettingsShopPage() {
             <textarea
               id="shop-addr-street"
               autoComplete="street-address"
+              required
               value={addressForm.fullAddress}
-              onChange={(e) =>
+              onChange={(e) => {
                 setAddressForm({
                   ...addressForm,
                   fullAddress: e.target.value,
-                })
-              }
+                });
+                if (addressError) setAddressError(null);
+              }}
               className="input-field min-h-[80px]"
               placeholder="Jl. Basuki Rahmat No. 45, Tegalsari"
             />
@@ -742,10 +872,12 @@ export default function FloristSettingsShopPage() {
                 id="shop-addr-city"
                 type="text"
                 autoComplete="address-level2"
+                required
                 value={addressForm.city}
-                onChange={(e) =>
-                  setAddressForm({ ...addressForm, city: e.target.value })
-                }
+                onChange={(e) => {
+                  setAddressForm({ ...addressForm, city: e.target.value });
+                  if (addressError) setAddressError(null);
+                }}
                 className="input-field"
                 placeholder="Surabaya"
               />
@@ -762,13 +894,15 @@ export default function FloristSettingsShopPage() {
                 id="shop-addr-province"
                 type="text"
                 autoComplete="address-level1"
+                required
                 value={addressForm.province}
-                onChange={(e) =>
+                onChange={(e) => {
                   setAddressForm({
                     ...addressForm,
                     province: e.target.value,
-                  })
-                }
+                  });
+                  if (addressError) setAddressError(null);
+                }}
                 className="input-field"
                 placeholder="Jawa Timur"
               />
@@ -785,17 +919,24 @@ export default function FloristSettingsShopPage() {
                 id="shop-addr-postal"
                 type="text"
                 inputMode="numeric"
+                maxLength={5}
                 autoComplete="postal-code"
+                required
                 value={addressForm.postalCode}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 5);
                   setAddressForm({
                     ...addressForm,
-                    postalCode: e.target.value,
-                  })
-                }
+                    postalCode: digitsOnly,
+                  });
+                  if (addressError) setAddressError(null);
+                }}
                 className="input-field tabular-nums"
                 placeholder="60261"
               />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Wajib 5 digit kode pos Indonesia
+              </p>
             </div>
           </div>
 
@@ -809,8 +950,7 @@ export default function FloristSettingsShopPage() {
               Batal
             </button>
             <button
-              type="button"
-              onClick={handleSaveAddress}
+              type="submit"
               disabled={isSavingAddress}
               className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-sm bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
             >
@@ -820,7 +960,7 @@ export default function FloristSettingsShopPage() {
               <span>{isSavingAddress ? "Menyimpan..." : "Simpan Alamat"}</span>
             </button>
           </div>
-        </div>
+        </form>
       </Modal>
 
       <ConfirmDialog
@@ -834,5 +974,13 @@ export default function FloristSettingsShopPage() {
         loading={isDeletingAddress}
       />
     </div>
+  );
+}
+
+export default function FloristSettingsShopPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner message="Memuat pengaturan toko..." />}>
+      <FloristSettingsShopContent />
+    </Suspense>
   );
 }

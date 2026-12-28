@@ -20,9 +20,17 @@ export const GET = withApiGuard(async (request: Request) => {
     const { page, limit, skip } = parsePaginationParams(searchParams, 20, 100);
 
     // Ambil daftar stok dan total data milik supplier
-    const [stocks, total] = await Promise.all([
+    const [rawStocks, total] = await Promise.all([
       prisma.stock.findMany({
         where: { supplierId: userId },
+        include: {
+          _count: {
+            select: {
+              stockTransactions: true,
+              floristInventories: true,
+            },
+          },
+        },
         skip,
         take: limit,
         orderBy: { createdAt: "desc" },
@@ -32,9 +40,21 @@ export const GET = withApiGuard(async (request: Request) => {
       }),
     ]);
 
-    // Hitung jumlah item dengan stok menipis
+    const stocks = rawStocks.map((stock) => ({
+      ...stock,
+      _count: {
+        stockTransactions: stock._count.stockTransactions,
+        transactions: stock._count.stockTransactions,
+        floristInventories: stock._count.floristInventories,
+      },
+    }));
+
+    // Hitung jumlah item dengan stok menipis (aktif & 1..49)
     const lowStockCount = stocks.filter(
-      (stock) => stock.quantity < SUPPLIER_LOW_STOCK_THRESHOLD,
+      (stock) =>
+        stock.isAvailable &&
+        stock.quantity > 0 &&
+        stock.quantity < SUPPLIER_LOW_STOCK_THRESHOLD,
     ).length;
 
     // Kembalikan respon sukses beserta data paginasi stok

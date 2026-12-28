@@ -53,6 +53,7 @@ export const GET = withApiGuard(async (request: Request, { params }: { params: P
 
     // Sinkronkan status pengiriman terkini dari Biteship bila belum berstatus terkirim
     let currentShipment = shipment;
+    let currentOrderStatus = shipment.order.status;
     let trackingDetails: {
       status: string;
       history: Array<{
@@ -105,14 +106,39 @@ export const GET = withApiGuard(async (request: Request, { params }: { params: P
                 },
               },
             });
-
-            if (finalStatus === "SHIPPED" && shipment.order.status === "PROCESSING") {
-              await prisma.order.update({ where: { id: shipment.orderId }, data: { status: "SHIPPED" } });
-            }
-            if (finalStatus === "DELIVERED" && shipment.order.status !== "DELIVERED") {
-              await prisma.order.update({ where: { id: shipment.orderId }, data: { status: "DELIVERED" } });
-            }
+            currentOrderStatus = currentShipment.order.status;
           }
+        }
+
+        const effectiveShipmentStatus = currentShipment.status;
+        if (
+          effectiveShipmentStatus === "SHIPPED" &&
+          ["PAID", "PROCESSING", "READY_TO_SHIP"].includes(currentOrderStatus)
+        ) {
+          await prisma.order.update({
+            where: { id: shipment.orderId },
+            data: { status: "SHIPPED" },
+          });
+          currentOrderStatus = "SHIPPED";
+          currentShipment = {
+            ...currentShipment,
+            order: { ...currentShipment.order, status: "SHIPPED" },
+          };
+        } else if (
+          effectiveShipmentStatus === "DELIVERED" &&
+          ["PAID", "PROCESSING", "READY_TO_SHIP", "SHIPPED"].includes(
+            currentOrderStatus,
+          )
+        ) {
+          await prisma.order.update({
+            where: { id: shipment.orderId },
+            data: { status: "DELIVERED" },
+          });
+          currentOrderStatus = "DELIVERED";
+          currentShipment = {
+            ...currentShipment,
+            order: { ...currentShipment.order, status: "DELIVERED" },
+          };
         }
       } catch (syncErr) {
         reportServerError("[CUSTOMER_TRACKING_SYNC_WARN]", syncErr);
@@ -126,6 +152,7 @@ export const GET = withApiGuard(async (request: Request, { params }: { params: P
       data: {
         shipment: currentShipment,
         tracking: trackingDetails,
+        orderStatus: currentOrderStatus,
       },
     });
   } catch (error) {

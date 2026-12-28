@@ -344,6 +344,10 @@ export const adminUserQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   role: z.enum(["ADMIN", "SUPPLIER", "FLORIST", "CUSTOMER"]).optional(),
+  isActive: z
+    .enum(["true", "false"])
+    .transform((val) => val === "true")
+    .optional(),
   search: z.string().trim().max(100).optional(),
 });
 
@@ -359,6 +363,108 @@ export const updateFloristProfileSchema = z.object({
   shopDescription: z.string().max(1000).optional().nullable(),
   logo: z.url({ protocol: /^https$/ }).max(500).optional().nullable(),
   banner: z.url({ protocol: /^https$/ }).max(500).optional().nullable(),
+});
+
+// Normalisasi nomor telepon Indonesia agar konsisten dengan validasi kurir (08xx / 628xx -> 08xx)
+const supplierPhoneSchema = z
+  .string()
+  .trim()
+  .transform((val) => val.replace(/\D/g, "").replace(/^62/, "0"))
+  .pipe(
+    z
+      .string()
+      .regex(
+        /^0\d{9,13}$/,
+        "Nomor telepon harus 10–14 digit diawali 0 atau 62 (contoh: 081234567890)",
+      ),
+  );
+
+// Skema validasi pembaruan profil & kontak kebun supplier
+export const updateSupplierProfileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(3, "Nama kebun minimal 3 karakter")
+    .max(200, "Nama kebun maksimal 200 karakter"),
+  phone: supplierPhoneSchema,
+});
+
+// Skema validasi pembuatan alamat penjemputan kebun supplier (kode pos wajib tepat 5 digit)
+export const createSupplierAddressSchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .min(1, "Label alamat wajib diisi")
+    .max(50, "Label alamat maksimal 50 karakter"),
+  recipientName: z
+    .string()
+    .trim()
+    .min(3, "Nama PIC penjemputan minimal 3 karakter")
+    .max(200, "Nama PIC maksimal 200 karakter"),
+  phone: supplierPhoneSchema,
+  fullAddress: z
+    .string()
+    .trim()
+    .min(10, "Alamat lengkap kebun minimal 10 karakter"),
+  city: z
+    .string()
+    .trim()
+    .min(1, "Kota/Kabupaten wajib diisi")
+    .max(100, "Kota/Kabupaten maksimal 100 karakter"),
+  province: z
+    .string()
+    .trim()
+    .min(1, "Provinsi wajib diisi")
+    .max(100, "Provinsi maksimal 100 karakter"),
+  postalCode: z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/, "Kode pos harus tepat 5 digit angka Indonesia"),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+  isDefault: z.boolean().default(false),
+});
+
+// Skema validasi pembaruan alamat penjemputan kebun supplier
+export const updateSupplierAddressSchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .min(1, "Label alamat wajib diisi")
+    .max(50, "Label alamat maksimal 50 karakter")
+    .optional(),
+  recipientName: z
+    .string()
+    .trim()
+    .min(3, "Nama PIC penjemputan minimal 3 karakter")
+    .max(200, "Nama PIC maksimal 200 karakter")
+    .optional(),
+  phone: supplierPhoneSchema.optional(),
+  fullAddress: z
+    .string()
+    .trim()
+    .min(10, "Alamat lengkap kebun minimal 10 karakter")
+    .optional(),
+  city: z
+    .string()
+    .trim()
+    .min(1, "Kota/Kabupaten wajib diisi")
+    .max(100, "Kota/Kabupaten maksimal 100 karakter")
+    .optional(),
+  province: z
+    .string()
+    .trim()
+    .min(1, "Provinsi wajib diisi")
+    .max(100, "Provinsi maksimal 100 karakter")
+    .optional(),
+  postalCode: z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/, "Kode pos harus tepat 5 digit angka Indonesia")
+    .optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+  isDefault: z.boolean().optional(),
 });
 
 // Skema validasi kuantitas produksi produk florist
@@ -414,6 +520,10 @@ export const adminOrderQuerySchema = z.object({
     .enum(["true", "false"])
     .transform((val) => val === "true")
     .optional(),
+  anomalyOnly: z
+    .enum(["true", "false"])
+    .transform((val) => val === "true")
+    .optional(),
   search: z.string().trim().max(100).optional(),
 });
 
@@ -443,6 +553,10 @@ export const adminSupplyQuerySchema = z
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
     status: z.string().trim().optional(),
+    anomalyOnly: z
+      .enum(["true", "false"])
+      .transform((val) => val === "true")
+      .optional(),
     search: z.string().trim().max(100).optional(),
   })
   .superRefine((val, ctx) => {

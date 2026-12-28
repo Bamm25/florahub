@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { getOrderHistory, type OrderSummary } from "@/lib/api/orders";
 import { OrderCard } from "@/components/customer/OrderCard";
 import {
@@ -34,16 +34,31 @@ export default function OrderHistoryPage() {
   const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [totalOrders, setTotalOrders] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const prevSearchRef = useRef("");
 
   const handleRetry = () => {
     setRefreshKey((prev) => prev + 1);
   };
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    const timer = window.setTimeout(() => {
+      if (trimmed !== prevSearchRef.current) {
+        prevSearchRef.current = trimmed;
+        setDebouncedSearch(trimmed);
+        setCurrentPage(1);
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -64,6 +79,7 @@ export default function OrderHistoryPage() {
         const response = await getOrderHistory(
           {
             status: selectedStatus || undefined,
+            search: debouncedSearch || undefined,
             page: currentPage,
             limit: 10,
           },
@@ -73,6 +89,7 @@ export default function OrderHistoryPage() {
           setOrders(response.data.orders);
           setTotalOrders(response.data.pagination.total);
           setTotalPages(response.data.pagination.totalPages);
+          setHasLoadedOnce(true);
         }
       } catch (error) {
         if (
@@ -95,24 +112,16 @@ export default function OrderHistoryPage() {
 
     void loadOrders();
     return () => controller.abort();
-  }, [status, selectedStatus, currentPage, router, refreshKey]);
+  }, [status, selectedStatus, debouncedSearch, currentPage, router, refreshKey]);
 
-  const filteredOrders = orders.filter((order) => {
-    if (!searchQuery.trim()) return true;
+  const handleClearSearch = () => {
+    prevSearchRef.current = "";
+    setSearchQuery("");
+    setDebouncedSearch("");
+    setCurrentPage(1);
+  };
 
-    const query = searchQuery.toLowerCase().trim();
-
-    return (
-      (order.id && order.id.toLowerCase().includes(query)) ||
-      (order.orderNumber && order.orderNumber.toLowerCase().includes(query)) ||
-      order.florist?.shopName?.toLowerCase().includes(query) ||
-      order.items?.some((item) =>
-        item.product?.name?.toLowerCase().includes(query),
-      )
-    );
-  });
-
-  if (status === "loading" || isLoading) {
+  if (status === "loading" || (isLoading && !hasLoadedOnce)) {
     return (
       <main className="min-h-dvh bg-background">
         <div className="container-custom section-spacing">
@@ -122,7 +131,7 @@ export default function OrderHistoryPage() {
     );
   }
 
-  if (errorMessage) {
+  if (errorMessage && !hasLoadedOnce) {
     return (
       <main className="min-h-dvh bg-background">
         <div className="container-custom section-spacing">
@@ -135,6 +144,8 @@ export default function OrderHistoryPage() {
       </main>
     );
   }
+
+  const isRefreshing = isLoading && hasLoadedOnce;
 
   return (
     <main className="min-h-dvh bg-background pb-16 sm:pb-24">
@@ -208,48 +219,82 @@ export default function OrderHistoryPage() {
         </div>
 
         {/* Daftar Pesanan */}
-        {orders.length === 0 ? (
-          <section
-            aria-label="Status daftar pesanan"
-            className="rounded-2xl border border-dashed border-border bg-card p-10 text-center sm:p-12"
-          >
-            <h2 className="text-lg font-bold text-foreground">
-              {selectedStatus
-                ? "Tidak ada pesanan dengan status ini"
-                : "Belum ada pesanan"}
-            </h2>
-            <div className="mt-6 flex justify-center gap-3">
-              {selectedStatus ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedStatus("");
-                    setCurrentPage(1);
-                  }}
-                  className="btn-secondary h-11 px-5 py-0 text-sm"
-                >
-                  Tampilkan Semua
-                </button>
-              ) : (
-                <Link
-                  href="/products"
-                  className="btn-primary h-11 px-6 py-0 text-sm"
-                >
-                  Lihat Katalog
-                </Link>
-              )}
-            </div>
-          </section>
+        {errorMessage && hasLoadedOnce ? (
+          <ErrorState
+            title="Gagal Memuat Pesanan"
+            error={errorMessage}
+            onRetry={handleRetry}
+          />
+        ) : isRefreshing && orders.length === 0 ? (
+          <div className="rounded-2xl border border-border bg-card p-10">
+            <LoadingSpinner message="Mencari pesanan..." />
+          </div>
+        ) : orders.length === 0 ? (
+          debouncedSearch ? (
+            <EmptyState
+              icon={
+                <Search
+                  className="h-10 w-10 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
+              title="Pesanan tidak ditemukan"
+              description={`Tidak ada hasil untuk "${debouncedSearch}".`}
+              action={{
+                label: "Hapus pencarian",
+                onClick: handleClearSearch,
+              }}
+            />
+          ) : (
+            <section
+              aria-label="Status daftar pesanan"
+              className="rounded-2xl border border-dashed border-border bg-card p-10 text-center sm:p-12"
+            >
+              <h2 className="text-lg font-bold text-foreground">
+                {selectedStatus
+                  ? "Tidak ada pesanan dengan status ini"
+                  : "Belum ada pesanan"}
+              </h2>
+              <div className="mt-6 flex justify-center gap-3">
+                {selectedStatus ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedStatus("");
+                      setCurrentPage(1);
+                    }}
+                    className="btn-secondary h-11 px-5 py-0 text-sm"
+                  >
+                    Tampilkan Semua
+                  </button>
+                ) : (
+                  <Link
+                    href="/products"
+                    className="btn-primary h-11 px-6 py-0 text-sm"
+                  >
+                    Lihat Katalog
+                  </Link>
+                )}
+              </div>
+            </section>
+          )
         ) : (
           <>
-            <div className="mb-4 flex items-center justify-between text-xs text-muted-foreground">
-              <span className="tabular-nums">
-                {filteredOrders.length} dari {orders.length} pesanan
+            <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-2 tabular-nums">
+                {isRefreshing ? (
+                  <span role="status" className="inline-flex items-center gap-1.5">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    Memperbarui daftar pesanan...
+                  </span>
+                ) : (
+                  `Menampilkan ${orders.length} dari ${totalOrders} pesanan`
+                )}
               </span>
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
+                  onClick={handleClearSearch}
                   className="font-semibold text-primary hover:underline"
                 >
                   Hapus pencarian
@@ -257,28 +302,15 @@ export default function OrderHistoryPage() {
               )}
             </div>
 
-            {filteredOrders.length === 0 && searchQuery ? (
-              <EmptyState
-                icon={
-                  <Search
-                    className="h-10 w-10 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                }
-                title="Pesanan tidak ditemukan"
-                description={`Tidak ada hasil untuk "${searchQuery}".`}
-                action={{
-                  label: "Hapus pencarian",
-                  onClick: () => setSearchQuery(""),
-                }}
-              />
-            ) : (
-              <div className="space-y-4">
-                {filteredOrders.map((order) => (
-                  <OrderCard key={order.id} order={order} />
-                ))}
-              </div>
-            )}
+            <div
+              className={`space-y-4 transition-opacity ${
+                isRefreshing ? "opacity-60" : ""
+              }`}
+            >
+              {orders.map((order) => (
+                <OrderCard key={order.id} order={order} />
+              ))}
+            </div>
           </>
         )}
 
@@ -287,7 +319,10 @@ export default function OrderHistoryPage() {
           ariaLabel="Navigasi halaman pesanan"
           currentPage={currentPage}
           totalPages={totalPages}
-          onPageChange={setCurrentPage}
+          onPageChange={(page) => {
+            setCurrentPage(page);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
           className="mt-10 justify-center"
         />
       </div>

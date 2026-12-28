@@ -53,6 +53,8 @@ interface PreOrderTableProps {
   onPayDeposit?: (order: PreOrder) => void;
   onPayFinal?: (order: PreOrder) => void;
   payingOrderId?: string | null;
+  onCheckPaymentStatus?: (order: PreOrder, phase: "DEPOSIT" | "FINAL") => void;
+  checkingPaymentId?: string | null;
   onReceiveOrder?: (order: PreOrder) => void;
   isReceivingId?: string | null;
   onRefresh?: () => void;
@@ -64,13 +66,17 @@ export default function PreOrderTable({
   onPayDeposit,
   onPayFinal,
   payingOrderId,
+  onCheckPaymentStatus,
+  checkingPaymentId,
   onReceiveOrder,
   isReceivingId,
   onRefresh,
 }: PreOrderTableProps) {
   const [trackingOrder, setTrackingOrder] = useState<PreOrder | null>(null);
 
-  const renderOrderActions = (order: PreOrder, hasShipmentInfo: boolean) => (
+  const renderOrderActions = (order: PreOrder, hasShipmentInfo: boolean) => {
+    const canTrackLive = Boolean(order.biteshipOrderId);
+    return (
     <>
       {order.status === "PENDING" && (
         <p className="text-xs font-medium text-warning">
@@ -80,26 +86,49 @@ export default function PreOrderTable({
 
       {order.status === "CONFIRMED" && (
         <div className="space-y-1.5">
-          <button
-            type="button"
-            disabled={payingOrderId === order.id}
-            onClick={() => onPayDeposit?.(order)}
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 md:min-h-9"
-          >
-            {payingOrderId === order.id ? (
-              <>
-                <Loader2
-                  className="h-3.5 w-3.5 animate-spin"
-                  aria-hidden="true"
-                />
-                <span>Menyiapkan pembayaran...</span>
-              </>
-            ) : (
-              <span>
-                Bayar DP 50% ({formatRupiah(order.depositAmount || 0)})
-              </span>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={
+                payingOrderId === order.id || checkingPaymentId === order.id
+              }
+              onClick={() => onPayDeposit?.(order)}
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 md:min-h-9"
+            >
+              {payingOrderId === order.id ? (
+                <>
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                  <span>Menyiapkan pembayaran...</span>
+                </>
+              ) : (
+                <span>
+                  Bayar DP 50% ({formatRupiah(order.depositAmount || 0)})
+                </span>
+              )}
+            </button>
+            {order.depositProof?.startsWith("MIDTRANS_ORDER:") &&
+              onCheckPaymentStatus && (
+                <button
+                  type="button"
+                  disabled={
+                    checkingPaymentId === order.id || payingOrderId === order.id
+                  }
+                  onClick={() => onCheckPaymentStatus(order, "DEPOSIT")}
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 md:min-h-9"
+                >
+                  {checkingPaymentId === order.id && (
+                    <Loader2
+                      className="h-3.5 w-3.5 animate-spin text-primary"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>Cek Status Pembayaran</span>
+                </button>
+              )}
+          </div>
           {order.depositDeadline && (
             <p className="text-[11px] font-medium text-warning">
               Batas bayar: {formatDate(order.depositDeadline)}
@@ -110,26 +139,49 @@ export default function PreOrderTable({
 
       {order.status === "DEPOSIT_PAID" && (
         <div className="space-y-1.5">
-          <button
-            type="button"
-            disabled={payingOrderId === order.id}
-            onClick={() => onPayFinal?.(order)}
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 md:min-h-9"
-          >
-            {payingOrderId === order.id ? (
-              <>
-                <Loader2
-                  className="h-3.5 w-3.5 animate-spin"
-                  aria-hidden="true"
-                />
-                <span>Menyiapkan pembayaran...</span>
-              </>
-            ) : (
-              <span>
-                Bayar Pelunasan ({formatRupiah(order.remainingAmount || 0)})
-              </span>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={
+                payingOrderId === order.id || checkingPaymentId === order.id
+              }
+              onClick={() => onPayFinal?.(order)}
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 md:min-h-9"
+            >
+              {payingOrderId === order.id ? (
+                <>
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                  <span>Menyiapkan pembayaran...</span>
+                </>
+              ) : (
+                <span>
+                  Bayar Pelunasan ({formatRupiah(order.remainingAmount || 0)})
+                </span>
+              )}
+            </button>
+            {order.finalProof?.startsWith("MIDTRANS_ORDER:") &&
+              onCheckPaymentStatus && (
+                <button
+                  type="button"
+                  disabled={
+                    checkingPaymentId === order.id || payingOrderId === order.id
+                  }
+                  onClick={() => onCheckPaymentStatus(order, "FINAL")}
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 md:min-h-9"
+                >
+                  {checkingPaymentId === order.id && (
+                    <Loader2
+                      className="h-3.5 w-3.5 animate-spin text-primary"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>Cek Status Pembayaran</span>
+                </button>
+              )}
+          </div>
           <p className="text-[11px] text-muted-foreground">
             DP 50% Lunas · Pilih kurir & ongkir saat bayar · Batas:{" "}
             {order.finalDeadline
@@ -144,14 +196,6 @@ export default function PreOrderTable({
           <p className="text-xs text-muted-foreground">
             Menunggu resi dari supplier
           </p>
-          {order.quotedShippingCost != null && order.quotedShippingCost > 0 && (
-            <p className="text-[11px] font-medium tabular-nums text-foreground">
-              Ongkir: {formatRupiah(order.quotedShippingCost)}
-              {order.selectedCourier && order.selectedService
-                ? ` (${order.selectedCourier.toUpperCase()} · ${order.selectedService.toUpperCase()})`
-                : ""}
-            </p>
-          )}
         </div>
       )}
 
@@ -163,16 +207,22 @@ export default function PreOrderTable({
                 {order.courier}
               </span>
             )}
-            {order.trackingNumber && <span> · Resi: {order.trackingNumber}</span>}
+            {order.trackingNumber && (
+              <span>
+                {order.courier ? " · " : ""}Resi: {order.trackingNumber}
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setTrackingOrder(order)}
-              className="inline-flex min-h-10 items-center gap-1 rounded-sm border border-primary/25 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 md:min-h-8 md:px-2.5 md:py-1"
-            >
-              <span>Lacak</span>
-            </button>
+            {canTrackLive && (
+              <button
+                type="button"
+                onClick={() => setTrackingOrder(order)}
+                className="inline-flex min-h-10 items-center gap-1 rounded-sm border border-primary/25 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 md:min-h-8 md:px-2.5 md:py-1"
+              >
+                <span>Lacak</span>
+              </button>
+            )}
             <a
               href={`/api/supplier/shipments/${order.id}/label`}
               target="_blank"
@@ -194,24 +244,30 @@ export default function PreOrderTable({
                 {order.courier}
               </span>
             )}
-            {order.trackingNumber && <span> · Resi: {order.trackingNumber}</span>}
+            {order.trackingNumber && (
+              <span>
+                {order.courier ? " · " : ""}Resi: {order.trackingNumber}
+              </span>
+            )}
             {order.shippedAt && (
               <span className="text-info">
-                {" "}
-                · Dijemput: {formatDate(order.shippedAt)}
+                {order.courier || order.trackingNumber ? " · " : ""}Dijemput:{" "}
+                {formatDate(order.shippedAt)}
               </span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {hasShipmentInfo && (
               <>
-                <button
-                  type="button"
-                  onClick={() => setTrackingOrder(order)}
-                  className="inline-flex min-h-10 items-center gap-1 rounded-sm border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 md:min-h-8 md:px-2.5 md:py-1"
-                >
-                  <span>Lacak</span>
-                </button>
+                {canTrackLive && (
+                  <button
+                    type="button"
+                    onClick={() => setTrackingOrder(order)}
+                    className="inline-flex min-h-10 items-center gap-1 rounded-sm border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 md:min-h-8 md:px-2.5 md:py-1"
+                  >
+                    <span>Lacak</span>
+                  </button>
+                )}
                 <a
                   href={`/api/supplier/shipments/${order.id}/label`}
                   target="_blank"
@@ -249,16 +305,20 @@ export default function PreOrderTable({
                 {order.courier}
               </span>
             )}
-            {order.trackingNumber && <span> · Resi: {order.trackingNumber}</span>}
+            {order.trackingNumber && (
+              <span>
+                {order.courier ? " · " : ""}Resi: {order.trackingNumber}
+              </span>
+            )}
             {order.deliveredAt && (
               <span className="font-medium text-muted-foreground">
-                {" "}
-                · Tiba: {formatDate(order.deliveredAt)}
+                {order.courier || order.trackingNumber ? " · " : ""}Tiba:{" "}
+                {formatDate(order.deliveredAt)}
               </span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            {hasShipmentInfo && (
+            {canTrackLive && (
               <button
                 type="button"
                 onClick={() => setTrackingOrder(order)}
@@ -298,7 +358,8 @@ export default function PreOrderTable({
         </div>
       )}
     </>
-  );
+    );
+  };
 
   return (
     <div className="space-y-3">
@@ -309,6 +370,12 @@ export default function PreOrderTable({
             const hasShipmentInfo = Boolean(
               order.biteshipOrderId || order.trackingNumber || order.courier,
             );
+            const shippingCost = order.quotedShippingCost ?? 0;
+            const hasShippingCost = shippingCost > 0;
+            const grandTotal = (order.totalPrice ?? 0) + shippingCost;
+            const courierLabel = order.selectedCourier
+              ? `${order.selectedCourier.toUpperCase()}${order.selectedService ? ` · ${order.selectedService.toUpperCase()}` : ""}`
+              : null;
 
             return (
               <article
@@ -351,8 +418,15 @@ export default function PreOrderTable({
                   <div className="min-w-0 text-right">
                     <dt className="text-[11px] text-muted-foreground">Total Harga</dt>
                     <dd className="mt-0.5 font-mono font-semibold tabular-nums text-foreground">
-                      {formatRupiah(order.totalPrice ?? 0)}
+                      {formatRupiah(grandTotal)}
                     </dd>
+                    {hasShippingCost && (
+                      <dd className="mt-0.5 text-[11px] leading-snug tabular-nums text-muted-foreground">
+                        Bunga {formatRupiah(order.totalPrice ?? 0)} + Ongkir{" "}
+                        {formatRupiah(shippingCost)}
+                        {courierLabel ? ` (${courierLabel})` : ""}
+                      </dd>
+                    )}
                   </div>
                   <div className="min-w-0">
                     <dt className="text-[11px] text-muted-foreground">Jadwal Panen</dt>
@@ -420,6 +494,12 @@ export default function PreOrderTable({
                       order.trackingNumber ||
                       order.courier,
                   );
+                  const shippingCost = order.quotedShippingCost ?? 0;
+                  const hasShippingCost = shippingCost > 0;
+                  const grandTotal = (order.totalPrice ?? 0) + shippingCost;
+                  const courierLabel = order.selectedCourier
+                    ? `${order.selectedCourier.toUpperCase()}${order.selectedService ? ` · ${order.selectedService.toUpperCase()}` : ""}`
+                    : null;
 
                   return (
                     <tr
@@ -449,9 +529,18 @@ export default function PreOrderTable({
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <span className="font-mono font-semibold tabular-nums text-foreground">
-                          {formatRupiah(order.totalPrice ?? 0)}
-                        </span>
+                        <div className="space-y-0.5">
+                          <span className="font-mono font-semibold tabular-nums text-foreground">
+                            {formatRupiah(grandTotal)}
+                          </span>
+                          {hasShippingCost && (
+                            <p className="text-[11px] leading-snug tabular-nums text-muted-foreground">
+                              Bunga {formatRupiah(order.totalPrice ?? 0)} + Ongkir{" "}
+                              {formatRupiah(shippingCost)}
+                              {courierLabel ? ` (${courierLabel})` : ""}
+                            </p>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3.5">
                         <p className="text-xs tabular-nums text-muted-foreground">
@@ -507,7 +596,6 @@ export default function PreOrderTable({
           deliveredAt={trackingOrder.deliveredAt}
           userRole="FLORIST"
           onStatusUpdated={() => {
-            setTrackingOrder(null);
             onRefresh?.();
           }}
         />

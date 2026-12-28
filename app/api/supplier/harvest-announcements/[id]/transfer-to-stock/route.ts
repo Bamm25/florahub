@@ -72,6 +72,22 @@ export const POST = withApiGuard(async (request: Request, { params }: RouteParam
         };
       }
 
+      const pendingCount = await tx.harvestPreOrder.count({
+        where: {
+          announcementId,
+          status: "PENDING",
+        },
+      });
+
+      if (pendingCount > 0) {
+        return {
+          ok: false as const,
+          status: 409,
+          message:
+            "Konfirmasi atau tolak semua pre-order yang masih menunggu sebelum memindahkan sisa panen ke stok.",
+        };
+      }
+
       const reservedAggregate = await tx.harvestPreOrder.aggregate({
         where: {
           announcementId,

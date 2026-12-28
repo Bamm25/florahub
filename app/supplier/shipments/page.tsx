@@ -1,41 +1,68 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Check, Copy, Loader2 } from "lucide-react";
 import Modal from "@/components/forms/Modal";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import TabNavigation from "@/components/ui/TabNavigation";
 import DataStateWrapper from "@/components/ui/DataStateWrapper";
 import SupplierDeliveryStatus from "@/components/ui/SupplierDeliveryStatus";
 import ShipmentTrackingModal from "@/components/ui/ShipmentTrackingModal";
 import SearchInput from "@/components/ui/SearchInput";
 import Pagination from "@/components/ui/Pagination";
+import PickupReadinessBanner from "@/components/supplier/PickupReadinessBanner";
 import { formatRupiah } from "@/lib/utils/formatters";
 import {
   getSupplierShipments,
   getSupplierReadyToShipOrders,
   getSupplierBiteshipRateQuote,
+  getSupplierProfile,
   autoCreateSupplierShipment,
+  confirmSupplierShipmentHandover,
   SupplierUnifiedShipment,
   SupplierReadyToShipOrder,
   SupplierBiteshipRate,
   SupplierLockedCourier,
+  SupplierPickupReadiness,
 } from "@/lib/api/supplier";
 
 const SHIPMENTS_PER_PAGE = 10;
 const READY_ORDERS_PER_PAGE = 9;
 
-export default function SupplierShipmentsPage() {
+function SupplierShipmentsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const orderIdParam = searchParams.get("orderId");
+
   const [shipments, setShipments] = useState<SupplierUnifiedShipment[]>([]);
   const [readyOrders, setReadyOrders] = useState<SupplierReadyToShipOrder[]>([]);
+  const [pickupReadiness, setPickupReadiness] =
+    useState<SupplierPickupReadiness | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"shipments" | "ready">("shipments");
+  const [activeTab, setActiveTab] = useState<"shipments" | "ready">(
+    tabParam === "ready" ? "ready" : "shipments",
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [readySearchQuery, setReadySearchQuery] = useState("");
+  const [readyTypeFilter, setReadyTypeFilter] = useState<
+    "ALL" | "DIRECT_SALE" | "PREORDER"
+  >("ALL");
+  const [copiedAwbId, setCopiedAwbId] = useState<string | null>(null);
+  const copyTimeoutRef = useRef<number | null>(null);
   const [shipmentsPage, setShipmentsPage] = useState(1);
   const [readyPage, setReadyPage] = useState(1);
+  const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(
+    null,
+  );
+  const handledOrderIdRef = useRef<string | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] =
@@ -47,68 +74,176 @@ export default function SupplierShipmentsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [lastCreatedShipment, setLastCreatedShipment] = useState<{
+    id: string;
+    orderNumber: string;
+    trackingNumber: string | null;
+  } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const rateReqSeqRef = useRef(0);
+
+  // Konfirmasi Serahkan ke Kurir langsung dari daftar pengiriman
+  const [handoverTarget, setHandoverTarget] =
+    useState<SupplierUnifiedShipment | null>(null);
+  const [isHandingOver, setIsHandingOver] = useState(false);
 
   // Modal Tracking
   const [trackingShipment, setTrackingShipment] =
     useState<SupplierUnifiedShipment | null>(null);
 
+  // Ambil tarif kurir untuk pesanan tertentu dengan guard anti-race condition
+  const fetchRatesForOrder = useCallback(
+    async (order: SupplierReadyToShipOrder) => {
+      const reqId = ++rateReqSeqRef.current;
+      setAvailableRates([]);
+      setLockedCourier(null);
+      setSelectedRate("");
+      setModalError(null);
+      setIsFetchingRates(true);
+
+      try {
+        const quote = await getSupplierBiteshipRateQuote(
+          order.orderType,
+          order.id,
+        );
+        if (rateReqSeqRef.current !== reqId) return;
+        setAvailableRates(quote.rates);
+        setLockedCourier(quote.lockedCourier);
+        if (quote.rates.length > 0) {
+          setSelectedRate(quote.rates[0].rate_id);
+        } else if (quote.lockedCourier && quote.message) {
+          setModalError(quote.message);
+        }
+      } catch (err) {
+        if (rateReqSeqRef.current !== reqId) return;
+        setModalError(
+          err instanceof Error ? err.message : "Gagal mengambil tarif kurir",
+        );
+      } finally {
+        if (rateReqSeqRef.current === reqId) {
+          setIsFetchingRates(false);
+        }
+      }
+    },
+    [],
+  );
+
+  // Tutup modal buat resi & batalkan respons tarif yang masih tertunda
+  const closeCreateModal = useCallback(() => {
+    if (isSubmitting) return;
+    rateReqSeqRef.current += 1;
+    setIsFetchingRates(false);
+    setIsModalOpen(false);
+  }, [isSubmitting]);
+
+  // Buka modal buat resi — langsung ambil tarif kurir
+  const openCreateModal = useCallback(
+    async (order: SupplierReadyToShipOrder) => {
+      setSelectedOrder(order);
+      setIsModalOpen(true);
+      await fetchRatesForOrder(order);
+    },
+    [fetchRatesForOrder],
+  );
+
   // Ambil data pengiriman dan pesanan siap kirim
-  const fetchData = async (silent = false) => {
-    if (silent) {
-      setIsRefreshing(true);
-    } else {
-      setIsLoading(true);
-    }
-    setError(null);
-    try {
-      const [shipmentList, readyList] = await Promise.all([
-        getSupplierShipments(),
-        getSupplierReadyToShipOrders(),
-      ]);
-      setShipments(shipmentList);
-      setReadyOrders(readyList);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Gagal memuat data pengiriman",
-      );
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  };
+  const fetchData = useCallback(
+    async (silent = false) => {
+      if (silent) {
+        setIsRefreshing(true);
+      } else {
+        setIsLoading(true);
+      }
+      setError(null);
+      try {
+        const [shipmentList, readyList, profileData] = await Promise.all([
+          getSupplierShipments(),
+          getSupplierReadyToShipOrders(),
+          getSupplierProfile().catch(() => null),
+        ]);
+        setShipments(shipmentList);
+        setReadyOrders(readyList);
+        if (profileData?.pickupReadiness) {
+          setPickupReadiness(profileData.pickupReadiness);
+        }
+
+        if (orderIdParam && handledOrderIdRef.current !== orderIdParam) {
+          const targetIndex = readyList.findIndex((o) => o.id === orderIdParam);
+          if (targetIndex !== -1) {
+            const targetOrder = readyList[targetIndex];
+            handledOrderIdRef.current = orderIdParam;
+            setActiveTab("ready");
+            setReadySearchQuery("");
+            setReadyTypeFilter("ALL");
+            setReadyPage(Math.floor(targetIndex / READY_ORDERS_PER_PAGE) + 1);
+            setHighlightedOrderId(targetOrder.id);
+            void openCreateModal(targetOrder);
+            router.replace("/supplier/shipments?tab=ready", { scroll: false });
+          }
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Gagal memuat data pengiriman",
+        );
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [orderIdParam, openCreateModal, router],
+  );
 
   useEffect(() => {
     void Promise.resolve().then(() => fetchData());
+  }, [fetchData]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+    };
   }, []);
 
-  // Buka modal buat resi — langsung ambil tarif kurir
-  const openCreateModal = async (order: SupplierReadyToShipOrder) => {
-    setSelectedOrder(order);
-    setAvailableRates([]);
-    setLockedCourier(null);
-    setSelectedRate("");
-    setModalError(null);
-    setIsModalOpen(true);
-
-    setIsFetchingRates(true);
+  const handleCopyAwb = async (shipmentId: string, trackingNumber: string) => {
     try {
-      const quote = await getSupplierBiteshipRateQuote(
-        order.orderType,
-        order.id,
-      );
-      setAvailableRates(quote.rates);
-      setLockedCourier(quote.lockedCourier);
-      if (quote.rates.length > 0) {
-        setSelectedRate(quote.rates[0].rate_id);
-      } else if (quote.lockedCourier && quote.message) {
-        setModalError(quote.message);
+      await navigator.clipboard.writeText(trackingNumber);
+      setCopiedAwbId(shipmentId);
+      if (copyTimeoutRef.current) {
+        window.clearTimeout(copyTimeoutRef.current);
       }
+      copyTimeoutRef.current = window.setTimeout(() => {
+        setCopiedAwbId((current) => (current === shipmentId ? null : current));
+      }, 2000);
+    } catch {
+      setActionError("Gagal menyalin nomor resi ke clipboard.");
+    }
+  };
+
+  // Konfirmasi serahkan paket ke kurir (PAID -> SHIPPED) langsung dari baris pengiriman
+  const handleConfirmHandover = async () => {
+    if (!handoverTarget) return;
+    const target = handoverTarget;
+    try {
+      setIsHandingOver(true);
+      setActionError(null);
+      setActionSuccess(null);
+      setLastCreatedShipment(null);
+      await confirmSupplierShipmentHandover(target.id);
+      setHandoverTarget(null);
+      setActionSuccess(
+        `Paket ${target.orderNumber} berhasil dikonfirmasi diserahkan ke kurir ${target.courier}. Status kini Dikirim.`,
+      );
+      await fetchData(true);
     } catch (err) {
-      setModalError(
-        err instanceof Error ? err.message : "Gagal mengambil tarif kurir",
+      setHandoverTarget(null);
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Gagal mengonfirmasi penyerahan paket ke kurir",
       );
     } finally {
-      setIsFetchingRates(false);
+      setIsHandingOver(false);
     }
   };
 
@@ -133,9 +268,16 @@ export default function SupplierShipmentsPage() {
         courierType: rateObj.courier.service_code,
       });
 
+      const createdOrderId = selectedOrder.id;
       const orderNumber = selectedOrder.orderNumber;
+      rateReqSeqRef.current += 1;
       setIsModalOpen(false);
       setSelectedOrder(null);
+      setLastCreatedShipment({
+        id: createdOrderId,
+        orderNumber,
+        trackingNumber: result.trackingNumber || null,
+      });
       setActionSuccess(
         `Resi pengiriman untuk ${orderNumber} berhasil dibuat (${result.courier} · ${result.trackingNumber || "Menunggu nomor resi"}).`,
       );
@@ -174,11 +316,20 @@ export default function SupplierShipmentsPage() {
   // Filter data tabel
   const filteredShipments = useMemo(() => {
     const keyword = searchQuery.trim().toLowerCase();
+    const aliasOrderKeyword = keyword.startsWith("sl-")
+      ? `so-${keyword.slice(3)}`
+      : keyword.startsWith("#")
+        ? keyword.slice(1)
+        : keyword;
     return bookedShipments.filter((s) => {
       if (statusFilter !== "ALL" && s.status !== statusFilter) return false;
       if (!keyword) return true;
+      const orderNumLower = s.orderNumber.toLowerCase();
       return (
-        s.orderNumber.toLowerCase().includes(keyword) ||
+        orderNumLower.includes(keyword) ||
+        (aliasOrderKeyword.length > 0 &&
+          (orderNumLower.includes(aliasOrderKeyword) ||
+            s.orderId.toLowerCase().includes(aliasOrderKeyword))) ||
         s.recipient.name.toLowerCase().includes(keyword) ||
         s.itemName.toLowerCase().includes(keyword) ||
         (s.trackingNumber?.toLowerCase().includes(keyword) ?? false)
@@ -196,15 +347,40 @@ export default function SupplierShipmentsPage() {
     return filteredShipments.slice(start, start + SHIPMENTS_PER_PAGE);
   }, [filteredShipments, safeShipmentsPage]);
 
+  const filteredReadyOrders = useMemo(() => {
+    const keyword = readySearchQuery.trim().toLowerCase();
+    const aliasOrderKeyword = keyword.startsWith("sl-")
+      ? `so-${keyword.slice(3)}`
+      : keyword.startsWith("#")
+        ? keyword.slice(1)
+        : keyword;
+    return readyOrders.filter((o) => {
+      if (readyTypeFilter !== "ALL" && o.orderType !== readyTypeFilter) {
+        return false;
+      }
+      if (!keyword) return true;
+      const orderNumLower = o.orderNumber.toLowerCase();
+      return (
+        orderNumLower.includes(keyword) ||
+        (aliasOrderKeyword.length > 0 &&
+          (orderNumLower.includes(aliasOrderKeyword) ||
+            o.id.toLowerCase().includes(aliasOrderKeyword))) ||
+        o.buyer.name.toLowerCase().includes(keyword) ||
+        o.itemName.toLowerCase().includes(keyword) ||
+        (o.buyer.address?.toLowerCase().includes(keyword) ?? false)
+      );
+    });
+  }, [readyOrders, readySearchQuery, readyTypeFilter]);
+
   const readyTotalPages = Math.max(
     1,
-    Math.ceil(readyOrders.length / READY_ORDERS_PER_PAGE),
+    Math.ceil(filteredReadyOrders.length / READY_ORDERS_PER_PAGE),
   );
   const safeReadyPage = Math.min(readyPage, readyTotalPages);
   const paginatedReadyOrders = useMemo(() => {
     const start = (safeReadyPage - 1) * READY_ORDERS_PER_PAGE;
-    return readyOrders.slice(start, start + READY_ORDERS_PER_PAGE);
-  }, [readyOrders, safeReadyPage]);
+    return filteredReadyOrders.slice(start, start + READY_ORDERS_PER_PAGE);
+  }, [filteredReadyOrders, safeReadyPage]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8">
@@ -230,6 +406,13 @@ export default function SupplierShipmentsPage() {
           <span>Segarkan</span>
         </button>
       </div>
+
+      {pickupReadiness && !pickupReadiness.isReady && (
+        <PickupReadinessBanner
+          readiness={pickupReadiness}
+          returnTo="/supplier/shipments"
+        />
+      )}
 
       {/* Panel Statistik Pengiriman */}
       <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-4">
@@ -277,12 +460,43 @@ export default function SupplierShipmentsPage() {
       {actionSuccess && (
         <div
           role="status"
-          className="flex items-start justify-between gap-3 rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-success"
+          className="flex flex-col gap-3 rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-success sm:flex-row sm:items-center sm:justify-between"
         >
           <span className="min-w-0 break-words">{actionSuccess}</span>
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            {lastCreatedShipment && (
+              <a
+                href={`/api/supplier/shipments/${lastCreatedShipment.id}/label`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-9 items-center justify-center rounded-sm border border-success/30 bg-surface px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
+              >
+                Cetak Label
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setActionSuccess(null);
+                setLastCreatedShipment(null);
+              }}
+              className="shrink-0 text-xs font-semibold underline"
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      )}
+
+      {actionError && (
+        <div
+          role="alert"
+          className="flex items-start justify-between gap-3 rounded-xl border border-error/30 bg-error/5 px-4 py-3 text-sm text-error"
+        >
+          <span className="min-w-0 break-words">{actionError}</span>
           <button
             type="button"
-            onClick={() => setActionSuccess(null)}
+            onClick={() => setActionError(null)}
             className="shrink-0 text-xs font-semibold underline"
           >
             Tutup
@@ -429,30 +643,75 @@ export default function SupplierShipmentsPage() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
-                        {s.trackingNumber || "Menunggu resi"}
-                      </p>
+                      <div className="mt-1.5 flex items-center justify-between gap-2">
+                        <p className="min-w-0 break-all font-mono text-xs text-muted-foreground">
+                          {s.trackingNumber || "Menunggu resi"}
+                        </p>
+                        {s.trackingNumber && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleCopyAwb(s.id, s.trackingNumber!)
+                            }
+                            aria-label={`Salin nomor resi ${s.trackingNumber}`}
+                            className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-sm border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                              copiedAwbId === s.id
+                                ? "border-success/30 bg-success/10 text-success"
+                                : "border-border bg-surface text-foreground hover:bg-surface-container"
+                            }`}
+                          >
+                            {copiedAwbId === s.id ? (
+                              <>
+                                <Check
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
+                                <span>Disalin</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                                <span>Salin</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {s.biteshipOrderId && (
-                      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenTracking(s)}
-                          className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-surface px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
-                          title="Lacak Perjalanan Paket"
-                        >
-                          Lacak
-                        </button>
-                        <a
-                          href={`/api/supplier/shipments/${s.id}/label`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-surface px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
-                          title="Cetak Label Pengiriman AWB"
-                        >
-                          Label
-                        </a>
+                      <div className="space-y-2 border-t border-border pt-3">
+                        {s.status === "PAID" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActionError(null);
+                              setHandoverTarget(s);
+                            }}
+                            className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                          >
+                            Serahkan ke Kurir
+                          </button>
+                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenTracking(s)}
+                            className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-surface px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
+                            title="Lacak Perjalanan Paket"
+                          >
+                            Lacak
+                          </button>
+                          <a
+                            href={`/api/supplier/shipments/${s.id}/label`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-10 flex-1 items-center justify-center rounded-sm border border-border bg-surface px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container"
+                            title="Cetak Label Pengiriman AWB"
+                          >
+                            Label
+                          </a>
+                        </div>
                       </div>
                     )}
                   </article>
@@ -533,9 +792,48 @@ export default function SupplierShipmentsPage() {
                                 </span>
                               )}
                             </div>
-                            <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                              {s.trackingNumber || "Menunggu resi"}
-                            </p>
+                            <div className="mt-1 flex items-center gap-1.5">
+                              <p className="font-mono text-xs text-muted-foreground">
+                                {s.trackingNumber || "Menunggu resi"}
+                              </p>
+                              {s.trackingNumber && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleCopyAwb(s.id, s.trackingNumber!)
+                                  }
+                                  aria-label={`Salin nomor resi ${s.trackingNumber}`}
+                                  title={
+                                    copiedAwbId === s.id
+                                      ? "Nomor resi disalin"
+                                      : "Salin nomor resi"
+                                  }
+                                  className={`inline-flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
+                                    copiedAwbId === s.id
+                                      ? "border-success/30 bg-success/10 text-success"
+                                      : "border-border bg-surface text-muted-foreground hover:bg-surface-container hover:text-foreground"
+                                  }`}
+                                >
+                                  {copiedAwbId === s.id ? (
+                                    <>
+                                      <Check
+                                        className="h-3 w-3"
+                                        aria-hidden="true"
+                                      />
+                                      <span>Disalin</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy
+                                        className="h-3 w-3"
+                                        aria-hidden="true"
+                                      />
+                                      <span>Salin</span>
+                                    </>
+                                  )}
+                                </button>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3.5 lg:px-5 lg:py-4">
                             <SupplierDeliveryStatus
@@ -547,6 +845,20 @@ export default function SupplierShipmentsPage() {
                           </td>
                           <td className="px-4 py-3.5 text-right lg:px-5 lg:py-4">
                             <div className="flex items-center justify-end gap-1.5">
+                              {/* Tombol Serahkan ke Kurir (PAID -> SHIPPED) */}
+                              {s.status === "PAID" && s.biteshipOrderId && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setActionError(null);
+                                    setHandoverTarget(s);
+                                  }}
+                                  className="inline-flex min-h-9 items-center whitespace-nowrap rounded-sm bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                                >
+                                  Serahkan ke Kurir
+                                </button>
+                              )}
+
                               {/* Tombol Lacak */}
                               {s.biteshipOrderId && (
                                 <button
@@ -593,105 +905,182 @@ export default function SupplierShipmentsPage() {
 
       {/* TAB 2: SIAP DIKIRIM (PERLU RESI) */}
       {activeTab === "ready" && (
-        <DataStateWrapper
-          isLoading={isLoading && readyOrders.length === 0}
-          error={error}
-          isEmpty={readyOrders.length === 0}
-          emptyTitle="Tidak ada pesanan perlu resi"
-          emptyDescription="Pesanan lunas yang siap dibuatkan resi akan tampil di sini."
-          onRetry={() => void fetchData()}
-        >
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {paginatedReadyOrders.map((order) => (
-                <article
-                  key={order.id}
-                  className="flex min-w-0 flex-col justify-between space-y-4 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/40 sm:p-5"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="break-all font-mono text-xs font-bold text-foreground">
-                          {order.orderNumber}
-                        </p>
-                        <p className="mt-0.5 break-words text-xs font-semibold text-foreground">
-                          {order.buyer.name}
-                        </p>
-                      </div>
-                      <span className="inline-flex shrink-0 items-center rounded-md border border-success/20 bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
-                        LUNAS
-                      </span>
-                    </div>
+        <div className="space-y-4">
+          {/* Bar Pencarian & Filter Tipe Pesanan */}
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <SearchInput
+              value={readySearchQuery}
+              onChange={(value) => {
+                setReadySearchQuery(value);
+                setReadyPage(1);
+              }}
+              placeholder="Cari order, florist, atau bunga..."
+              className="w-full lg:max-w-md"
+            />
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: "ALL", label: "Semua" },
+                  { id: "DIRECT_SALE", label: "Stok Langsung" },
+                  { id: "PREORDER", label: "Pre-Order" },
+                ] as const
+              ).map((opt) => {
+                const isActive = readyTypeFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      setReadyTypeFilter(opt.id);
+                      setReadyPage(1);
+                    }}
+                    className={`min-h-10 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      isActive
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-surface text-muted-foreground hover:bg-surface-container-low hover:text-foreground"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-                    <div className="mt-3 space-y-1.5 border-t border-border pt-3 text-xs">
-                      <p className="break-words font-semibold text-foreground">
-                        {order.itemName}
-                      </p>
-                      <p className="line-clamp-2 break-words text-muted-foreground">
-                        {order.buyer.address || "Alamat belum dilengkapi"}
-                      </p>
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 pt-1">
-                        <span className="shrink-0 text-muted-foreground">
-                          Jumlah &amp; Berat
-                        </span>
-                        <span className="text-right font-medium tabular-nums text-foreground">
-                          {order.quantity.toLocaleString("id-ID")} tangkai (~
-                          {(order.weight / 1000).toFixed(1)} kg)
+          <DataStateWrapper
+            isLoading={isLoading && readyOrders.length === 0}
+            error={error}
+            isEmpty={filteredReadyOrders.length === 0}
+            emptyTitle={
+              readySearchQuery || readyTypeFilter !== "ALL"
+                ? "Tidak ada pesanan yang cocok"
+                : "Tidak ada pesanan perlu resi"
+            }
+            emptyDescription={
+              readySearchQuery || readyTypeFilter !== "ALL"
+                ? "Ubah kata kunci atau filter tipe pesanan."
+                : "Pesanan lunas yang siap dibuatkan resi akan tampil di sini."
+            }
+            onRetry={() => void fetchData()}
+          >
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {paginatedReadyOrders.map((order) => {
+                  const isHighlighted = highlightedOrderId === order.id;
+                  const billedWeightGrams = Math.max(
+                    1000,
+                    order.weight || order.quantity * 100,
+                  );
+                  return (
+                  <article
+                    key={order.id}
+                    className={`flex min-w-0 flex-col justify-between space-y-4 rounded-2xl border p-4 transition-colors sm:p-5 ${
+                      isHighlighted
+                        ? "border-primary bg-primary/5"
+                        : "border-border bg-surface hover:border-primary/40"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="break-all font-mono text-xs font-bold text-foreground">
+                              {order.orderNumber}
+                            </p>
+                            <span
+                              className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                                order.orderType === "PREORDER"
+                                  ? "border border-primary/25 bg-primary/10 text-primary"
+                                  : "border border-border bg-surface-container text-muted-foreground"
+                              }`}
+                            >
+                              {order.orderType === "PREORDER"
+                                ? "Pre-Order"
+                                : "Stok Langsung"}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 break-words text-xs font-semibold text-foreground">
+                            {order.buyer.name}
+                          </p>
+                        </div>
+                        <span className="inline-flex shrink-0 items-center rounded-md border border-success/20 bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
+                          LUNAS
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                        <span className="shrink-0 text-muted-foreground">Total</span>
-                        <span className="text-right font-bold tabular-nums text-foreground">
-                          {formatRupiah(order.totalAmount)}
-                        </span>
-                      </div>
-                      {order.selectedCourier && order.selectedService && (
-                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                          <span className="shrink-0 text-muted-foreground">Kurir</span>
-                          <span className="min-w-0 break-words text-right font-semibold uppercase text-foreground">
-                            {order.selectedCourier} · {order.selectedService}
+
+                      <div className="mt-3 space-y-1.5 border-t border-border pt-3 text-xs">
+                        <p className="break-words font-semibold text-foreground">
+                          {order.itemName}
+                        </p>
+                        <p className="line-clamp-2 break-words text-muted-foreground">
+                          {order.buyer.address || "Alamat belum dilengkapi"}
+                        </p>
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 pt-1">
+                          <span className="shrink-0 text-muted-foreground">
+                            Jumlah &amp; Berat
+                          </span>
+                          <span className="text-right font-medium tabular-nums text-foreground">
+                            {order.quantity.toLocaleString("id-ID")}{" "}
+                            {order.unit || "tangkai"} (~
+                            {(billedWeightGrams / 1000).toFixed(1)} kg)
                           </span>
                         </div>
-                      )}
-                      {order.quotedShippingCost != null &&
-                        order.quotedShippingCost > 0 && (
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                          <span className="shrink-0 text-muted-foreground">Total</span>
+                          <span className="text-right font-bold tabular-nums text-foreground">
+                            {formatRupiah(order.totalAmount)}
+                          </span>
+                        </div>
+                        {order.selectedCourier && order.selectedService && (
                           <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                            <span className="shrink-0 text-muted-foreground">
-                              Ongkir Dibayar
-                            </span>
-                            <span className="text-right font-semibold tabular-nums text-foreground">
-                              {formatRupiah(order.quotedShippingCost)}
+                            <span className="shrink-0 text-muted-foreground">Kurir</span>
+                            <span className="min-w-0 break-words text-right font-semibold uppercase text-foreground">
+                              {order.selectedCourier} · {order.selectedService}
                             </span>
                           </div>
                         )}
+                        {order.quotedShippingCost != null &&
+                          order.quotedShippingCost > 0 && (
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                              <span className="shrink-0 text-muted-foreground">
+                                Ongkir Dibayar
+                              </span>
+                              <span className="text-right font-semibold tabular-nums text-foreground">
+                                {formatRupiah(order.quotedShippingCost)}
+                              </span>
+                            </div>
+                          )}
+                      </div>
                     </div>
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() => openCreateModal(order)}
-                    className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                  >
-                    Buat Resi
-                  </button>
-                </article>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => openCreateModal(order)}
+                      className="inline-flex min-h-10 w-full items-center justify-center rounded-sm bg-primary py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                    >
+                      Buat Resi
+                    </button>
+                  </article>
+                  );
+                })}
+              </div>
+
+              <Pagination
+                currentPage={safeReadyPage}
+                totalPages={readyTotalPages}
+                onPageChange={setReadyPage}
+                ariaLabel="Navigasi halaman pesanan perlu dibuat resi"
+              />
             </div>
-
-            <Pagination
-              currentPage={safeReadyPage}
-              totalPages={readyTotalPages}
-              onPageChange={setReadyPage}
-              ariaLabel="Navigasi halaman pesanan perlu dibuat resi"
-            />
-          </div>
-        </DataStateWrapper>
+          </DataStateWrapper>
+        </div>
       )}
 
       {/* MODAL BUAT RESI PENGIRIMAN */}
       <Modal
         isOpen={isModalOpen && Boolean(selectedOrder)}
-        onClose={() => !isSubmitting && setIsModalOpen(false)}
+        onClose={closeCreateModal}
         headerVariant="dark"
         title="Buat Resi Pengiriman"
         subtitle={
@@ -706,9 +1095,17 @@ export default function SupplierShipmentsPage() {
             {modalError && (
               <div
                 role="alert"
-                className="rounded-xl border border-error/30 bg-error/5 p-3 text-xs text-error"
+                className="space-y-2 rounded-xl border border-error/30 bg-error/5 p-3 text-xs text-error"
               >
-                {modalError}
+                <p>{modalError}</p>
+                {/(alamat|kode pos|telepon)/i.test(modalError) && (
+                  <Link
+                    href="/supplier/settings?returnTo=/supplier/shipments"
+                    className="inline-flex font-semibold text-primary underline underline-offset-2 hover:text-primary/80"
+                  >
+                    Perbaiki di Pengaturan Kebun
+                  </Link>
+                )}
               </div>
             )}
 
@@ -770,8 +1167,8 @@ export default function SupplierShipmentsPage() {
                     <span>Memuat tarif kurir...</span>
                   </div>
                 ) : availableRates.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                    Layanan kurir belum tersedia untuk rute ini.
+                  <div className="space-y-3 rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                    <p>Layanan kurir belum tersedia untuk rute ini.</p>
                   </div>
                 ) : (
                   <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
@@ -827,13 +1224,26 @@ export default function SupplierShipmentsPage() {
                     })}
                   </div>
                 )}
+
+                {!isFetchingRates && (modalError || availableRates.length === 0) && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => void fetchRatesForOrder(selectedOrder)}
+                      className="inline-flex min-h-9 w-full items-center justify-center rounded-sm border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container disabled:opacity-50 sm:w-auto"
+                    >
+                      Muat Ulang Tarif
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row sm:justify-end sm:gap-3">
                 <button
                   type="button"
                   disabled={isSubmitting}
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeCreateModal}
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
                 >
                   Batal
@@ -853,6 +1263,22 @@ export default function SupplierShipmentsPage() {
           </div>
         )}
       </Modal>
+
+      {/* DIALOG KONFIRMASI SERAHKAN KE KURIR */}
+      <ConfirmDialog
+        isOpen={Boolean(handoverTarget)}
+        onClose={() => !isHandingOver && setHandoverTarget(null)}
+        onConfirm={handleConfirmHandover}
+        title="Serahkan paket ke kurir?"
+        description={
+          handoverTarget
+            ? `Konfirmasi bahwa paket ${handoverTarget.orderNumber} untuk ${handoverTarget.recipient.name} telah diserahkan ke kurir ${handoverTarget.courier}. Status akan berubah menjadi Dikirim agar florist dapat memantau dan mengonfirmasi penerimaan.`
+            : ""
+        }
+        confirmLabel="Ya, Serahkan ke Kurir"
+        cancelLabel="Batal"
+        loading={isHandingOver}
+      />
 
       {/* MODAL PELACAKAN PENGIRIMAN */}
       {trackingShipment && (
@@ -874,5 +1300,13 @@ export default function SupplierShipmentsPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function SupplierShipmentsPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner message="Memuat data pengiriman..." />}>
+      <SupplierShipmentsContent />
+    </Suspense>
   );
 }

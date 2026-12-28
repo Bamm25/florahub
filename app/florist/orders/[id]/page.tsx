@@ -29,20 +29,26 @@ const ORDER_STEPS = [
 ] as const;
 
 function getActiveStepIndex(status: string, shipmentStatus?: string | null) {
-  const effective = shipmentStatus || status;
-  switch (effective) {
-    case "DELIVERED":
-      return 4;
-    case "SHIPPED":
-      return 3;
-    case "PROCESSING":
-    case "READY_TO_SHIP":
-      return 2;
-    case "PAID":
-      return 1;
-    default:
-      return 0;
+  if (shipmentStatus === "DELIVERED" || status === "DELIVERED") {
+    return 4;
   }
+  if (shipmentStatus === "SHIPPED" || status === "SHIPPED") {
+    return 3;
+  }
+  if (
+    status === "PROCESSING" ||
+    status === "READY_TO_SHIP" ||
+    shipmentStatus === "PROCESSING" ||
+    shipmentStatus === "READY_TO_SHIP" ||
+    (shipmentStatus === "PENDING" &&
+      (status === "PAID" || status === "PROCESSING"))
+  ) {
+    return 2;
+  }
+  if (status === "PAID") {
+    return 1;
+  }
+  return 0;
 }
 
 const mapPaymentMethod: Record<string, string> = {
@@ -142,6 +148,53 @@ export default function OrderDetailPage() {
         return (
           <span className="inline-flex items-center rounded-full border border-warning/25 bg-warning/10 px-3 py-1 text-xs font-semibold text-warning">
             Menunggu Bayar
+          </span>
+        );
+    }
+  };
+
+  const getShipmentStatusBadge = (status: string) => {
+    switch (status) {
+      case "PENDING":
+        return (
+          <span className="inline-flex items-center rounded-full border border-info/25 bg-info/10 px-3 py-1 text-xs font-semibold text-info">
+            Menunggu Penjemputan
+          </span>
+        );
+      case "PROCESSING":
+        return (
+          <span className="inline-flex items-center rounded-full border border-info/25 bg-info/10 px-3 py-1 text-xs font-semibold text-info">
+            Sedang Dirakit
+          </span>
+        );
+      case "READY_TO_SHIP":
+        return (
+          <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            Siap Dikirim
+          </span>
+        );
+      case "SHIPPED":
+        return (
+          <span className="inline-flex items-center rounded-full border border-info/25 bg-info/10 px-3 py-1 text-xs font-semibold text-info">
+            Dalam Pengiriman
+          </span>
+        );
+      case "DELIVERED":
+        return (
+          <span className="inline-flex items-center rounded-full border border-success/20 bg-success/10 px-3 py-1 text-xs font-semibold text-success">
+            Selesai
+          </span>
+        );
+      case "CANCELLED":
+        return (
+          <span className="inline-flex items-center rounded-full border border-error/25 bg-error/10 px-3 py-1 text-xs font-semibold text-error">
+            Dibatalkan
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center rounded-full border border-border bg-surface-container-low px-3 py-1 text-xs font-semibold text-muted-foreground">
+            {status}
           </span>
         );
     }
@@ -248,6 +301,14 @@ export default function OrderDetailPage() {
                 Buat Pengiriman
               </Link>
             )}
+            {order.shipment && (
+              <Link
+                href={`/florist/shipments?search=${encodeURIComponent(order.orderNumber)}`}
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-primary px-5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
+              >
+                Kelola Pengiriman
+              </Link>
+            )}
           </div>
         </div>
 
@@ -257,7 +318,10 @@ export default function OrderDetailPage() {
             <TrackingProgressTrack
               steps={ORDER_STEPS.map((step) => step.label)}
               activeStepIndex={activeStepIndex}
-              isCompletedAll={order.status === "DELIVERED"}
+              isCompletedAll={
+                order.status === "DELIVERED" ||
+                order.shipment?.status === "DELIVERED"
+              }
               ariaLabel="Tahapan pemrosesan pesanan"
               className="mt-7 min-w-70 pt-6"
             />
@@ -358,7 +422,7 @@ export default function OrderDetailPage() {
                       Cetak Label
                     </a>
                   )}
-                {order.shipment && getStatusBadge(order.shipment.status)}
+                {order.shipment && getShipmentStatusBadge(order.shipment.status)}
               </div>
             </div>
 
@@ -431,6 +495,12 @@ export default function OrderDetailPage() {
                     </p>
                   </div>
                 )}
+              </div>
+            ) : order.status === "CANCELLED" ? (
+              <div className="mb-6 rounded-xl border border-error/25 bg-error/10 px-4 py-3 text-xs text-error">
+                <p className="font-semibold">
+                  Pesanan ini dibatalkan — pengiriman tidak dibuat.
+                </p>
               </div>
             ) : (
               <div className="mb-6 rounded-xl border border-warning/30 bg-warning/[0.04] px-4 py-3 text-xs text-foreground">

@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronRight, Loader2 } from "lucide-react";
 import Modal from "@/components/forms/Modal";
 import FormField from "@/components/forms/FormField";
 import { LoadingSpinner, ErrorState } from "@/components/ui";
@@ -22,7 +22,9 @@ export default function ProfilePage() {
 
   const [profile, setProfile] = useState<CustomerProfileData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
 
   const loadProfile = useCallback(async (signal?: AbortSignal): Promise<void> => {
@@ -32,6 +34,7 @@ export default function ProfilePage() {
       const data = await getCustomerProfile(signal);
       if (!signal?.aborted) {
         setProfile(data);
+        setHasLoadedOnce(true);
       }
     } catch (error) {
       if (
@@ -70,7 +73,7 @@ export default function ProfilePage() {
     };
   }, [status, router, loadProfile]);
 
-  if (status === "loading" || isLoading) {
+  if (status === "loading" || (isLoading && !hasLoadedOnce)) {
     return (
       <main className="min-h-dvh bg-background">
         <div className="container-custom section-spacing">
@@ -94,6 +97,7 @@ export default function ProfilePage() {
     );
   }
 
+  const isRefreshing = isLoading && hasLoadedOnce;
   const initialLetter = profile?.name
     ? profile.name.charAt(0).toUpperCase()
     : "U";
@@ -143,6 +147,30 @@ export default function ProfilePage() {
       </section>
 
       <div className="container-custom pt-8 sm:pt-12">
+        <div aria-live="polite">
+          {successMessage && (
+            <div
+              role="status"
+              className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-foreground"
+            >
+              <span className="inline-flex min-w-0 items-center gap-2 font-medium">
+                <Check
+                  className="h-4 w-4 shrink-0 text-success"
+                  aria-hidden="true"
+                />
+                <span>{successMessage}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setSuccessMessage(null)}
+                className="min-h-9 shrink-0 px-1 text-xs font-semibold text-foreground underline underline-offset-4"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
+        </div>
+
         {errorMessage && (
           <div
             role="alert"
@@ -152,8 +180,22 @@ export default function ProfilePage() {
           </div>
         )}
 
+        {isRefreshing && (
+          <div
+            role="status"
+            className="mb-4 inline-flex items-center gap-2 text-xs font-medium text-muted-foreground"
+          >
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <span>Memperbarui profil...</span>
+          </div>
+        )}
+
         {profile && (
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:gap-12">
+          <div
+            className={`grid gap-8 transition-opacity lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:gap-12 ${
+              isRefreshing ? "opacity-60" : ""
+            }`}
+          >
             {/* Kolom Kiri: Data Kontak & Akses Cepat */}
             <div className="min-w-0 space-y-6">
               <section
@@ -287,6 +329,7 @@ export default function ProfilePage() {
           profile={profile}
           onSuccess={async (updatedName?: string) => {
             setShowEditModal(false);
+            setSuccessMessage("Profil berhasil diperbarui.");
             if (updatedName) {
               await update({ name: updatedName });
             }
@@ -335,9 +378,9 @@ function EditProfileModal({
       errors.phone = "No. telepon harus berupa angka";
     } else if (
       formData.phone.trim().length < 10 ||
-      formData.phone.trim().length > 13
+      formData.phone.trim().length > 15
     ) {
-      errors.phone = "No. telepon harus 10-13 digit";
+      errors.phone = "No. telepon harus 10–15 digit";
     }
 
     setFormErrors(errors);

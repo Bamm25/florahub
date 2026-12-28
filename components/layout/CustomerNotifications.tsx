@@ -53,11 +53,14 @@ export default function CustomerNotifications() {
     const initialRefresh = window.setTimeout(() => void refresh(), 0);
     const interval = window.setInterval(() => { if (!document.hidden) void refresh(); }, 60_000);
     const onFocus = () => void refresh();
+    const onNotificationsUpdated = () => void refresh();
     window.addEventListener("focus", onFocus);
+    window.addEventListener("florahub:notifications-updated", onNotificationsUpdated);
     return () => {
       window.clearTimeout(initialRefresh);
       window.clearInterval(interval);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("florahub:notifications-updated", onNotificationsUpdated);
     };
   }, [refresh]);
 
@@ -85,6 +88,7 @@ export default function CustomerNotifications() {
       if (!response.ok || !(await response.json()).success) throw new Error("Gagal menandai notifikasi");
       setNotifications((items) => items.map((item) => item.id === notification.id ? { ...item, isRead: true } : item));
       setUnreadCount((count) => Math.max(0, count - 1));
+      window.dispatchEvent(new Event("florahub:notifications-updated"));
       return true;
     } catch {
       setError(true);
@@ -99,6 +103,7 @@ export default function CustomerNotifications() {
       setNotifications((items) => items.map((item) => ({ ...item, isRead: true })));
       setUnreadCount(0);
       setError(false);
+      window.dispatchEvent(new Event("florahub:notifications-updated"));
     } catch {
       setError(true);
     }

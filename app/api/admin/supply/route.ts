@@ -25,7 +25,7 @@ function evaluateDirectAnomaly(tx: {
   ) {
     return {
       hasAnomaly: true,
-      anomalyNote: "Transaksi dikirim tanpa nomor resi atau ID Biteship",
+      anomalyNote: "Transaksi dikirim tanpa nomor resi atau ID kurir",
     };
   }
 
@@ -81,7 +81,7 @@ function evaluatePreOrderAnomaly(po: {
   ) {
     return {
       hasAnomaly: true,
-      anomalyNote: "Pre-order dikirim tanpa nomor resi atau ID Biteship",
+      anomalyNote: "Pre-order dikirim tanpa nomor resi atau ID kurir",
     };
   }
 
@@ -96,6 +96,7 @@ export const GET = withApiGuard(async (request: Request) => {
     const { searchParams } = new URL(request.url);
     const rawType = searchParams.get("type")?.trim();
     const rawStatus = searchParams.get("status")?.trim();
+    const rawAnomalyOnly = searchParams.get("anomalyOnly")?.trim();
     const rawSearch = searchParams.get("search")?.trim();
 
     const parsed = adminSupplyQuerySchema.safeParse({
@@ -103,6 +104,7 @@ export const GET = withApiGuard(async (request: Request) => {
       page: searchParams.get("page") ?? undefined,
       limit: searchParams.get("limit") ?? undefined,
       status: rawStatus || undefined,
+      anomalyOnly: rawAnomalyOnly || undefined,
       search: rawSearch || undefined,
     });
 
@@ -116,12 +118,12 @@ export const GET = withApiGuard(async (request: Request) => {
       );
     }
 
-    const { type, page, limit, status, search } = parsed.data;
+    const { type, page, limit, status, anomalyOnly, search } = parsed.data;
     const skip = (page - 1) * limit;
 
     if (type === "DIRECT") {
       const typedStatus = status as TransactionStatus | undefined;
-      const whereClause: Prisma.StockTransactionWhereInput = {
+      const baseDirectWhere: Prisma.StockTransactionWhereInput = {
         ...(typedStatus ? { status: typedStatus } : {}),
         ...(search
           ? {
@@ -147,62 +149,93 @@ export const GET = withApiGuard(async (request: Request) => {
           : {}),
       };
 
-      const [rows, total] = await Promise.all([
-        prisma.stockTransaction.findMany({
-          where: whereClause,
+      const directAnomalyWhere: Prisma.StockTransactionWhereInput = {
+        OR: [
+          {
+            status: { in: ["SHIPPED", "DELIVERED"] },
+            AND: [
+              { OR: [{ trackingNumber: null }, { trackingNumber: "" }] },
+              { OR: [{ biteshipOrderId: null }, { biteshipOrderId: "" }] },
+            ],
+          },
+          {
+            status: { in: ["PAID", "SHIPPED", "DELIVERED"] },
+            OR: [{ paymentProof: null }, { paymentProof: "" }],
+          },
+        ],
+      };
+
+      const whereClause: Prisma.StockTransactionWhereInput = anomalyOnly
+        ? { AND: [baseDirectWhere, directAnomalyWhere] }
+        : baseDirectWhere;
+
+      const directSelect = {
+        id: true,
+        status: true,
+        quantity: true,
+        pricePerUnit: true,
+        totalPrice: true,
+        selectedCourier: true,
+        selectedService: true,
+        quotedShippingCost: true,
+        shippingCost: true,
+        paymentProof: true,
+        courier: true,
+        service: true,
+        trackingNumber: true,
+        biteshipOrderId: true,
+        shippedAt: true,
+        deliveredAt: true,
+        createdAt: true,
+        stock: {
           select: {
-            id: true,
-            status: true,
-            quantity: true,
-            pricePerUnit: true,
-            totalPrice: true,
-            selectedCourier: true,
-            selectedService: true,
-            quotedShippingCost: true,
-            shippingCost: true,
-            paymentProof: true,
-            courier: true,
-            service: true,
-            trackingNumber: true,
-            biteshipOrderId: true,
-            shippedAt: true,
-            deliveredAt: true,
-            createdAt: true,
-            stock: {
-              select: {
-                name: true,
-                variety: true,
-                unit: true,
-                supplier: {
-                  select: {
-                    id: true,
-                    name: true,
-                    email: true,
-                  },
-                },
-              },
-            },
-            florist: {
+            name: true,
+            variety: true,
+            unit: true,
+            supplier: {
               select: {
                 id: true,
                 name: true,
                 email: true,
-                floristProfile: {
-                  select: {
-                    shopName: true,
-                  },
-                },
               },
             },
           },
-          skip,
-          take: limit,
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        }),
-        prisma.stockTransaction.count({ where: whereClause }),
-      ]);
+        },
+        florist: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            floristProfile: {
+              select: {
+                shopName: true,
+              },
+            },
+          },
+        },
+      } as const;
 
-      const items = rows.map((row) => ({
+      const [rows, rawTotal] = anomalyOnly
+        ? [
+            await prisma.stockTransaction.findMany({
+              where: whereClause,
+              select: directSelect,
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            }),
+            0,
+          ]
+        : await Promise.all([
+            prisma.stockTransaction.findMany({
+              where: whereClause,
+              select: directSelect,
+              skip,
+              take: limit,
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            }),
+            prisma.stockTransaction.count({ where: whereClause }),
+          ]);
+
+      const mappedItems = rows.map((row) => ({
         id: row.id,
         type: "DIRECT" as const,
         status: row.status,
@@ -256,6 +289,14 @@ export const GET = withApiGuard(async (request: Request) => {
         }),
       }));
 
+      const filteredItems = anomalyOnly
+        ? mappedItems.filter((item) => item.reconciliation.hasAnomaly)
+        : mappedItems;
+      const total = anomalyOnly ? filteredItems.length : rawTotal;
+      const items = anomalyOnly
+        ? filteredItems.slice(skip, skip + limit)
+        : filteredItems;
+
       return NextResponse.json({
         success: true,
         message: "Data rantai pasok B2B berhasil diambil",
@@ -275,7 +316,7 @@ export const GET = withApiGuard(async (request: Request) => {
     }
 
     const typedPreorderStatus = status as HarvestPreOrderStatus | undefined;
-    const preOrderWhere: Prisma.HarvestPreOrderWhereInput = {
+    const basePreOrderWhere: Prisma.HarvestPreOrderWhereInput = {
       ...(typedPreorderStatus ? { status: typedPreorderStatus } : {}),
       ...(search
         ? {
@@ -309,67 +350,104 @@ export const GET = withApiGuard(async (request: Request) => {
         : {}),
     };
 
-    const [preOrderRows, preOrderTotal] = await Promise.all([
-      prisma.harvestPreOrder.findMany({
-        where: preOrderWhere,
+    const preOrderAnomalyWhere: Prisma.HarvestPreOrderWhereInput = {
+      OR: [
+        {
+          status: { in: ["DEPOSIT_PAID", "PAID", "SHIPPED", "DELIVERED"] },
+          depositPaidAt: null,
+          OR: [{ depositProof: null }, { depositProof: "" }],
+        },
+        {
+          status: { in: ["PAID", "SHIPPED", "DELIVERED"] },
+          finalPaidAt: null,
+          OR: [{ finalProof: null }, { finalProof: "" }],
+        },
+        {
+          status: { in: ["SHIPPED", "DELIVERED"] },
+          AND: [
+            { OR: [{ trackingNumber: null }, { trackingNumber: "" }] },
+            { OR: [{ biteshipOrderId: null }, { biteshipOrderId: "" }] },
+          ],
+        },
+      ],
+    };
+
+    const preOrderWhere: Prisma.HarvestPreOrderWhereInput = anomalyOnly
+      ? { AND: [basePreOrderWhere, preOrderAnomalyWhere] }
+      : basePreOrderWhere;
+
+    const preOrderSelect = {
+      id: true,
+      status: true,
+      quantity: true,
+      pricePerUnit: true,
+      totalPrice: true,
+      selectedCourier: true,
+      selectedService: true,
+      quotedShippingCost: true,
+      shippingCost: true,
+      depositAmount: true,
+      depositPaidAt: true,
+      depositProof: true,
+      remainingAmount: true,
+      finalPaidAt: true,
+      finalProof: true,
+      courier: true,
+      service: true,
+      trackingNumber: true,
+      biteshipOrderId: true,
+      shippedAt: true,
+      deliveredAt: true,
+      createdAt: true,
+      announcement: {
         select: {
-          id: true,
-          status: true,
-          quantity: true,
-          pricePerUnit: true,
-          totalPrice: true,
-          selectedCourier: true,
-          selectedService: true,
-          quotedShippingCost: true,
-          shippingCost: true,
-          depositAmount: true,
-          depositPaidAt: true,
-          depositProof: true,
-          remainingAmount: true,
-          finalPaidAt: true,
-          finalProof: true,
-          courier: true,
-          service: true,
-          trackingNumber: true,
-          biteshipOrderId: true,
-          shippedAt: true,
-          deliveredAt: true,
-          createdAt: true,
-          announcement: {
-            select: {
-              flowerName: true,
-              variety: true,
-              harvestDate: true,
-              supplier: {
-                select: {
-                  id: true,
-                  name: true,
-                  email: true,
-                },
-              },
-            },
-          },
-          florist: {
+          flowerName: true,
+          variety: true,
+          harvestDate: true,
+          supplier: {
             select: {
               id: true,
               name: true,
               email: true,
-              floristProfile: {
-                select: {
-                  shopName: true,
-                },
-              },
             },
           },
         },
-        skip,
-        take: limit,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      }),
-      prisma.harvestPreOrder.count({ where: preOrderWhere }),
-    ]);
+      },
+      florist: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          floristProfile: {
+            select: {
+              shopName: true,
+            },
+          },
+        },
+      },
+    } as const;
 
-    const items = preOrderRows.map((row) => ({
+    const [preOrderRows, rawPreOrderTotal] = anomalyOnly
+      ? [
+          await prisma.harvestPreOrder.findMany({
+            where: preOrderWhere,
+            select: preOrderSelect,
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          }),
+          0,
+        ]
+      : await Promise.all([
+          prisma.harvestPreOrder.findMany({
+            where: preOrderWhere,
+            select: preOrderSelect,
+            skip,
+            take: limit,
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          }),
+          prisma.harvestPreOrder.count({ where: preOrderWhere }),
+        ]);
+
+    const mappedPreOrders = preOrderRows.map((row) => ({
       id: row.id,
       type: "PREORDER" as const,
       status: row.status,
@@ -427,6 +505,16 @@ export const GET = withApiGuard(async (request: Request) => {
         biteshipOrderId: row.biteshipOrderId,
       }),
     }));
+
+    const filteredPreOrders = anomalyOnly
+      ? mappedPreOrders.filter((item) => item.reconciliation.hasAnomaly)
+      : mappedPreOrders;
+    const preOrderTotal = anomalyOnly
+      ? filteredPreOrders.length
+      : rawPreOrderTotal;
+    const items = anomalyOnly
+      ? filteredPreOrders.slice(skip, skip + limit)
+      : filteredPreOrders;
 
     return NextResponse.json({
       success: true,

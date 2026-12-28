@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Minus, Plus, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui";
 import { PRODUCT_LOW_STOCK_THRESHOLD } from "@/lib/config/domain";
 import { useCartStore } from "@/lib/stores/cartStore";
 import { formatRupiah } from "@/lib/utils/formatters";
@@ -17,23 +18,22 @@ interface FloristCartGroup {
   subtotal: number;
 }
 
-interface BackfillProductsResponse {
-  success?: boolean;
-  data?: {
-    products?: Array<{
-      id: string;
-      slug?: string;
-      florist?: {
-        name?: string;
-        floristProfile?: {
-          shopName?: string;
-        } | null;
-      } | null;
-    }>;
-  };
-}
+type PendingFloristAction =
+  | {
+      type: "keep";
+      floristId: string;
+      floristName: string;
+      removedCount: number;
+      otherStoreCount: number;
+    }
+  | {
+      type: "remove";
+      floristId: string;
+      floristName: string;
+      removedCount: number;
+    };
 
-// Daftar item keranjang belanja yang dikelompokkan per toko florist dengan resolusi 1-klik saat multi-toko
+// Daftar item keranjang belanja yang dikelompokkan per toko florist dengan konfirmasi saat multi-toko
 export default function CartTable() {
   const items = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
@@ -42,55 +42,8 @@ export default function CartTable() {
     (state) => state.removeItemsByFlorist,
   );
   const keepOnlyFlorist = useCartStore((state) => state.keepOnlyFlorist);
-  const hydrateItemMetadata = useCartStore(
-    (state) => state.hydrateItemMetadata,
-  );
-
-  // Backfill otomatis nama toko & slug untuk item lama di localStorage yang belum menyimpan floristName
-  useEffect(() => {
-    const missingIds = items
-      .filter((item) => !item.floristName || !item.slug)
-      .map((item) => item.productId);
-
-    if (missingIds.length === 0) return;
-
-    const controller = new AbortController();
-
-    async function backfillMetadata() {
-      try {
-        const res = await fetch(
-          `/api/products?ids=${encodeURIComponent(missingIds.join(","))}&limit=100`,
-          { signal: controller.signal },
-        );
-        if (!res.ok || controller.signal.aborted) return;
-        const payload = (await res.json()) as BackfillProductsResponse;
-        const products = payload.data?.products ?? [];
-        if (products.length === 0 || controller.signal.aborted) return;
-
-        const metaById: Record<string, { floristName?: string; slug?: string }> =
-          {};
-        for (const prod of products) {
-          const resolvedName =
-            prod.florist?.floristProfile?.shopName || prod.florist?.name;
-          if (resolvedName || prod.slug) {
-            metaById[prod.id] = {
-              floristName: resolvedName,
-              slug: prod.slug,
-            };
-          }
-        }
-
-        if (Object.keys(metaById).length > 0 && !controller.signal.aborted) {
-          hydrateItemMetadata(metaById);
-        }
-      } catch {
-        // Abaikan jika gagal mengambil metadata tambahan
-      }
-    }
-
-    void backfillMetadata();
-    return () => controller.abort();
-  }, [items, hydrateItemMetadata]);
+  const [pendingAction, setPendingAction] =
+    useState<PendingFloristAction | null>(null);
 
   if (items.length === 0) {
     return (
@@ -133,6 +86,7 @@ export default function CartTable() {
   );
 
   const hasMultipleFlorists = floristGroups.length > 1;
+  const totalCartItemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <div className="@container space-y-6">
@@ -167,7 +121,14 @@ export default function CartTable() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => removeItemsByFlorist(group.floristId)}
+                  onClick={() =>
+                    setPendingAction({
+                      type: "remove",
+                      floristId: group.floristId,
+                      floristName: group.floristName,
+                      removedCount: group.itemCount,
+                    })
+                  }
                   className="inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-3 text-xs font-semibold text-muted-foreground transition-colors hover:border-error/40 hover:bg-error/10 hover:text-error"
                 >
                   Hapus Toko
@@ -175,7 +136,15 @@ export default function CartTable() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => keepOnlyFlorist(group.floristId)}
+                  onClick={() =>
+                    setPendingAction({
+                      type: "keep",
+                      floristId: group.floristId,
+                      floristName: group.floristName,
+                      removedCount: totalCartItemCount - group.itemCount,
+                      otherStoreCount: floristGroups.length - 1,
+                    })
+                  }
                   className="btn-primary h-10 px-3.5 py-0 text-xs font-semibold"
                 >
                   Pilih Toko Ini
@@ -188,18 +157,28 @@ export default function CartTable() {
           {/* Daftar Produk dalam Toko Ini */}
           <div className="divide-y divide-border">
             {group.items.map((item) => {
-              const isOutOfStock = item.stock <= 0;
+              const isInactive = item.isActive === false;
+              const isOutOfStock = !isInactive && item.stock <= 0;
+              const isUnavailable = isInactive || isOutOfStock;
               const isLowStock =
-                item.stock > 0 && item.stock < PRODUCT_LOW_STOCK_THRESHOLD;
+                !isUnavailable &&
+                item.stock > 0 &&
+                item.stock < PRODUCT_LOW_STOCK_THRESHOLD;
 
               return (
                 <article
                   key={item.productId}
-                  className="flex flex-col gap-4 p-4 sm:p-6 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-5"
+                  className={`flex flex-col gap-4 p-4 sm:p-6 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-5 ${
+                    isUnavailable ? "bg-surface-container-low/40" : ""
+                  }`}
                 >
                   {/* Media + Info Produk */}
                   <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:gap-4">
-                    <div className="relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container sm:w-24">
+                    <div
+                      className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-container sm:w-24 ${
+                        isUnavailable ? "opacity-60" : ""
+                      }`}
+                    >
                       {item.image ? (
                         <Image
                           src={item.image}
@@ -216,16 +195,26 @@ export default function CartTable() {
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      {(isOutOfStock || isLowStock) && (
+                      {(isUnavailable || isLowStock) && (
                         <div className="mb-1.5">
-                          <span className="inline-flex items-center rounded-full border border-border bg-surface-container-low px-2.5 py-0.5 text-xs font-semibold tabular-nums text-warning">
-                            {isOutOfStock ? "Stok habis" : `Sisa ${item.stock}`}
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
+                              isUnavailable
+                                ? "border-error/30 bg-error/10 text-error"
+                                : "border-border bg-surface-container-low text-warning"
+                            }`}
+                          >
+                            {isInactive
+                              ? "Produk tidak tersedia"
+                              : isOutOfStock
+                                ? "Stok habis"
+                                : `Sisa ${item.stock}`}
                           </span>
                         </div>
                       )}
 
                       <h2 className="break-words text-base font-bold leading-snug text-foreground sm:text-lg">
-                        {item.slug ? (
+                        {item.slug && !isInactive ? (
                           <Link
                             href={`/products/${item.slug}`}
                             className="transition-colors hover:text-primary"
@@ -242,7 +231,9 @@ export default function CartTable() {
                           {formatRupiah(item.price)}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span>Stok {item.stock}</span>
+                        <span>
+                          {isInactive ? "Tidak aktif" : `Stok ${item.stock}`}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -258,7 +249,7 @@ export default function CartTable() {
                             Math.max(1, item.quantity - 1),
                           )
                         }
-                        disabled={item.quantity <= 1}
+                        disabled={isUnavailable || item.quantity <= 1}
                         className="flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label={`Kurangi jumlah ${item.name}`}
                       >
@@ -267,8 +258,9 @@ export default function CartTable() {
                       <input
                         type="number"
                         min={1}
-                        max={item.stock}
+                        max={Math.max(1, item.stock)}
                         value={item.quantity}
+                        disabled={isUnavailable}
                         aria-label={`Jumlah untuk ${item.name}`}
                         onChange={(e) => {
                           const newQty = Number.parseInt(e.target.value, 10);
@@ -279,7 +271,7 @@ export default function CartTable() {
                             );
                           }
                         }}
-                        className="h-11 w-11 border-x border-border/60 bg-transparent text-center text-sm font-semibold tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:w-14"
+                        className="h-11 w-11 border-x border-border/60 bg-transparent text-center text-sm font-semibold tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-40 sm:w-14"
                       />
                       <button
                         type="button"
@@ -289,7 +281,7 @@ export default function CartTable() {
                             Math.min(item.quantity + 1, item.stock),
                           )
                         }
-                        disabled={item.quantity >= item.stock}
+                        disabled={isUnavailable || item.quantity >= item.stock}
                         className="flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label={`Tambah jumlah ${item.name}`}
                       >
@@ -323,6 +315,39 @@ export default function CartTable() {
           </div>
         </section>
       ))}
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingAction)}
+        onClose={() => setPendingAction(null)}
+        onConfirm={() => {
+          if (!pendingAction) return;
+          if (pendingAction.type === "keep") {
+            keepOnlyFlorist(pendingAction.floristId);
+          } else {
+            removeItemsByFlorist(pendingAction.floristId);
+          }
+          setPendingAction(null);
+        }}
+        title={
+          pendingAction?.type === "keep"
+            ? `Sisakan produk dari ${pendingAction.floristName}?`
+            : pendingAction
+              ? `Hapus produk dari ${pendingAction.floristName}?`
+              : ""
+        }
+        description={
+          pendingAction?.type === "keep"
+            ? `${pendingAction.removedCount} produk dari ${pendingAction.otherStoreCount} toko lain akan dihapus dari keranjang Anda.`
+            : pendingAction
+              ? `${pendingAction.removedCount} produk dari ${pendingAction.floristName} akan dihapus dari keranjang Anda.`
+              : ""
+        }
+        confirmLabel={
+          pendingAction?.type === "keep" ? "Sisakan Toko Ini" : "Hapus Toko"
+        }
+        cancelLabel="Batal"
+        variant="danger"
+      />
     </div>
   );
 }

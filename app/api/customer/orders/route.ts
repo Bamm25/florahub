@@ -12,6 +12,7 @@ export const GET = withApiGuard(async (request: Request) => {
     const { userId } = await requireAuth(request, ["CUSTOMER"]);
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
+    const search = searchParams.get("search")?.trim() || "";
     const { page, limit, skip } = parsePaginationParams(searchParams, 20, 100);
 
     const validStatuses = [
@@ -35,13 +36,56 @@ export const GET = withApiGuard(async (request: Request) => {
       );
     }
 
-    // Bangun klausa filter pencarian pesanan berdasarkan status dan ID pelanggan
+    // Bangun klausa filter pencarian pesanan berdasarkan status, kata kunci, dan ID pelanggan
     const whereClause: Prisma.OrderWhereInput = {
       userId: userId,
     };
 
     if (status && validStatuses.includes(status)) {
       whereClause.status = status as Prisma.EnumOrderStatusFilter;
+    }
+
+    if (search) {
+      whereClause.AND = [
+        {
+          OR: [
+            { orderNumber: { contains: search, mode: "insensitive" } },
+            {
+              items: {
+                some: {
+                  product: {
+                    name: { contains: search, mode: "insensitive" },
+                  },
+                },
+              },
+            },
+            {
+              items: {
+                some: {
+                  product: {
+                    florist: {
+                      floristProfile: {
+                        shopName: { contains: search, mode: "insensitive" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            {
+              items: {
+                some: {
+                  product: {
+                    florist: {
+                      name: { contains: search, mode: "insensitive" },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      ];
     }
 
     // Ambil daftar pesanan beserta rincian item, pembayaran, dan pengiriman

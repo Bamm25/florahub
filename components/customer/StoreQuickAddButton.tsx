@@ -23,7 +23,7 @@ export default function StoreQuickAddButton({
   fullWidth = false,
 }: StoreQuickAddButtonProps) {
   const addItem = useCartStore((state) => state.addItem);
-  const [justAdded, setJustAdded] = useState(false);
+  const [addStatus, setAddStatus] = useState<"idle" | "added" | "max">("idle");
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export default function StoreQuickAddButton({
 
   const handleAdd = () => {
     if (isOutOfStock) return;
-    addItem({
+    const { added } = addItem({
       id: product.id,
       name: product.name,
       price: product.price,
@@ -48,12 +48,12 @@ export default function StoreQuickAddButton({
       floristName: product.floristName,
       slug: product.slug,
     });
-    setJustAdded(true);
+    setAddStatus(added === 0 ? "max" : "added");
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
     }
     timerRef.current = window.setTimeout(() => {
-      setJustAdded(false);
+      setAddStatus("idle");
     }, 1500);
   };
 
@@ -73,7 +73,9 @@ export default function StoreQuickAddButton({
     >
       {isOutOfStock ? (
         "Habis"
-      ) : justAdded ? (
+      ) : addStatus === "max" ? (
+        "Maks. stok"
+      ) : addStatus === "added" ? (
         <>
           <Check className="h-4 w-4" aria-hidden="true" />
           Masuk

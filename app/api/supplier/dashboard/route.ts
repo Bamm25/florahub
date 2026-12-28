@@ -1,5 +1,6 @@
 import { requireAuth } from "@/lib/middleware/requireAuth";
 import prisma from "@/lib/prisma";
+import { evaluateSupplierPickupReadiness } from "@/lib/supply-chain/supplier-readiness";
 import { NextResponse } from "next/server";
 import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
@@ -49,20 +50,24 @@ export const GET = withApiGuard(async (request: Request) => {
 
     const stockSold = stockSoldData._sum.quantity || 0;
 
-    // Hitung total varian stok aktif yang tersedia
+    // Hitung total varian stok aktif yang tersedia (isAvailable & quantity > 0)
     const activeStocks = await prisma.stock.count({
       where: {
         supplierId: userId,
         isAvailable: true,
+        quantity: {
+          gt: 0,
+        },
       },
     });
 
-    // Hitung peringatan stok menipis dengan kuantitas kurang dari 50 unit
+    // Hitung peringatan stok menipis dengan kuantitas 1..49 unit pada stok aktif
     const lowStockAlert = await prisma.stock.count({
       where: {
         supplierId: userId,
         isAvailable: true,
         quantity: {
+          gt: 0,
           lt: 50,
         },
       },
@@ -241,6 +246,7 @@ export const GET = withApiGuard(async (request: Request) => {
         quantity: true,
         totalPrice: true,
         status: true,
+        biteshipOrderId: true,
         createdAt: true,
         stock: {
           select: {
@@ -273,6 +279,7 @@ export const GET = withApiGuard(async (request: Request) => {
       quantity: sale.quantity,
       totalPrice: sale.totalPrice,
       status: sale.status,
+      biteshipOrderId: sale.biteshipOrderId,
       createdAt: sale.createdAt,
       stock: sale.stock,
       florist: {
@@ -280,6 +287,23 @@ export const GET = withApiGuard(async (request: Request) => {
         email: sale.florist.email,
       },
     }));
+
+    // Evaluasi kesiapan data kontak & alamat penjemputan kebun untuk pengiriman
+    const [supplierUser, supplierAddresses] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { name: true, phone: true },
+      }),
+      prisma.address.findMany({
+        where: { userId },
+        orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
+      }),
+    ]);
+
+    const pickupReadiness = evaluateSupplierPickupReadiness(
+      supplierUser,
+      supplierAddresses,
+    );
 
     // Kembalikan respon sukses data ringkasan dashboard supplier
     return NextResponse.json({
@@ -306,6 +330,7 @@ export const GET = withApiGuard(async (request: Request) => {
           topStocks: topStocksWithDetails,
         },
         recentSales,
+        pickupReadiness,
       },
     });
   } catch (error) {

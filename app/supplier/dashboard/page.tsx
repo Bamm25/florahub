@@ -1,10 +1,31 @@
 "use client";
-import { getSupplierDashboard } from "@/lib/api/supplier";
+import { getSupplierDashboard, StockTransactionItem } from "@/lib/api/supplier";
 import { formatDate, formatRupiah } from "@/lib/utils/formatters";
 import { LoadingSpinner, ErrorState, StatusBadge } from "@/components/ui";
+import PickupReadinessBanner from "@/components/supplier/PickupReadinessBanner";
 import { useDataFetching } from "@/hooks";
 import Image from "next/image";
 import Link from "next/link";
+
+function renderRecentSaleStatus(
+  sale: Pick<StockTransactionItem, "status" | "biteshipOrderId">,
+) {
+  if (sale.status === "PAID" && sale.biteshipOrderId) {
+    return (
+      <span className="inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
+        Menunggu Kurir
+      </span>
+    );
+  }
+  if (sale.status === "PAID" && !sale.biteshipOrderId) {
+    return (
+      <span className="inline-flex items-center rounded-full border border-success/20 bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
+        Lunas · Perlu Resi
+      </span>
+    );
+  }
+  return <StatusBadge status={sale.status} variant="shipment" size="sm" />;
+}
 
 export default function SupplierDashboardPage() {
   const { data, isLoading, error, refetch } = useDataFetching(
@@ -58,6 +79,13 @@ export default function SupplierDashboardPage() {
         </p>
       </div>
 
+      {data.pickupReadiness && !data.pickupReadiness.isReady && (
+        <PickupReadinessBanner
+          readiness={data.pickupReadiness}
+          returnTo="/supplier/dashboard"
+        />
+      )}
+
       {/* Bagian 1: Antrean Perlu Tindakan */}
       <section aria-labelledby="prioritas-heading">
         <h2
@@ -68,7 +96,7 @@ export default function SupplierDashboardPage() {
         </h2>
         <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-4">
           <Link
-            href="/supplier/shipments"
+            href="/supplier/shipments?tab=ready"
             className="group min-w-0 border-b border-r border-border p-4 transition-colors hover:bg-surface-container-lowest sm:p-5 lg:border-b-0"
           >
             <div className="flex items-start justify-between gap-2">
@@ -77,7 +105,7 @@ export default function SupplierDashboardPage() {
               </p>
               <span
                 aria-hidden="true"
-                className="shrink-0 text-xs font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100"
+                className="shrink-0 text-xs font-semibold text-primary opacity-60 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
               >
                 →
               </span>
@@ -94,7 +122,7 @@ export default function SupplierDashboardPage() {
           </Link>
 
           <Link
-            href="/supplier/harvest-announcements"
+            href="/supplier/harvest-announcements?filter=pending"
             className="group min-w-0 border-b border-border p-4 transition-colors hover:bg-surface-container-lowest sm:p-5 lg:border-b-0 lg:border-r"
           >
             <div className="flex items-start justify-between gap-2">
@@ -103,7 +131,7 @@ export default function SupplierDashboardPage() {
               </p>
               <span
                 aria-hidden="true"
-                className="shrink-0 text-xs font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100"
+                className="shrink-0 text-xs font-semibold text-primary opacity-60 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
               >
                 →
               </span>
@@ -129,7 +157,7 @@ export default function SupplierDashboardPage() {
               </p>
               <span
                 aria-hidden="true"
-                className="shrink-0 text-xs font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100"
+                className="shrink-0 text-xs font-semibold text-primary opacity-60 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
               >
                 →
               </span>
@@ -153,7 +181,7 @@ export default function SupplierDashboardPage() {
               </p>
               <span
                 aria-hidden="true"
-                className="shrink-0 text-xs font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100"
+                className="shrink-0 text-xs font-semibold text-primary opacity-60 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
               >
                 →
               </span>
@@ -350,11 +378,7 @@ export default function SupplierDashboardPage() {
                       </p>
                     </div>
                     <div className="shrink-0">
-                      <StatusBadge
-                        status={sale.status}
-                        variant="shipment"
-                        size="sm"
-                      />
+                      {renderRecentSaleStatus(sale)}
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-3">
@@ -468,11 +492,7 @@ export default function SupplierDashboardPage() {
                         {formatRupiah(sale.totalPrice)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-4 text-right lg:px-6">
-                        <StatusBadge
-                          status={sale.status}
-                          variant="shipment"
-                          size="sm"
-                        />
+                        {renderRecentSaleStatus(sale)}
                       </td>
                     </tr>
                   ))}

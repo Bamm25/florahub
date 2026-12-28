@@ -4,6 +4,8 @@ import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { withApiGuard } from "@/lib/middleware/withApiGuard";
+import { calculateB2BWeightGrams } from "@/lib/supply-chain/b2b-shipping";
+import { formatDirectSaleOrderNumber } from "@/lib/utils/formatters";
 
 // Handler HTTP GET untuk mengambil pesanan yang sudah LUNAS (PAID) dan siap dibuatkan resi pengiriman
 export const GET = withApiGuard(async (request: Request) => {
@@ -76,8 +78,9 @@ export const GET = withApiGuard(async (request: Request) => {
           selectedService: p.selectedService,
           quotedShippingCost: p.quotedShippingCost,
           quantity: p.quantity,
+          unit: "tangkai",
           itemName: `${p.announcement.flowerName} (${p.announcement.variety || "Standar"})`,
-          weight: p.quantity * 100, // gram
+          weight: calculateB2BWeightGrams(p.quantity), // gram
           buyer: {
             name: p.florist.floristProfile?.shopName || p.florist.name,
             email: p.florist.email,
@@ -94,14 +97,15 @@ export const GET = withApiGuard(async (request: Request) => {
         return {
           id: s.id,
           orderType: "DIRECT_SALE" as const,
-          orderNumber: `SL-${s.id.slice(-8).toUpperCase()}`,
+          orderNumber: formatDirectSaleOrderNumber(s.id),
           totalAmount: s.totalPrice,
           selectedCourier: s.selectedCourier,
           selectedService: s.selectedService,
           quotedShippingCost: s.quotedShippingCost,
           quantity: s.quantity,
+          unit: s.stock.unit || "tangkai",
           itemName: `${s.stock.name} (${s.stock.variety || "Standar"})`,
-          weight: s.quantity * 100, // gram
+          weight: calculateB2BWeightGrams(s.quantity), // gram
           buyer: {
             name: s.florist.floristProfile?.shopName || s.florist.name,
             email: s.florist.email,

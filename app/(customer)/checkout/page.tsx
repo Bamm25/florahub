@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -38,18 +38,23 @@ export default function CheckoutPage() {
   );
   const [couponCode, setCouponCode] = useState("");
   const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
+  const [isRevalidatingCoupon, setIsRevalidatingCoupon] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<{
     code: string;
+    type: "PERCENTAGE" | "FIXED" | "FREE_SHIPPING";
     discountAmount: number;
   } | null>(null);
   const [notes, setNotes] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
+  const createdOrderIdRef = useRef<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [showAddressForm, setShowAddressForm] = useState(false);
-  const [shippingCost, setShippingCost] = useState(15000);
+  const [shippingCost, setShippingCost] = useState(0);
   const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
+  const [shippingError, setShippingError] = useState<string | null>(null);
   const [shippingRates, setShippingRates] = useState<
     Array<{
       courier: string;
@@ -61,6 +66,13 @@ export default function CheckoutPage() {
   const [selectedShipping, setSelectedShipping] = useState<{
     courier: string;
     service: string;
+  } | null>(null);
+  const shippingAbortRef = useRef<AbortController | null>(null);
+  const shippingReqSeqRef = useRef(0);
+  const couponRevalSeqRef = useRef(0);
+  const lastValidatedCouponShippingRef = useRef<{
+    code: string;
+    shippingCost: number;
   } | null>(null);
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -105,14 +117,20 @@ export default function CheckoutPage() {
         productIds: items.map((item) => item.productId),
       });
 
+      lastValidatedCouponShippingRef.current = {
+        code: res.data.coupon.code,
+        shippingCost,
+      };
       setAppliedCoupon({
         code: res.data.coupon.code,
+        type: res.data.coupon.type,
         discountAmount: res.data.calculation.discountAmount,
       });
     } catch (error) {
       setCouponError(
         error instanceof Error ? error.message : "Kode promo tidak valid.",
       );
+      lastValidatedCouponShippingRef.current = null;
       setAppliedCoupon(null);
     } finally {
       setIsValidatingCoupon(false);
@@ -121,6 +139,9 @@ export default function CheckoutPage() {
 
   // Hapus kupon aktif dan reset input kode promo
   const handleRemoveCoupon = (): void => {
+    couponRevalSeqRef.current += 1;
+    lastValidatedCouponShippingRef.current = null;
+    setIsRevalidatingCoupon(false);
     setAppliedCoupon(null);
     setCouponCode("");
     setCouponError(null);
@@ -131,15 +152,32 @@ export default function CheckoutPage() {
     async (addressId: string): Promise<void> => {
       if (!addressId || items.length === 0) return;
 
+      shippingAbortRef.current?.abort();
+      const controller = new AbortController();
+      shippingAbortRef.current = controller;
+      const reqSeq = ++shippingReqSeqRef.current;
+
+      setShippingError(null);
+      setShippingRates([]);
+      setSelectedShipping(null);
+      setShippingCost(0);
+      setIsCalculatingShipping(true);
+
       try {
-        setIsCalculatingShipping(true);
-        const result = await calculateCustomerShipping({
-          addressId,
-          items: items.map((item) => ({
-            productId: item.productId,
-            quantity: item.quantity,
-          })),
-        });
+        const result = await calculateCustomerShipping(
+          {
+            addressId,
+            items: items.map((item) => ({
+              productId: item.productId,
+              quantity: item.quantity,
+            })),
+          },
+          controller.signal,
+        );
+
+        if (reqSeq !== shippingReqSeqRef.current || controller.signal.aborted) {
+          return;
+        }
 
         if (result.success && result.data.rates.length > 0) {
           setShippingRates(result.data.rates);
@@ -149,21 +187,125 @@ export default function CheckoutPage() {
             courier: cheapest.courier,
             service: cheapest.service,
           });
+          setShippingError(null);
         } else {
-          setShippingCost(15000);
+          setShippingCost(0);
           setShippingRates([]);
           setSelectedShipping(null);
+          setShippingError(
+            "Tidak ada layanan pengiriman yang tersedia untuk alamat ini. Periksa kembali alamat atau kode pos Anda.",
+          );
         }
-      } catch {
-        setShippingCost(15000);
+      } catch (error) {
+        if (
+          reqSeq !== shippingReqSeqRef.current ||
+          controller.signal.aborted ||
+          (error instanceof Error && error.name === "AbortError")
+        ) {
+          return;
+        }
+        setShippingCost(0);
         setShippingRates([]);
         setSelectedShipping(null);
+        setShippingError(
+          error instanceof Error && error.message
+            ? error.message
+            : "Gagal menghitung ongkos kirim. Silakan coba lagi.",
+        );
       } finally {
-        setIsCalculatingShipping(false);
+        if (reqSeq === shippingReqSeqRef.current) {
+          setIsCalculatingShipping(false);
+        }
       }
     },
     [items],
   );
+
+  useEffect(() => {
+    return () => {
+      shippingAbortRef.current?.abort();
+    };
+  }, []);
+
+  const appliedCouponCode = appliedCoupon?.code ?? null;
+  const appliedCouponType = appliedCoupon?.type ?? null;
+  const hasShippingSelection =
+    !isCalculatingShipping &&
+    !shippingError &&
+    shippingRates.length > 0 &&
+    Boolean(selectedShipping);
+
+  // Validasi ulang kupon gratis ongkir setiap kali ongkos kirim berubah
+  useEffect(() => {
+    if (
+      !appliedCouponCode ||
+      appliedCouponType !== "FREE_SHIPPING" ||
+      !hasShippingSelection
+    ) {
+      return;
+    }
+
+    if (
+      lastValidatedCouponShippingRef.current?.code === appliedCouponCode &&
+      lastValidatedCouponShippingRef.current.shippingCost === shippingCost
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const reqSeq = ++couponRevalSeqRef.current;
+
+    async function revalidateFreeShipping(): Promise<void> {
+      try {
+        setIsRevalidatingCoupon(true);
+        const res = await validateCoupon({
+          code: appliedCouponCode!,
+          subtotal: total,
+          shippingCost,
+          productIds: items.map((item) => item.productId),
+        });
+
+        if (cancelled || reqSeq !== couponRevalSeqRef.current) return;
+
+        lastValidatedCouponShippingRef.current = {
+          code: res.data.coupon.code,
+          shippingCost,
+        };
+        setAppliedCoupon({
+          code: res.data.coupon.code,
+          type: res.data.coupon.type,
+          discountAmount: res.data.calculation.discountAmount,
+        });
+        setCouponError(null);
+      } catch (error) {
+        if (cancelled || reqSeq !== couponRevalSeqRef.current) return;
+        lastValidatedCouponShippingRef.current = null;
+        setAppliedCoupon(null);
+        setCouponError(
+          error instanceof Error
+            ? error.message
+            : "Kupon gratis ongkir tidak berlaku untuk metode pengiriman ini.",
+        );
+      } finally {
+        if (!cancelled && reqSeq === couponRevalSeqRef.current) {
+          setIsRevalidatingCoupon(false);
+        }
+      }
+    }
+
+    void revalidateFreeShipping();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    appliedCouponCode,
+    appliedCouponType,
+    hasShippingSelection,
+    shippingCost,
+    total,
+    items,
+  ]);
 
   interface AddressFormData {
     label: string;
@@ -202,7 +344,9 @@ export default function CheckoutPage() {
     }
 
     if (items.length === 0) {
-      router.push("/cart");
+      if (!createdOrderIdRef.current) {
+        router.push("/cart");
+      }
       return;
     }
 
@@ -247,6 +391,15 @@ export default function CheckoutPage() {
 
   // Buat pesanan, ambil token gerbang pembayaran, lalu buka popup Snap
   const handleCheckout = async (): Promise<void> => {
+    if (createdOrderIdRef.current) {
+      router.replace(`/orders/${createdOrderIdRef.current}?payment=retry`);
+      return;
+    }
+
+    if (isLoading || isCalculatingShipping || isRevalidatingCoupon) {
+      return;
+    }
+
     if (hasMultipleFlorists) {
       setErrorMessage(
         "Satu checkout hanya berlaku untuk 1 toko. Sesuaikan isi keranjang terlebih dahulu.",
@@ -256,6 +409,13 @@ export default function CheckoutPage() {
 
     if (!validateCheckout()) {
       setErrorMessage("Lengkapi alamat pengiriman terlebih dahulu.");
+      return;
+    }
+
+    if (Boolean(shippingError) || shippingRates.length === 0 || !selectedShipping) {
+      setErrorMessage(
+        "Pilih metode pengiriman yang tersedia terlebih dahulu.",
+      );
       return;
     }
 
@@ -281,42 +441,49 @@ export default function CheckoutPage() {
       const createdOrder = checkoutResponse.data.order;
       const orderId = createdOrder.id;
 
+      // Segera kosongkan keranjang dan kunci orderId untuk mencegah pesanan ganda
+      createdOrderIdRef.current = orderId;
+      setCreatedOrderId(orderId);
+      clearCart();
+
       // Pesanan Rp 0 dari promo 100% langsung lunas tanpa membuka popup Snap
       if (createdOrder.status === "PAID" || createdOrder.totalAmount === 0) {
-        clearCart();
-        router.push(`/orders/${orderId}`);
+        router.replace(`/orders/${orderId}`);
         return;
       }
 
-      const paymentResponse = await createPaymentToken(orderId);
-      const snapToken = paymentResponse.data.token;
+      let snapToken: string;
+      try {
+        const paymentResponse = await createPaymentToken(orderId);
+        snapToken = paymentResponse.data.token;
+      } catch {
+        router.replace(`/orders/${orderId}?payment=retry`);
+        return;
+      }
 
       if (typeof window !== "undefined" && window.snap) {
         window.snap.pay(snapToken, {
           onSuccess: function (): void {
-            clearCart();
-            router.push(`/orders/${orderId}`);
+            router.replace(`/orders/${orderId}?payment=verifying`);
           },
           onPending: function (): void {
-            clearCart();
-            router.push(`/orders/${orderId}`);
+            router.replace(`/orders/${orderId}?payment=pending`);
           },
           onError: function (): void {
-            setErrorMessage("Pembayaran gagal. Silakan coba lagi.");
-            setIsLoading(false);
+            router.replace(`/orders/${orderId}?payment=retry`);
           },
           onClose: function (): void {
-            clearCart();
-            router.push(`/orders/${orderId}`);
+            router.replace(`/orders/${orderId}?payment=retry`);
           },
         });
       } else {
-        setErrorMessage(
-          "Layanan pembayaran belum siap. Muat ulang halaman lalu coba lagi.",
-        );
-        setIsLoading(false);
+        router.replace(`/orders/${orderId}?payment=retry`);
       }
     } catch (error) {
+      if (createdOrderIdRef.current) {
+        router.replace(`/orders/${createdOrderIdRef.current}?payment=retry`);
+        return;
+      }
       setErrorMessage(
         error instanceof Error
           ? error.message
@@ -326,11 +493,17 @@ export default function CheckoutPage() {
     }
   };
 
-  if (status === "loading" || !hasHydrated) {
+  if (status === "loading" || !hasHydrated || createdOrderId) {
     return (
       <main className="min-h-dvh bg-background">
         <div className="container-custom py-12">
-          <LoadingSpinner message="Memuat checkout..." />
+          <LoadingSpinner
+            message={
+              createdOrderId
+                ? "Menyiapkan pembayaran..."
+                : "Memuat checkout..."
+            }
+          />
         </div>
       </main>
     );
@@ -452,13 +625,21 @@ export default function CheckoutPage() {
                   </h2>
                 </div>
                 {addresses.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAddressForm(true)}
-                    className="inline-flex min-h-10 items-center rounded-lg border border-border px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low"
-                  >
-                    Tambah
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href="/profile/addresses"
+                      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low hover:text-foreground"
+                    >
+                      Kelola Alamat
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddressForm(true)}
+                      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-surface-container-low"
+                    >
+                      Tambah
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -508,7 +689,7 @@ export default function CheckoutPage() {
               )}
             </section>
 
-            {/* 02 · Pengiriman */}
+            {/* 02 · Metode Pengiriman */}
             {selectedAddressId && (
               <section
                 aria-labelledby="shipping-method-heading"
@@ -523,7 +704,7 @@ export default function CheckoutPage() {
                       id="shipping-method-heading"
                       className="text-base font-semibold text-foreground"
                     >
-                      Pengiriman
+                      Metode Pengiriman
                     </h2>
                   </div>
                   {isCalculatingShipping && (
@@ -537,7 +718,69 @@ export default function CheckoutPage() {
                   )}
                 </div>
 
-                {shippingRates.length > 0 ? (
+                {isCalculatingShipping ? (
+                  <div
+                    role="status"
+                    aria-label="Menghitung tarif pengiriman"
+                    className="space-y-2.5"
+                  >
+                    {[0, 1].map((idx) => (
+                      <div
+                        key={idx}
+                        className="flex animate-pulse items-center justify-between gap-4 rounded-xl border border-border bg-surface-container-low/60 p-4"
+                      >
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="h-4 w-40 rounded bg-border/70" />
+                          <div className="h-3 w-24 rounded bg-border/50" />
+                        </div>
+                        <div className="h-4 w-20 shrink-0 rounded bg-border/70" />
+                      </div>
+                    ))}
+                  </div>
+                ) : shippingError ? (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-error/30 bg-error/10 p-4 text-sm text-error"
+                  >
+                    <div className="flex items-start gap-3">
+                      <AlertCircle
+                        className="mt-0.5 h-5 w-5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold">
+                          Ongkos kirim tidak dapat dihitung
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-error/90">
+                          {shippingError}
+                        </p>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (selectedAddressId) {
+                                void calculateShipping(selectedAddressId);
+                              }
+                            }}
+                            className="inline-flex min-h-10 items-center rounded-xl border border-error/30 bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/40"
+                          >
+                            Coba Hitung Ulang
+                          </button>
+                          {/kode\s*pos|alamat|postal|address/i.test(
+                            shippingError,
+                          ) && (
+                            <Link
+                              href="/profile/addresses"
+                              className="inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                            >
+                              Perbarui Alamat
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : shippingRates.length > 0 ? (
                   <fieldset className="space-y-2.5">
                     <legend className="sr-only">Pilih layanan pengiriman</legend>
                     {shippingRates.map((rate) => {
@@ -595,18 +838,24 @@ export default function CheckoutPage() {
                     })}
                   </fieldset>
                 ) : (
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-container-low/60 p-4 text-sm">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-foreground">
-                        Pengiriman Florist
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        1–2 hari kerja
-                      </p>
-                    </div>
-                    <p className="shrink-0 font-bold tabular-nums text-foreground">
-                      {formatRupiah(shippingCost)}
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm text-foreground"
+                  >
+                    <p className="text-xs font-medium text-foreground">
+                      Tarif pengiriman belum tersedia untuk alamat ini.
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (selectedAddressId) {
+                          void calculateShipping(selectedAddressId);
+                        }
+                      }}
+                      className="inline-flex min-h-10 items-center rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-foreground/40"
+                    >
+                      Coba Hitung Ulang
+                    </button>
                   </div>
                 )}
               </section>
@@ -618,7 +867,7 @@ export default function CheckoutPage() {
             {/* Kode Promo */}
             <CouponInput
               couponCode={couponCode}
-              isValidatingCoupon={isValidatingCoupon}
+              isValidatingCoupon={isValidatingCoupon || isRevalidatingCoupon}
               couponError={couponError}
               appliedCoupon={appliedCoupon}
               onCouponCodeChange={(v) => {
@@ -681,7 +930,13 @@ export default function CheckoutPage() {
               appliedCoupon={appliedCoupon}
               onCheckout={handleCheckout}
               isProcessing={isLoading}
-              isDisabled={!selectedAddressId}
+              isDisabled={
+                !selectedAddressId ||
+                Boolean(shippingError) ||
+                shippingRates.length === 0 ||
+                !selectedShipping ||
+                isRevalidatingCoupon
+              }
               isCalculatingShipping={isCalculatingShipping}
               hasMultipleFlorists={hasMultipleFlorists}
             />

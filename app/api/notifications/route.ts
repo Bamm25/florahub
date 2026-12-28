@@ -23,26 +23,36 @@ export const GET = withApiGuard(async (request: Request) => {
       whereClause.isRead = false;
     }
 
-    // Ambil daftar notifikasi, total notifikasi, dan jumlah notifikasi belum dibaca
-    const [notifications, total, unreadCount] = await Promise.all([
-      prisma.notification.findMany({
-        where: whereClause,
-        skip,
-        take: limit,
-        orderBy: {
-          createdAt: "desc",
-        },
-      }),
-      prisma.notification.count({
-        where: whereClause,
-      }),
-      prisma.notification.count({
-        where: {
-          userId,
-          isRead: false,
-        },
-      }),
-    ]);
+    // Ambil daftar notifikasi, total notifikasi terfilter, jumlah belum dibaca, dan total semua notifikasi
+    const [notifications, total, unreadCount, unfilteredTotal] =
+      await Promise.all([
+        prisma.notification.findMany({
+          where: whereClause,
+          skip,
+          take: limit,
+          orderBy: {
+            createdAt: "desc",
+          },
+        }),
+        prisma.notification.count({
+          where: whereClause,
+        }),
+        prisma.notification.count({
+          where: {
+            userId,
+            isRead: false,
+          },
+        }),
+        unreadOnly === "true"
+          ? prisma.notification.count({
+              where: {
+                userId,
+              },
+            })
+          : Promise.resolve(null),
+      ]);
+
+    const totalCount = unfilteredTotal ?? total;
 
     // Kembalikan respon sukses beserta data paginasi
     return NextResponse.json({
@@ -51,6 +61,7 @@ export const GET = withApiGuard(async (request: Request) => {
       data: {
         notifications,
         unreadCount,
+        totalCount,
         pagination: {
           page,
           limit,

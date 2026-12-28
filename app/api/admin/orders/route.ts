@@ -7,7 +7,43 @@ import type { OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { withApiGuard } from "@/lib/middleware/withApiGuard";
 
-// Evaluasi konsistensi antara status pesanan, status pembayaran Midtrans, dan resi Biteship
+// Pemetaan label metode pembayaran agar ramah dibaca tanpa membocorkan nama vendor internal
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  midtrans: "Pembayaran Online",
+  midtrans_snap: "Pembayaran Online",
+  bank_transfer: "Transfer Bank",
+  echannel: "Transfer Bank",
+  bca_va: "Transfer Bank",
+  bni_va: "Transfer Bank",
+  bri_va: "Transfer Bank",
+  permata_va: "Transfer Bank",
+  qris: "QRIS",
+  gopay: "GoPay",
+  shopeepay: "ShopeePay",
+  credit_card: "Kartu Kredit",
+  cstore: "Gerai Retail",
+  free: "Gratis (Kupon)",
+};
+
+function formatPaymentMethodLabel(method: string): string {
+  const normalized = method.trim().toLowerCase();
+  if (!normalized) return "Pembayaran Online";
+  if (PAYMENT_METHOD_LABELS[normalized]) {
+    return PAYMENT_METHOD_LABELS[normalized];
+  }
+  const cleaned = normalized
+    .replace(/midtrans/gi, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return "Pembayaran Online";
+  return cleaned
+    .split(" ")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+// Evaluasi konsistensi antara status pesanan, status pembayaran, dan resi pengiriman
 function evaluateB2CAnomaly(order: {
   status: OrderStatus;
   payment: { status: PaymentStatus } | null;
@@ -61,6 +97,7 @@ export const GET = withApiGuard(async (request: Request) => {
     const { searchParams } = new URL(request.url);
     const rawStatus = searchParams.get("status")?.trim();
     const rawIsPreorder = searchParams.get("isPreorder")?.trim();
+    const rawAnomalyOnly = searchParams.get("anomalyOnly")?.trim();
     const rawSearch = searchParams.get("search")?.trim();
 
     const parsed = adminOrderQuerySchema.safeParse({
@@ -68,6 +105,7 @@ export const GET = withApiGuard(async (request: Request) => {
       limit: searchParams.get("limit") ?? undefined,
       status: rawStatus || undefined,
       isPreorder: rawIsPreorder || undefined,
+      anomalyOnly: rawAnomalyOnly || undefined,
       search: rawSearch || undefined,
     });
 
@@ -81,10 +119,44 @@ export const GET = withApiGuard(async (request: Request) => {
       );
     }
 
-    const { page, limit, status, isPreorder, search } = parsed.data;
+    const { page, limit, status, isPreorder, anomalyOnly, search } = parsed.data;
     const skip = (page - 1) * limit;
 
-    const whereClause: Prisma.OrderWhereInput = {
+    const anomalyWhereClause: Prisma.OrderWhereInput = {
+      OR: [
+        {
+          status: "PENDING",
+          payment: { is: { status: "PAID" } },
+        },
+        {
+          status: {
+            in: ["PAID", "PROCESSING", "READY_TO_SHIP", "SHIPPED", "DELIVERED"],
+          },
+          OR: [
+            { payment: { is: null } },
+            { payment: { is: { status: { not: "PAID" } } } },
+          ],
+        },
+        {
+          status: { in: ["SHIPPED", "DELIVERED"] },
+          OR: [
+            { shipment: { is: null } },
+            {
+              shipment: {
+                is: {
+                  AND: [
+                    { OR: [{ trackingNumber: null }, { trackingNumber: "" }] },
+                    { OR: [{ biteshipOrderId: null }, { biteshipOrderId: "" }] },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const baseWhereClause: Prisma.OrderWhereInput = {
       ...(status ? { status } : {}),
       ...(isPreorder !== undefined ? { isPreorder } : {}),
       ...(search
@@ -105,86 +177,101 @@ export const GET = withApiGuard(async (request: Request) => {
         : {}),
     };
 
-    const [rows, total] = await Promise.all([
-      prisma.order.findMany({
-        where: whereClause,
+    const whereClause: Prisma.OrderWhereInput = anomalyOnly
+      ? { AND: [baseWhereClause, anomalyWhereClause] }
+      : baseWhereClause;
+
+    const orderSelect = {
+      id: true,
+      orderNumber: true,
+      status: true,
+      isPreorder: true,
+      subtotal: true,
+      shippingCost: true,
+      discount: true,
+      totalAmount: true,
+      createdAt: true,
+      user: {
         select: {
           id: true,
-          orderNumber: true,
-          status: true,
-          isPreorder: true,
+          name: true,
+          email: true,
+          phone: true,
+        },
+      },
+      address: {
+        select: {
+          city: true,
+          province: true,
+        },
+      },
+      items: {
+        select: {
+          id: true,
+          productId: true,
+          quantity: true,
+          price: true,
           subtotal: true,
-          shippingCost: true,
-          discount: true,
-          totalAmount: true,
-          createdAt: true,
-          user: {
+          product: {
             select: {
-              id: true,
               name: true,
-              email: true,
-              phone: true,
-            },
-          },
-          address: {
-            select: {
-              city: true,
-              province: true,
-            },
-          },
-          items: {
-            select: {
-              id: true,
-              productId: true,
-              quantity: true,
-              price: true,
-              subtotal: true,
-              product: {
+              florist: {
                 select: {
+                  id: true,
                   name: true,
-                  florist: {
+                  floristProfile: {
                     select: {
-                      id: true,
-                      name: true,
-                      floristProfile: {
-                        select: {
-                          shopName: true,
-                        },
-                      },
+                      shopName: true,
                     },
                   },
                 },
               },
             },
           },
-          payment: {
-            select: {
-              method: true,
-              status: true,
-              amount: true,
-              paidAt: true,
-            },
-          },
-          shipment: {
-            select: {
-              courier: true,
-              service: true,
-              status: true,
-              trackingNumber: true,
-              biteshipOrderId: true,
-              shippedAt: true,
-              deliveredAt: true,
-            },
-          },
         },
-        skip,
-        take: limit,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      }),
-      prisma.order.count({ where: whereClause }),
-    ]);
+      },
+      payment: {
+        select: {
+          method: true,
+          status: true,
+          amount: true,
+          paidAt: true,
+        },
+      },
+      shipment: {
+        select: {
+          courier: true,
+          service: true,
+          status: true,
+          trackingNumber: true,
+          biteshipOrderId: true,
+          shippedAt: true,
+          deliveredAt: true,
+        },
+      },
+    } as const;
 
-    const orders = rows.map((row) => {
+    const [rows, rawTotal] = anomalyOnly
+      ? [
+          await prisma.order.findMany({
+            where: whereClause,
+            select: orderSelect,
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          }),
+          0,
+        ]
+      : await Promise.all([
+          prisma.order.findMany({
+            where: whereClause,
+            select: orderSelect,
+            skip,
+            take: limit,
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          }),
+          prisma.order.count({ where: whereClause }),
+        ]);
+
+    const mappedOrders = rows.map((row) => {
       const reconciliation = evaluateB2CAnomaly({
         status: row.status,
         payment: row.payment ? { status: row.payment.status } : null,
@@ -231,7 +318,7 @@ export const GET = withApiGuard(async (request: Request) => {
         })),
         payment: row.payment
           ? {
-              method: row.payment.method,
+              method: formatPaymentMethodLabel(row.payment.method),
               status: row.payment.status,
               amount: row.payment.amount,
               paidAt: row.payment.paidAt,
@@ -251,6 +338,14 @@ export const GET = withApiGuard(async (request: Request) => {
         reconciliation,
       };
     });
+
+    const filteredOrders = anomalyOnly
+      ? mappedOrders.filter((item) => item.reconciliation.hasAnomaly)
+      : mappedOrders;
+    const total = anomalyOnly ? filteredOrders.length : rawTotal;
+    const orders = anomalyOnly
+      ? filteredOrders.slice(skip, skip + limit)
+      : filteredOrders;
 
     return NextResponse.json({
       success: true,

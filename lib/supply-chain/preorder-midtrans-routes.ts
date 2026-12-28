@@ -246,6 +246,36 @@ export async function createPreOrderSnapPayment(
       },
     });
 
+    // Simpan orderId Midtrans di depositProof/finalProof agar florist dapat cek status pembayaran kapan saja
+    if (kind === "DP" && !preOrder.depositProof?.startsWith("MIDTRANS:")) {
+      await prisma.harvestPreOrder.updateMany({
+        where: {
+          id: preOrder.id,
+          status: "CONFIRMED",
+          OR: [
+            { depositProof: null },
+            { NOT: { depositProof: { startsWith: "MIDTRANS:" } } },
+          ],
+        },
+        data: { depositProof: `MIDTRANS_ORDER:${midtransOrderId}` },
+      });
+    } else if (
+      kind === "FINAL" &&
+      !preOrder.finalProof?.startsWith("MIDTRANS:")
+    ) {
+      await prisma.harvestPreOrder.updateMany({
+        where: {
+          id: preOrder.id,
+          status: "DEPOSIT_PAID",
+          OR: [
+            { finalProof: null },
+            { NOT: { finalProof: { startsWith: "MIDTRANS:" } } },
+          ],
+        },
+        data: { finalProof: `MIDTRANS_ORDER:${midtransOrderId}` },
+      });
+    }
+
     const dataPayload =
       kind === "DP"
         ? {
@@ -319,16 +349,64 @@ export async function confirmPreOrderMidtransPayment(
       );
     }
 
+    const alreadySettled =
+      (kind === "DP" &&
+        ["DEPOSIT_PAID", "PAID", "SHIPPED", "DELIVERED"].includes(
+          order.status,
+        )) ||
+      (kind === "FINAL" &&
+        ["PAID", "SHIPPED", "DELIVERED"].includes(order.status));
+
+    if (alreadySettled) {
+      const current = await prisma.harvestPreOrder.findUnique({
+        where: { id: preOrderId },
+        include: {
+          announcement: true,
+          florist: { select: SAFE_FLORIST_SELECT },
+        },
+      });
+      return NextResponse.json({
+        success: true,
+        message:
+          kind === "DP"
+            ? "Pembayaran DP sudah terverifikasi"
+            : "Pelunasan sudah terverifikasi",
+        data: { preOrder: current },
+      });
+    }
+
     const body = await request.json().catch(() => ({}));
-    if (typeof body.transactionId !== "string" || !body.transactionId.trim()) {
+    const rawProof = kind === "DP" ? order.depositProof : order.finalProof;
+    const savedOrderId = rawProof?.startsWith("MIDTRANS_ORDER:")
+      ? rawProof.replace("MIDTRANS_ORDER:", "").trim()
+      : null;
+    const explicitTransactionId =
+      typeof body.transactionId === "string" && body.transactionId.trim()
+        ? body.transactionId.trim()
+        : null;
+    const explicitOrderId =
+      typeof body.orderId === "string" && body.orderId.trim()
+        ? body.orderId.trim()
+        : null;
+    const queryId = explicitTransactionId || explicitOrderId || savedOrderId;
+
+    if (!queryId) {
       return NextResponse.json(
-        { success: false, message: "transactionId wajib diisi" },
+        {
+          success: false,
+          message:
+            "ID transaksi atau order pembayaran belum tersedia. Silakan mulai pembayaran terlebih dahulu.",
+        },
         { status: 400 },
       );
     }
 
-    const payment = await fetchMidtransPayment(body.transactionId);
-    if (payment.transaction_id !== body.transactionId) {
+    const payment = await fetchMidtransPayment(queryId);
+    if (
+      explicitTransactionId &&
+      payment.transaction_id !== explicitTransactionId &&
+      payment.order_id !== explicitTransactionId
+    ) {
       return NextResponse.json(
         { success: false, message: "Midtrans transaction ID mismatch" },
         { status: 409 },

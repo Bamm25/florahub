@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import Modal from "@/components/forms/Modal";
 import SearchInput from "@/components/ui/SearchInput";
@@ -67,6 +68,9 @@ export default function FloristHarvestPlansPage() {
 
   // State loading saat menyiapkan pembayaran dan umpan balik non-blocking
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [checkingPaymentId, setCheckingPaymentId] = useState<string | null>(
+    null,
+  );
   const [feedback, setFeedback] = useState<{ type: "status" | "error"; message: string } | null>(null);
   const [pendingReceiveOrder, setPendingReceiveOrder] = useState<PreOrder | null>(null);
 
@@ -77,6 +81,7 @@ export default function FloristHarvestPlansPage() {
   const [finalWeightGrams, setFinalWeightGrams] = useState<number | null>(null);
   const [isLoadingFinalRates, setIsLoadingFinalRates] = useState(false);
   const [finalRatesError, setFinalRatesError] = useState<string | null>(null);
+  const [finalPayError, setFinalPayError] = useState<string | null>(null);
 
   const handlePayDepositMidtrans = async (order: PreOrder) => {
     setFeedback(null);
@@ -90,7 +95,7 @@ export default function FloristHarvestPlansPage() {
             try {
               await confirmPreOrderDepositMidtrans(
                 order.id,
-                result?.transaction_id,
+                result?.transaction_id || result?.order_id,
               );
               await fetchData();
               setFeedback({
@@ -103,7 +108,7 @@ export default function FloristHarvestPlansPage() {
               setFeedback({
                 type: "error",
                 message:
-                  "Pembayaran belum dapat diverifikasi. Periksa status pesanan kembali sebelum mencoba lagi.",
+                  "Pembayaran belum dapat diverifikasi. Klik 'Cek Status Pembayaran' untuk mengecek ulang status transaksi.",
               });
             }
           },
@@ -146,13 +151,12 @@ export default function FloristHarvestPlansPage() {
     }
   };
 
-  const openFinalPaymentModal = async (order: PreOrder) => {
-    setFeedback(null);
-    setFinalPayOrder(order);
+  const fetchFinalShippingRates = async (order: PreOrder) => {
     setFinalRates([]);
     setSelectedFinalRateId("");
     setFinalWeightGrams(null);
     setFinalRatesError(null);
+    setFinalPayError(null);
     setIsLoadingFinalRates(true);
     try {
       const quote = await getPreOrderShippingRates(order.id);
@@ -185,6 +189,19 @@ export default function FloristHarvestPlansPage() {
     }
   };
 
+  const openFinalPaymentModal = async (order: PreOrder) => {
+    setFeedback(null);
+    setFinalPayError(null);
+    setFinalPayOrder(order);
+    await fetchFinalShippingRates(order);
+  };
+
+  const closeFinalPaymentModal = () => {
+    if (payingOrderId) return;
+    setFinalPayOrder(null);
+    setFinalPayError(null);
+  };
+
   const selectedFinalRate =
     finalRates.find((r) => r.rate_id === selectedFinalRateId) ?? null;
 
@@ -192,21 +209,23 @@ export default function FloristHarvestPlansPage() {
     if (!finalPayOrder || !selectedFinalRate) return;
     const order = finalPayOrder;
     setFeedback(null);
+    setFinalPayError(null);
     try {
       setPayingOrderId(order.id);
       const res = await getPreOrderFinalSnapToken(order.id, {
         courier: selectedFinalRate.courier.code,
         service: selectedFinalRate.courier.service_code,
       });
-      setFinalPayOrder(null);
 
       if (typeof window !== "undefined" && window.snap) {
+        setFinalPayOrder(null);
+        setFinalPayError(null);
         window.snap.pay(res.snapToken, {
           onSuccess: async (result: MidtransTransactionResult) => {
             try {
               await confirmPreOrderFinalMidtrans(
                 order.id,
-                result?.transaction_id,
+                result?.transaction_id || result?.order_id,
               );
               await fetchData();
               setFeedback({
@@ -219,7 +238,7 @@ export default function FloristHarvestPlansPage() {
               setFeedback({
                 type: "error",
                 message:
-                  "Pembayaran belum dapat diverifikasi. Periksa status pesanan kembali sebelum mencoba lagi.",
+                  "Pembayaran belum dapat diverifikasi. Klik 'Cek Status Pembayaran' untuk mengecek ulang status transaksi.",
               });
             }
           },
@@ -244,19 +263,62 @@ export default function FloristHarvestPlansPage() {
           },
         });
       } else {
+        setFinalPayError(
+          "Layanan pembayaran belum siap. Silakan muat ulang halaman.",
+        );
+      }
+    } catch (err) {
+      setFinalPayError(
+        err instanceof Error ? err.message : "Gagal memulai pelunasan",
+      );
+    } finally {
+      setPayingOrderId(null);
+    }
+  };
+
+  const handleCheckPreOrderStatus = async (
+    order: PreOrder,
+    phase: "DEPOSIT" | "FINAL",
+  ) => {
+    setFeedback(null);
+    setCheckingPaymentId(order.id);
+    try {
+      if (phase === "DEPOSIT") {
+        await confirmPreOrderDepositMidtrans(order.id);
+        await fetchData();
         setFeedback({
-          type: "error",
-          message: "Layanan pembayaran belum siap. Silakan muat ulang halaman.",
+          type: "status",
+          message:
+            "Pembayaran DP 50% berhasil diverifikasi! Status pre-order telah diperbarui.",
+        });
+      } else {
+        await confirmPreOrderFinalMidtrans(order.id);
+        await fetchData();
+        setFeedback({
+          type: "status",
+          message:
+            "Pelunasan pre-order berhasil diverifikasi! Supplier akan menyiapkan pengiriman kurir.",
         });
       }
     } catch (err) {
+      const rawMessage =
+        err instanceof Error
+          ? err.message
+          : "Pembayaran belum terverifikasi.";
+      const isPending =
+        rawMessage.toLowerCase().includes("not settled") ||
+        rawMessage.toLowerCase().includes("belum selesai");
       setFeedback({
-        type: "error",
-        message:
-          err instanceof Error ? err.message : "Gagal memulai pelunasan",
+        type: isPending ? "status" : "error",
+        message: isPending
+          ? phase === "DEPOSIT"
+            ? "Pembayaran DP masih menunggu penyelesaian dari bank atau e-wallet. Coba cek status kembali beberapa saat lagi."
+            : "Pembayaran pelunasan masih menunggu penyelesaian dari bank atau e-wallet. Coba cek status kembali beberapa saat lagi."
+          : rawMessage,
       });
+      await fetchMyPreOrders();
     } finally {
-      setPayingOrderId(null);
+      setCheckingPaymentId(null);
     }
   };
 
@@ -577,6 +639,8 @@ export default function FloristHarvestPlansPage() {
               onPayDeposit={handlePayDepositMidtrans}
               onPayFinal={openFinalPaymentModal}
               payingOrderId={payingOrderId}
+              onCheckPaymentStatus={handleCheckPreOrderStatus}
+              checkingPaymentId={checkingPaymentId}
               onReceiveOrder={(order) => setPendingReceiveOrder(order)}
               isReceivingId={isReceivingId}
               onRefresh={() => void fetchData()}
@@ -617,9 +681,7 @@ export default function FloristHarvestPlansPage() {
 
       <Modal
         isOpen={Boolean(finalPayOrder)}
-        onClose={() => {
-          if (!payingOrderId) setFinalPayOrder(null);
-        }}
+        onClose={closeFinalPaymentModal}
         headerVariant="dark"
         title="Pilih Kurir & Lunasi"
         subtitle={
@@ -631,6 +693,15 @@ export default function FloristHarvestPlansPage() {
       >
         {finalPayOrder && (
           <div className="space-y-4">
+            {finalPayError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-error/30 bg-error/5 p-3 text-xs font-medium text-error"
+              >
+                {finalPayError}
+              </div>
+            )}
+
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-foreground">
@@ -654,9 +725,46 @@ export default function FloristHarvestPlansPage() {
               ) : finalRatesError ? (
                 <div
                   role="alert"
-                  className="rounded-xl border border-error/30 bg-error/5 p-3 text-xs text-error"
+                  className="space-y-2.5 rounded-xl border border-error/30 bg-error/5 p-3 text-xs text-error"
                 >
-                  {finalRatesError}
+                  <p className="font-medium">{finalRatesError}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isLoadingFinalRates}
+                      onClick={() => void fetchFinalShippingRates(finalPayOrder)}
+                      className="inline-flex min-h-8 items-center justify-center rounded-sm border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                    >
+                      Coba Lagi
+                    </button>
+                    {/alamat|kode pos|toko|florist|pickup/i.test(
+                      finalRatesError,
+                    ) && (
+                      <Link
+                        href="/florist/settings/shop?returnTo=/florist/harvest-plans"
+                        className="inline-flex min-h-8 items-center justify-center rounded-sm border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+                      >
+                        Atur Alamat Toko
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ) : finalRates.length === 0 ? (
+                <div
+                  role="status"
+                  className="space-y-2.5 rounded-xl border border-dashed border-border bg-surface-container-low p-4 text-center text-xs text-muted-foreground"
+                >
+                  <p>
+                    Tarif kurir untuk rute pengiriman ini belum tersedia saat ini.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={isLoadingFinalRates}
+                    onClick={() => void fetchFinalShippingRates(finalPayOrder)}
+                    className="inline-flex min-h-8 items-center justify-center rounded-sm border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container disabled:opacity-50"
+                  >
+                    Coba Lagi
+                  </button>
                 </div>
               ) : (
                 <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
@@ -677,9 +785,10 @@ export default function FloristHarvestPlansPage() {
                             name="preorder_courier_rate"
                             value={rate.rate_id}
                             checked={isSelected}
-                            onChange={() =>
-                              setSelectedFinalRateId(rate.rate_id)
-                            }
+                            onChange={() => {
+                              setSelectedFinalRateId(rate.rate_id);
+                              setFinalPayError(null);
+                            }}
                             className="shrink-0 text-primary focus:ring-primary"
                           />
                           <div className="min-w-0">
@@ -731,7 +840,7 @@ export default function FloristHarvestPlansPage() {
               <button
                 type="button"
                 disabled={payingOrderId === finalPayOrder.id}
-                onClick={() => setFinalPayOrder(null)}
+                onClick={closeFinalPaymentModal}
                 className="inline-flex min-h-10 w-full items-center justify-center rounded-sm border border-border px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-surface-container-low disabled:opacity-50 sm:w-auto"
               >
                 Batal

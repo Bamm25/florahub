@@ -71,6 +71,11 @@ export default function Navbar() {
       ? pathname === "/"
       : pathname === href || pathname.startsWith(`${href}/`);
 
+  const loginHref =
+    pathname && pathname !== "/" && !pathname.startsWith("/auth")
+      ? `/auth/login?callbackUrl=${encodeURIComponent(pathname)}`
+      : "/auth/login";
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-surface/95 backdrop-blur-sm">
       <div className="container-custom">
@@ -240,7 +245,7 @@ export default function Navbar() {
               </div>
             ) : (
               <Link
-                href="/auth/login"
+                href={loginHref}
                 className="inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-primary/90 sm:px-6"
               >
                 Masuk

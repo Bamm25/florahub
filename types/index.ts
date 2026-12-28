@@ -72,6 +72,7 @@ export interface CartItem {
   image: string | null;
   quantity: number;
   stock: number;
+  isActive?: boolean;
   floristId: string;
   floristName?: string;
   slug?: string;
