@@ -2206,7 +2206,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -2214,7 +2214,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal memverifikasi tautan pengaturan ulang kata sandi."
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -2458,20 +2458,6 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "message": "Kategori berhasil ditambahkan"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Tidak terautentikasi",
             "content": {
@@ -2501,7 +2487,7 @@
             }
           },
           "409": {
-            "description": "Konflik data",
+            "description": "Kesalahan respons",
             "content": {
               "application/json": {
                 "schema": {
@@ -2607,7 +2593,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -2615,7 +2601,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal menampilkan detail kategori"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -2673,20 +2659,6 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "message": "Kategori bunga berhasil diperbarui"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Tidak terautentikasi",
             "content": {
@@ -2716,7 +2688,7 @@
             }
           },
           "409": {
-            "description": "Konflik data",
+            "description": "Kesalahan respons",
             "content": {
               "application/json": {
                 "schema": {
@@ -2829,7 +2801,7 @@
             }
           },
           "500": {
-            "description": "Kesalahan respons",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -2837,7 +2809,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Kategori bunga berhasil dihapus"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -2975,7 +2947,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -2983,7 +2955,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Daftar produk berhasil diambil"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -3081,7 +3053,7 @@
             }
           },
           "500": {
-            "description": "Kesalahan respons",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -3089,7 +3061,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Beli produk ini untuk memberikan ulasan"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -3682,7 +3654,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -3690,7 +3662,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Detail alamat berhasil diambil"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -3910,7 +3882,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -3918,7 +3890,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Alamat berhasil dihapus"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -4144,20 +4116,6 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "message": "Validation error"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Tidak terautentikasi",
             "content": {
@@ -4187,7 +4145,7 @@
             }
           },
           "429": {
-            "description": "Error",
+            "description": "Melebihi batas rate limit",
             "content": {
               "application/json": {
                 "schema": {
@@ -4501,7 +4459,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -4509,7 +4467,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Detail order berhasil diambil"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -4645,7 +4603,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -4653,7 +4611,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Pesanan berhasil dibatalkan dan stok telah dikembalikan"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -4830,7 +4788,7 @@
         "tags": [
           "Customer"
         ],
-        "summary": "POST /api/customer/orders/{id}/verify-payment",
+        "summary": "Verify Order Payment",
         "description": "Handler HTTP POST untuk memverifikasi status pembayaran pesanan B2C langsung ke server pembayaran\n\n**Autentikasi:** Bearer JWT / Session (CUSTOMER) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
@@ -5696,7 +5654,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -5704,7 +5662,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal menghitung tarif pengiriman"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -6459,8 +6417,15 @@
           "Florist"
         ],
         "summary": "[Callback] Confirm Deposit Midtrans",
-        "description": "> **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`). Memerlukan `transactionId` (UUID asli dari Midtrans).\n\nConfirm Deposit Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)",
-        "security": [],
+        "description": "> **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`). Memerlukan `transactionId` (UUID asli dari Midtrans).\n\nConfirm Deposit Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
@@ -6503,8 +6468,8 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
+          "401": {
+            "description": "Tidak terautentikasi",
             "content": {
               "application/json": {
                 "schema": {
@@ -6512,7 +6477,21 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Permintaan tidak valid"
+                  "message": "Tidak terautentikasi: Silakan login terlebih dahulu"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki wewenang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Forbidden: Endpoint ini khusus untuk florist"
                 }
               }
             }
@@ -6563,8 +6542,15 @@
           "Florist"
         ],
         "summary": "[Callback] Confirm Final Midtrans",
-        "description": "> **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`). Memerlukan `transactionId` (UUID asli dari Midtrans).\n\nConfirm Final Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)",
-        "security": [],
+        "description": "> **Catatan Integrasi:** Endpoint callback otomatis setelah pembayaran di popup Midtrans Snap (`onSuccess`). Memerlukan `transactionId` (UUID asli dari Midtrans).\n\nConfirm Final Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
@@ -6607,8 +6593,8 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
+          "401": {
+            "description": "Tidak terautentikasi",
             "content": {
               "application/json": {
                 "schema": {
@@ -6616,7 +6602,21 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Permintaan tidak valid"
+                  "message": "Tidak terautentikasi: Silakan login terlebih dahulu"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki wewenang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Forbidden: Endpoint ini khusus untuk florist"
                 }
               }
             }
@@ -6667,8 +6667,15 @@
           "Florist"
         ],
         "summary": "Pay Deposit Midtrans",
-        "description": "Pay Deposit Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)",
-        "security": [],
+        "description": "Pay Deposit Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
@@ -6711,8 +6718,8 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
+          "401": {
+            "description": "Tidak terautentikasi",
             "content": {
               "application/json": {
                 "schema": {
@@ -6720,7 +6727,21 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Permintaan tidak valid"
+                  "message": "Tidak terautentikasi: Silakan login terlebih dahulu"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki wewenang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Forbidden: Endpoint ini khusus untuk florist"
                 }
               }
             }
@@ -6758,8 +6779,15 @@
           "Florist"
         ],
         "summary": "Pay Final Midtrans",
-        "description": "Pay Final Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)",
-        "security": [],
+        "description": "Pay Final Midtrans (Florist / PreOrders)\n\n**Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
@@ -6802,8 +6830,8 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
+          "401": {
+            "description": "Tidak terautentikasi",
             "content": {
               "application/json": {
                 "schema": {
@@ -6811,7 +6839,21 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Permintaan tidak valid"
+                  "message": "Tidak terautentikasi: Silakan login terlebih dahulu"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki wewenang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Forbidden: Endpoint ini khusus untuk florist"
                 }
               }
             }
@@ -6852,7 +6894,7 @@
         "tags": [
           "Florist"
         ],
-        "summary": "POST /api/florist/preorders/{id}/rates",
+        "summary": "Check PreOrder Shipping Rates",
         "description": "Handler HTTP POST untuk menghitung tarif kurir B2B saat florist hendak melunasi pre-order\n\n**Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
@@ -6982,7 +7024,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -6990,7 +7032,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal mengambil tarif pengiriman pelunasan"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -7553,7 +7595,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -7561,7 +7603,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Detail produk berhasil diambil"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -8338,7 +8380,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -8346,7 +8388,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Komponen produk berhasil dihapus"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -9069,7 +9111,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -9077,7 +9119,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Alamat berhasil dihapus"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -9185,7 +9227,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -9193,7 +9235,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Alamat berhasil diset sebagai default"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -9733,20 +9775,6 @@
               }
             }
           },
-          "502": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "message": "Gagal membuat transaksi Midtrans"
-                }
-              }
-            }
-          },
           "503": {
             "description": "Error",
             "content": {
@@ -9885,7 +9913,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Pesanan sudah berstatus diterima"
+                  "message": "Pesanan sudah diterima atau status tidak memenuhi syarat"
                 }
               }
             }
@@ -9922,7 +9950,7 @@
         "tags": [
           "Florist"
         ],
-        "summary": "POST /api/florist/purchase/rates",
+        "summary": "Check Purchase Shipping Rates",
         "description": "Handler HTTP POST untuk menghitung tarif kurir B2B dari kebun supplier ke toko florist\n\n**Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
@@ -10042,7 +10070,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -10050,7 +10078,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal mengambil tarif pengiriman B2B"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -10378,7 +10406,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -10386,7 +10414,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal mengambil data"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -10615,7 +10643,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -10623,7 +10651,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Bahan baku "
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -11004,7 +11032,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -11012,7 +11040,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Detail shipment berhasil diambil"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -11802,7 +11830,7 @@
         "tags": [
           "Supplier"
         ],
-        "summary": "GET /api/supplier/addresses",
+        "summary": "List Supplier Addresses",
         "description": "Handler HTTP GET untuk mengambil daftar alamat penjemputan kebun milik supplier\n\n**Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** READ (120 req/menit)",
         "security": [
           {
@@ -11894,7 +11922,7 @@
         "tags": [
           "Supplier"
         ],
-        "summary": "POST /api/supplier/addresses",
+        "summary": "Create Supplier Address",
         "description": "Handler HTTP POST untuk menambahkan alamat penjemputan kebun baru milik supplier\n\n**Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
@@ -11987,16 +12015,14 @@
                 "$ref": "#/components/schemas/createSupplierAddressSchema"
               },
               "example": {
-                "label": "contoh",
-                "recipientName": "contoh",
-                "phone": "081234567890",
-                "fullAddress": "Jl. Raya Darmo No. 45, Wonokromo, Surabaya",
-                "city": "Surabaya",
+                "label": "Kebun Utama Batu",
+                "recipientName": "Kebun Mawar Batu",
+                "phone": "081234567891",
+                "fullAddress": "Jl. Raya Punten No. 12, Bumiaji",
+                "city": "Batu",
                 "province": "Jawa Timur",
-                "postalCode": "60241",
-                "latitude": 1,
-                "longitude": 1,
-                "isDefault": false
+                "postalCode": "65338",
+                "isDefault": true
               }
             }
           }
@@ -12008,7 +12034,7 @@
         "tags": [
           "Supplier"
         ],
-        "summary": "PUT /api/supplier/addresses/{id}",
+        "summary": "Update Supplier Address",
         "description": "Handler HTTP PUT untuk memperbarui alamat penjemputan kebun milik supplier\n\n**Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
@@ -12060,20 +12086,6 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "message": "Alamat penjemputan kebun berhasil diperbarui"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Tidak terautentikasi",
             "content": {
@@ -12089,7 +12101,7 @@
             }
           },
           "403": {
-            "description": "Error",
+            "description": "Akses ditolak",
             "content": {
               "application/json": {
                 "schema": {
@@ -12139,15 +12151,11 @@
                 "$ref": "#/components/schemas/updateSupplierAddressSchema"
               },
               "example": {
-                "label": "contoh",
-                "recipientName": "contoh",
-                "phone": "081234567890",
-                "fullAddress": "Jl. Raya Darmo No. 45, Wonokromo, Surabaya",
-                "city": "Surabaya",
+                "label": "Gudang Kemas Batu",
+                "fullAddress": "Jl. Raya Selecta No. 88, Bumiaji",
+                "city": "Batu",
                 "province": "Jawa Timur",
-                "postalCode": "60241",
-                "latitude": 1,
-                "longitude": 1,
+                "postalCode": "65338",
                 "isDefault": true
               }
             }
@@ -12158,7 +12166,7 @@
         "tags": [
           "Supplier"
         ],
-        "summary": "DELETE /api/supplier/addresses/{id}",
+        "summary": "Delete Supplier Address",
         "description": "Handler HTTP DELETE untuk menghapus alamat penjemputan kebun milik supplier\n\n**Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
@@ -12251,7 +12259,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -12259,7 +12267,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Alamat penjemputan kebun berhasil dihapus"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -13280,7 +13288,7 @@
         "tags": [
           "Supplier"
         ],
-        "summary": "GET /api/supplier/profile",
+        "summary": "Get Supplier Profile",
         "description": "Handler HTTP GET untuk mengambil profil akun supplier, daftar alamat kebun, dan status kesiapan pickup\n\n**Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** READ (120 req/menit)",
         "security": [
           {
@@ -13381,7 +13389,7 @@
         "tags": [
           "Supplier"
         ],
-        "summary": "PUT /api/supplier/profile",
+        "summary": "Update Supplier Profile",
         "description": "Handler HTTP PUT untuk memperbarui nama kebun dan nomor telepon kontak supplier\n\n**Autentikasi:** Bearer JWT / Session (SUPPLIER) · **Rate Limit:** MUTATION (60 req/menit)",
         "security": [
           {
@@ -13469,8 +13477,8 @@
                 "$ref": "#/components/schemas/updateSupplierProfileSchema"
               },
               "example": {
-                "name": "contoh",
-                "phone": "081234567890"
+                "name": "Kebun Mawar Batu",
+                "phone": "081234567891"
               }
             }
           }
@@ -13583,7 +13591,7 @@
             }
           },
           "500": {
-            "description": "Kesalahan respons",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -13591,7 +13599,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal mengambil riwayat penjualan"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -13684,7 +13692,7 @@
             }
           },
           "500": {
-            "description": "Kesalahan respons",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -13692,7 +13700,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal mengambil data pengiriman supplier"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -14516,7 +14524,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -14524,7 +14532,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal menghitung tarif kurir Biteship"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -14621,7 +14629,7 @@
             }
           },
           "500": {
-            "description": "Kesalahan respons",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -14629,7 +14637,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal memuat pesanan siap kirim"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -14973,7 +14981,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -14981,7 +14989,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Detail stock berhasil diambil"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -15897,7 +15905,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -15905,7 +15913,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Detail kupon berhasil diambil"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -15969,20 +15977,6 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "message": "Data kupon berhasil diperbarui"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Tidak terautentikasi",
             "content": {
@@ -16012,7 +16006,7 @@
             }
           },
           "409": {
-            "description": "Konflik data",
+            "description": "Kesalahan respons",
             "content": {
               "application/json": {
                 "schema": {
@@ -16125,7 +16119,7 @@
             }
           },
           "500": {
-            "description": "Kesalahan respons",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -16133,7 +16127,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Kupon berhasil dihapus secara permanen"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -16402,7 +16396,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -16410,7 +16404,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Gagal mengambil statistik dashboard admin"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -16804,20 +16798,6 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "message": "Akun pengguna berhasil diperbarui"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Tidak terautentikasi",
             "content": {
@@ -16833,7 +16813,7 @@
             }
           },
           "403": {
-            "description": "Error",
+            "description": "Akses ditolak",
             "content": {
               "application/json": {
                 "schema": {
@@ -17303,7 +17283,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -17311,7 +17291,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Notifikasi berhasil dihapus"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -17756,20 +17736,6 @@
               }
             }
           },
-          "400": {
-            "description": "Input tidak valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "message": "Event ignored"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Error",
             "content": {
@@ -17785,7 +17751,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -17793,7 +17759,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Webhook processed"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }
@@ -17896,7 +17862,7 @@
             }
           },
           "500": {
-            "description": "Error",
+            "description": "Kesalahan internal server",
             "content": {
               "application/json": {
                 "schema": {
@@ -17904,7 +17870,7 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Webhook processed"
+                  "message": "Terjadi kesalahan internal server"
                 }
               }
             }

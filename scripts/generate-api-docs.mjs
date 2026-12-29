@@ -663,6 +663,9 @@ function extractAuthFromSlice(slice, nextPath) {
     }
     return { label: "Bearer JWT / Session (Authenticated)", type: "bearer", roles: [] };
   }
+  if (/createPreOrderSnapPayment|confirmPreOrderMidtransPayment/.test(slice)) {
+    return { label: "Bearer JWT / Session (FLORIST)", type: "bearer", roles: ["FLORIST"] };
+  }
   if (/getServerSession|decodeRfc7519Jwt/.test(slice)) {
     return { label: "Bearer JWT / Session (Opsional)", type: "optional", roles: [] };
   }
@@ -720,8 +723,10 @@ function extractErrorMessagesFromSlice(slice) {
   const errs = {};
   const blocks = [...slice.matchAll(/NextResponse\.json\(\s*\{([\s\S]{0,400}?)\}\s*,\s*\{\s*status:\s*(4\d\d|5\d\d)\b/g)];
   for (const b of blocks) {
+    const body = b[1];
+    if (/NextResponse\.json\s*\(/.test(body) || !/success:\s*false/.test(body)) continue;
     const st = Number(b[2]);
-    const msg = b[1].match(/message:\s*["'`]([^"'`\n]{3,140})["'`]/);
+    const msg = body.match(/message:\s*["'`]([^"'`\n]{3,140})["'`]/);
     if (!errs[st] && msg) errs[st] = msg[1];
   }
   return errs;

@@ -1562,14 +1562,14 @@ paths:
                 success: false
                 message: Terlalu banyak percobaan. Silakan tunggu beberapa menit.
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal memverifikasi tautan pengaturan ulang kata sandi.
+                message: Terjadi kesalahan internal server
     post:
       tags:
         - Authentication
@@ -1741,15 +1741,6 @@ paths:
                       https://pub-cad9cf27a16343a082a40d457060315a.r2.dev/products/catalog-v3/buket-wisuda-rose-gold-elegant.jpg
                     isActive: true
                     createdAt: '2026-12-03T13:30:32.710Z'
-        '400':
-          description: Input tidak valid
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Kategori berhasil ditambahkan
         '401':
           description: Tidak terautentikasi
           content:
@@ -1769,7 +1760,7 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk admin'
         '409':
-          description: Konflik data
+          description: Kesalahan respons
           content:
             application/json:
               schema:
@@ -1844,14 +1835,14 @@ paths:
                 success: false
                 message: Kategori bunga tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal menampilkan detail kategori
+                message: Terjadi kesalahan internal server
     put:
       tags:
         - Catalog & Products
@@ -1890,15 +1881,6 @@ paths:
                       https://pub-cad9cf27a16343a082a40d457060315a.r2.dev/products/catalog-v3/buket-wisuda-rose-gold-elegant.jpg
                     isActive: true
                     createdAt: '2026-12-03T13:30:32.710Z'
-        '400':
-          description: Input tidak valid
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Kategori bunga berhasil diperbarui
         '401':
           description: Tidak terautentikasi
           content:
@@ -1918,7 +1900,7 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk admin'
         '409':
-          description: Konflik data
+          description: Kesalahan respons
           content:
             application/json:
               schema:
@@ -1992,14 +1974,14 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk admin'
         '500':
-          description: Kesalahan respons
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Kategori bunga berhasil dihapus
+                message: Terjadi kesalahan internal server
   /api/products:
     get:
       tags:
@@ -2096,14 +2078,14 @@ paths:
                 success: false
                 message: Produk tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Daftar produk berhasil diambil
+                message: Terjadi kesalahan internal server
   /api/products/{id}/check-purchase:
     get:
       tags:
@@ -2171,14 +2153,14 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk customer'
         '500':
-          description: Kesalahan respons
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Beli produk ini untuk memberikan ulasan
+                message: Terjadi kesalahan internal server
   /api/products/{id}/reviews:
     get:
       tags:
@@ -2582,14 +2564,14 @@ paths:
                 success: false
                 message: Alamat tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Detail alamat berhasil diambil
+                message: Terjadi kesalahan internal server
     put:
       tags:
         - Customer
@@ -2735,14 +2717,14 @@ paths:
                 success: false
                 message: Alamat tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Alamat berhasil dihapus
+                message: Terjadi kesalahan internal server
   /api/customer/checkout:
     post:
       tags:
@@ -2899,15 +2881,6 @@ paths:
                     isActive: true
                   discount: 59250
                   finalTotal: 335750
-        '400':
-          description: Input tidak valid
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Validation error
         '401':
           description: Tidak terautentikasi
           content:
@@ -2927,7 +2900,7 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk customer'
         '429':
-          description: Error
+          description: Melebihi batas rate limit
           content:
             application/json:
               schema:
@@ -3139,14 +3112,14 @@ paths:
                 success: false
                 message: Order tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Detail order berhasil diambil
+                message: Terjadi kesalahan internal server
   /api/customer/orders/{id}/cancel:
     post:
       tags:
@@ -3236,14 +3209,14 @@ paths:
                 success: false
                 message: Pesanan tidak lagi berstatus PENDING
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Pesanan berhasil dibatalkan dan stok telah dikembalikan
+                message: Terjadi kesalahan internal server
       requestBody:
         required: true
         content:
@@ -3357,7 +3330,7 @@ paths:
     post:
       tags:
         - Customer
-      summary: POST /api/customer/orders/{id}/verify-payment
+      summary: Verify Order Payment
       description: |-
         Handler HTTP POST untuk memverifikasi status pembayaran pesanan B2C langsung ke server pembayaran
 
@@ -3943,14 +3916,14 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk customer'
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal menghitung tarif pengiriman
+                message: Terjadi kesalahan internal server
       requestBody:
         required: true
         content:
@@ -4463,8 +4436,10 @@ paths:
         Confirm Deposit Midtrans (Florist / PreOrders)
 
 
-        **Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)
-      security: []
+        **Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
       parameters:
         - name: id
           in: path
@@ -4496,15 +4471,24 @@ paths:
                     selectedService: jtr
                     quotedShippingCost: 50000
                     status: CONFIRMED
-        '400':
-          description: Input tidak valid
+        '401':
+          description: Tidak terautentikasi
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Permintaan tidak valid
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Peran tidak memiliki wewenang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Endpoint ini khusus untuk florist'
         '500':
           description: Kesalahan internal server
           content:
@@ -4542,8 +4526,10 @@ paths:
         Confirm Final Midtrans (Florist / PreOrders)
 
 
-        **Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)
-      security: []
+        **Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
       parameters:
         - name: id
           in: path
@@ -4575,15 +4561,24 @@ paths:
                     selectedService: jtr
                     quotedShippingCost: 50000
                     status: CONFIRMED
-        '400':
-          description: Input tidak valid
+        '401':
+          description: Tidak terautentikasi
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Permintaan tidak valid
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Peran tidak memiliki wewenang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Endpoint ini khusus untuk florist'
         '500':
           description: Kesalahan internal server
           content:
@@ -4616,8 +4611,10 @@ paths:
       description: |-
         Pay Deposit Midtrans (Florist / PreOrders)
 
-        **Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)
-      security: []
+        **Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
       parameters:
         - name: id
           in: path
@@ -4649,15 +4646,24 @@ paths:
                     selectedService: jtr
                     quotedShippingCost: 50000
                     status: CONFIRMED
-        '400':
-          description: Input tidak valid
+        '401':
+          description: Tidak terautentikasi
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Permintaan tidak valid
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Peran tidak memiliki wewenang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Endpoint ini khusus untuk florist'
         '500':
           description: Kesalahan internal server
           content:
@@ -4681,8 +4687,10 @@ paths:
       description: |-
         Pay Final Midtrans (Florist / PreOrders)
 
-        **Autentikasi:** Publik · **Rate Limit:** MUTATION (60 req/menit)
-      security: []
+        **Autentikasi:** Bearer JWT / Session (FLORIST) · **Rate Limit:** MUTATION (60 req/menit)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
       parameters:
         - name: id
           in: path
@@ -4714,15 +4722,24 @@ paths:
                     selectedService: jtr
                     quotedShippingCost: 50000
                     status: CONFIRMED
-        '400':
-          description: Input tidak valid
+        '401':
+          description: Tidak terautentikasi
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Permintaan tidak valid
+                message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
+        '403':
+          description: Peran tidak memiliki wewenang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: 'Forbidden: Endpoint ini khusus untuk florist'
         '500':
           description: Kesalahan internal server
           content:
@@ -4745,7 +4762,7 @@ paths:
     post:
       tags:
         - Florist
-      summary: POST /api/florist/preorders/{id}/rates
+      summary: Check PreOrder Shipping Rates
       description: |-
         Handler HTTP POST untuk menghitung tarif kurir B2B saat florist hendak melunasi pre-order
 
@@ -4837,14 +4854,14 @@ paths:
                 success: false
                 message: Pre-order tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal mengambil tarif pengiriman pelunasan
+                message: Terjadi kesalahan internal server
       requestBody:
         required: true
         content:
@@ -5235,14 +5252,14 @@ paths:
                 success: false
                 message: Produk tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Detail produk berhasil diambil
+                message: Terjadi kesalahan internal server
     put:
       tags:
         - Florist
@@ -5755,14 +5772,14 @@ paths:
                 success: false
                 message: Produk tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Komponen produk berhasil dihapus
+                message: Terjadi kesalahan internal server
   /api/florist/products/{productId}/produce:
     post:
       tags:
@@ -6249,14 +6266,14 @@ paths:
                 success: false
                 message: Alamat tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Alamat berhasil dihapus
+                message: Terjadi kesalahan internal server
   /api/florist/profile/addresses/{id}/set-default:
     put:
       tags:
@@ -6328,14 +6345,14 @@ paths:
                 success: false
                 message: Alamat tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Alamat berhasil diset sebagai default
+                message: Terjadi kesalahan internal server
       requestBody:
         required: true
         content:
@@ -6690,15 +6707,6 @@ paths:
               example:
                 success: false
                 message: Terjadi kesalahan internal server
-        '502':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Gagal membuat transaksi Midtrans
         '503':
           description: Error
           content:
@@ -6790,7 +6798,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Pesanan sudah berstatus diterima
+                message: Pesanan sudah diterima atau status tidak memenuhi syarat
         '500':
           description: Error
           content:
@@ -6810,7 +6818,7 @@ paths:
     post:
       tags:
         - Florist
-      summary: POST /api/florist/purchase/rates
+      summary: Check Purchase Shipping Rates
       description: |-
         Handler HTTP POST untuk menghitung tarif kurir B2B dari kebun supplier ke toko florist
 
@@ -6894,14 +6902,14 @@ paths:
                 success: false
                 message: Stok tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal mengambil tarif pengiriman B2B
+                message: Terjadi kesalahan internal server
       requestBody:
         required: true
         content:
@@ -7119,14 +7127,14 @@ paths:
                 success: false
                 message: Bahan baku tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal mengambil data
+                message: Terjadi kesalahan internal server
     put:
       tags:
         - Florist
@@ -7278,14 +7286,14 @@ paths:
                 success: false
                 message: Bahan baku tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: 'Bahan baku '
+                message: Terjadi kesalahan internal server
   /api/florist/shipments:
     get:
       tags:
@@ -7541,14 +7549,14 @@ paths:
                 success: false
                 message: Shipment tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Detail shipment berhasil diambil
+                message: Terjadi kesalahan internal server
     put:
       tags:
         - Florist
@@ -8079,7 +8087,7 @@ paths:
     get:
       tags:
         - Supplier
-      summary: GET /api/supplier/addresses
+      summary: List Supplier Addresses
       description: |-
         Handler HTTP GET untuk mengambil daftar alamat penjemputan kebun milik supplier
 
@@ -8142,7 +8150,7 @@ paths:
     post:
       tags:
         - Supplier
-      summary: POST /api/supplier/addresses
+      summary: Create Supplier Address
       description: |-
         Handler HTTP POST untuk menambahkan alamat penjemputan kebun baru milik supplier
 
@@ -8209,21 +8217,19 @@ paths:
             schema:
               $ref: '#/components/schemas/createSupplierAddressSchema'
             example:
-              label: contoh
-              recipientName: contoh
-              phone: '081234567890'
-              fullAddress: Jl. Raya Darmo No. 45, Wonokromo, Surabaya
-              city: Surabaya
+              label: Kebun Utama Batu
+              recipientName: Kebun Mawar Batu
+              phone: '081234567891'
+              fullAddress: Jl. Raya Punten No. 12, Bumiaji
+              city: Batu
               province: Jawa Timur
-              postalCode: '60241'
-              latitude: 1
-              longitude: 1
-              isDefault: false
+              postalCode: '65338'
+              isDefault: true
   /api/supplier/addresses/{id}:
     put:
       tags:
         - Supplier
-      summary: PUT /api/supplier/addresses/{id}
+      summary: Update Supplier Address
       description: |-
         Handler HTTP PUT untuk memperbarui alamat penjemputan kebun milik supplier
 
@@ -8262,15 +8268,6 @@ paths:
                     latitude: -7.289166
                     longitude: 112.734398
                     isDefault: true
-        '400':
-          description: Input tidak valid
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Alamat penjemputan kebun berhasil diperbarui
         '401':
           description: Tidak terautentikasi
           content:
@@ -8281,7 +8278,7 @@ paths:
                 success: false
                 message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
         '403':
-          description: Error
+          description: Akses ditolak
           content:
             application/json:
               schema:
@@ -8314,20 +8311,16 @@ paths:
             schema:
               $ref: '#/components/schemas/updateSupplierAddressSchema'
             example:
-              label: contoh
-              recipientName: contoh
-              phone: '081234567890'
-              fullAddress: Jl. Raya Darmo No. 45, Wonokromo, Surabaya
-              city: Surabaya
+              label: Gudang Kemas Batu
+              fullAddress: Jl. Raya Selecta No. 88, Bumiaji
+              city: Batu
               province: Jawa Timur
-              postalCode: '60241'
-              latitude: 1
-              longitude: 1
+              postalCode: '65338'
               isDefault: true
     delete:
       tags:
         - Supplier
-      summary: DELETE /api/supplier/addresses/{id}
+      summary: Delete Supplier Address
       description: |-
         Handler HTTP DELETE untuk menghapus alamat penjemputan kebun milik supplier
 
@@ -8389,14 +8382,14 @@ paths:
                 success: false
                 message: Alamat tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Alamat penjemputan kebun berhasil dihapus
+                message: Terjadi kesalahan internal server
   /api/supplier/dashboard:
     get:
       tags:
@@ -9075,7 +9068,7 @@ paths:
     get:
       tags:
         - Supplier
-      summary: GET /api/supplier/profile
+      summary: Get Supplier Profile
       description: |-
         Handler HTTP GET untuk mengambil profil akun supplier, daftar alamat kebun, dan status kesiapan pickup
 
@@ -9142,7 +9135,7 @@ paths:
     put:
       tags:
         - Supplier
-      summary: PUT /api/supplier/profile
+      summary: Update Supplier Profile
       description: |-
         Handler HTTP PUT untuk memperbarui nama kebun dan nomor telepon kontak supplier
 
@@ -9204,8 +9197,8 @@ paths:
             schema:
               $ref: '#/components/schemas/updateSupplierProfileSchema'
             example:
-              name: contoh
-              phone: '081234567890'
+              name: Kebun Mawar Batu
+              phone: '081234567891'
   /api/supplier/sales:
     get:
       tags:
@@ -9282,14 +9275,14 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk supplier'
         '500':
-          description: Kesalahan respons
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal mengambil riwayat penjualan
+                message: Terjadi kesalahan internal server
   /api/supplier/shipments:
     get:
       tags:
@@ -9349,14 +9342,14 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk supplier'
         '500':
-          description: Kesalahan respons
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal mengambil data pengiriman supplier
+                message: Terjadi kesalahan internal server
   /api/supplier/shipments/{id}/handover:
     post:
       tags:
@@ -9912,14 +9905,14 @@ paths:
                 success: false
                 message: Pesanan tidak siap dikirim
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal menghitung tarif kurir Biteship
+                message: Terjadi kesalahan internal server
       requestBody:
         required: true
         content:
@@ -9982,14 +9975,14 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk supplier'
         '500':
-          description: Kesalahan respons
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal memuat pesanan siap kirim
+                message: Terjadi kesalahan internal server
   /api/supplier/stocks:
     get:
       tags:
@@ -10222,14 +10215,14 @@ paths:
                 success: false
                 message: Stock tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Detail stock berhasil diambil
+                message: Terjadi kesalahan internal server
     put:
       tags:
         - Supplier
@@ -10861,14 +10854,14 @@ paths:
                 success: false
                 message: Kupon tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Detail kupon berhasil diambil
+                message: Terjadi kesalahan internal server
     put:
       tags:
         - Admin
@@ -10912,15 +10905,6 @@ paths:
                     usageLimit: 100
                     usagePerUser: 1
                     isActive: true
-        '400':
-          description: Input tidak valid
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Data kupon berhasil diperbarui
         '401':
           description: Tidak terautentikasi
           content:
@@ -10940,7 +10924,7 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk admin'
         '409':
-          description: Konflik data
+          description: Kesalahan respons
           content:
             application/json:
               schema:
@@ -11016,14 +11000,14 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk admin'
         '500':
-          description: Kesalahan respons
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Kupon berhasil dihapus secara permanen
+                message: Terjadi kesalahan internal server
   /api/admin/orders:
     get:
       tags:
@@ -11208,14 +11192,14 @@ paths:
                 success: false
                 message: 'Forbidden: Endpoint ini khusus untuk admin'
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Gagal mengambil statistik dashboard admin
+                message: Terjadi kesalahan internal server
   /api/admin/supply:
     get:
       tags:
@@ -11481,15 +11465,6 @@ paths:
                     phone: '081234567890'
                     isActive: true
                     createdAt: '2026-12-03T13:30:00.000Z'
-        '400':
-          description: Input tidak valid
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Akun pengguna berhasil diperbarui
         '401':
           description: Tidak terautentikasi
           content:
@@ -11500,7 +11475,7 @@ paths:
                 success: false
                 message: 'Tidak terautentikasi: Silakan login terlebih dahulu'
         '403':
-          description: Error
+          description: Akses ditolak
           content:
             application/json:
               schema:
@@ -11813,14 +11788,14 @@ paths:
                 success: false
                 message: Notifikasi tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Notifikasi berhasil dihapus
+                message: Terjadi kesalahan internal server
   /api/upload:
     post:
       tags:
@@ -12171,15 +12146,6 @@ paths:
               example:
                 success: true
                 message: Webhook processed
-        '400':
-          description: Input tidak valid
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                message: Event ignored
         '401':
           description: Error
           content:
@@ -12190,14 +12156,14 @@ paths:
                 success: false
                 message: Unauthorized
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Webhook processed
+                message: Terjadi kesalahan internal server
         '503':
           description: Kesalahan respons
           content:
@@ -12270,14 +12236,14 @@ paths:
                 success: false
                 message: Order tidak ditemukan
         '500':
-          description: Error
+          description: Kesalahan internal server
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 success: false
-                message: Webhook processed
+                message: Terjadi kesalahan internal server
         '503':
           description: Error
           content:
